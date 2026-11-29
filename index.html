@@ -1013,7 +1013,7 @@ tr.gh td .gc{color:#64748b;font-weight:400;margin-inline-start:6px}tr.gh td .car
   <label class="f">كلمة المرور<input id="lgP" type="password" dir="ltr" autocomplete="current-password"></label>
   <button class="btn primary" id="lgGo" type="submit">دخول</button>
   <div class="err" id="lgErr"></div>
-  <div class="row" style="justify-content:space-between;margin-top:8px"><button type="button" class="btn sm" id="lgApiEdit">تغيير رابط السيرفر</button><button type="button" class="btn sm" id="lgLocal">العمل على هذا الجهاز فقط</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:8px"><button type="button" class="btn sm" id="lgApiEdit">تغيير رابط السيرفر</button></div>
 </form></div>
 <dialog id="clDlg"><form method="dialog" autocomplete="off" onsubmit="return false">
   <div class="dh"><h2 id="clTitle">ملف العميل</h2><button type="button" class="btn sm" id="clX">إغلاق</button></div>
@@ -4968,7 +4968,6 @@ function showLogin(msg){
   setTimeout(()=>(api?$('#lgU'):$('#apiUrl')).focus(),50);
 }
 $('#lgApiEdit').onclick=()=>{$('#apiWrap').classList.remove('hidden');$('#apiUrl').focus()};
-$('#lgLocal').onclick=()=>{if(lsGet(LS.sess,null)&&!confirm('سيتم العمل بدون سيرفر، والتغييرات لن تظهر على الأجهزة الأخرى. متابعة؟'))return;lsSet(LS.mode,'local');$('#loginOv').classList.add('hidden');renderSrv();homeTab()};
 $('#lgGo').onclick=async()=>{
   let api=$('#apiUrl').value.trim().replace(/^["'<\s]+|["'>\s]+$/g,'').replace(/\s+/g,'');
   if(api&&!/^https?:\/\//i.test(api))api='https://'+api;api=api.replace(/^http:\/\//i,'https://');
@@ -4993,7 +4992,7 @@ function homeTab(){try{updChatCount();updCmpCount();updDeptCounts()}catch(e){}sh
 $('#qFind').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const v=e.target.value.trim();if(!v)return;const r=ROWS.find(x=>String(x.c)===v)||ROWS.find(x=>norm(x.cl).includes(norm(v))&&!['تم التسليم','مؤرشف'].includes(statusOf(x)));if(!r){toast('لا يوجد أمر بهذا الرقم');return}e.target.value='';e.target.blur();setTimeout(()=>openWf(r.id),30)});
 function bootSync(){const ss=lsGet(LS.sess,null),api=lsGet(LS.api,'');
   if(ss&&ss.token&&api){SYNC.start();homeTab();return}
-  if(lsGet(LS.mode,'')==='local'){applyRoleUI();homeTab();return}
+  localStorage.removeItem(LS.mode);
   showLogin('');applyRoleUI()}
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
