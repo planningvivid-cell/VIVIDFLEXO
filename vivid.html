@@ -5789,7 +5789,7 @@ function renderSrv(){
   $('#srvBody').innerHTML=SYNC.on?`<p>متصل بالسيرفر كمستخدم <b>${esc(ME.name)}</b> (${esc(ME.roleName||ME.role)}). ${SYNC.lastOk?'آخر مزامنة: '+new Date(SYNC.lastOk).toLocaleTimeString('en-GB'):''} ${p?` — <b>${p}</b> تغيير في انتظار الحفظ`:''}${SYNC.err?`<br><b style="color:var(--bad)">${esc(SYNC.err)}</b>`:''}</p>
     <div class="row"><button class="btn" id="srvNow">مزامنة الآن</button><button class="btn" id="srvPass">تغيير كلمة المرور</button>${isMgr()?'<button class="btn" id="srvUpload">رفع بيانات هذا الجهاز للسيرفر</button>':''}</div>
     ${isMgr()?`<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>النسخ الاحتياطي التلقائي</b> <span class="note" id="bkInfo">جارٍ التحقق…</span>
-      <div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap"><button class="btn" id="bkNow">نسخة احتياطية الآن</button><a class="btn hidden" id="bkFolder" target="_blank" rel="noopener">فتح مجلد النسخ</a></div></div>
+      <div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap"><button class="btn" id="bkNow">نسخة احتياطية الآن</button><a class="btn hidden" id="bkFolder" target="_blank" rel="noopener">فتح مجلد النسخ</a></div><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="bkXlsx">💾 حفظ نسخة Excel على Drive</button><a class="btn hidden" id="bkXFolder" target="_blank" rel="noopener">مجلد نسخ Excel</a><span class="note" id="bkXInfo">نسخة Excel منسقة بتتحفظ أوتوماتيك كل يوم أول ما مدير يفتح السيستم.</span></div></div>
     <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>رابط فتح السيستم من الموبايل أو أي جهاز</b>
       <div class="row" style="margin-top:6px;gap:8px"><input id="appLink" readonly dir="ltr" style="flex:1;min-width:260px" value="${esc(SYNC.api)}?app=1"><button class="btn" id="appCopy">نسخ</button></div>
       <p class="note">يعمل بعد رفع ملف VIVID_FLEXO_SYSTEM.html إلى Google Drive بنفس حساب السيرفر. أرسل الرابط للموظفين فقط.</p></div>`:''}
@@ -5797,7 +5797,7 @@ function renderSrv(){
     <p class="note">ابعت الرابط ده للموظف الجديد، يلصقه في خانة «رابط السيرفر» أول مرة يدخل من جهازه.</p>`
    :`<p>السيستم يعمل الآن على هذا الجهاز فقط. لتشغيله على كل الأجهزة سجّل الخروج وادخل برابط السيرفر.</p><div class="row"><button class="btn primary" id="srvLogin">الدخول بالسيرفر</button></div>`;
   if($('#appCopy'))$('#appCopy').onclick=()=>{const i=$('#appLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}toast('تم نسخ رابط السيستم')};
-  if($('#bkNow')){SYNC.call('backupInfo').then(j=>{$('#bkInfo').textContent=(j.auto?'مفعّل يوميًا الساعة 2 صباحًا':'غير مفعّل — شغّل setup من محرر Apps Script')+(j.last?' — آخر نسخة: '+new Date(j.last).toLocaleString('en-GB'):'');if(j.folder){$('#bkFolder').href=j.folder;$('#bkFolder').classList.remove('hidden')}}).catch(e=>{$('#bkInfo').textContent='غير متاح: حدّث Code.gs ثم شغّل setup'});
+  if($('#bkNow')){$('#bkXlsx').onclick=async()=>{const b=$('#bkXlsx');b.disabled=true;b.textContent='جارٍ التجهيز…';try{const j=await BKX.upload();if(j.folder){$('#bkXFolder').href=j.folder;$('#bkXFolder').classList.remove('hidden')}$('#bkXInfo').textContent='آخر نسخة Excel: '+j.day}catch(e){toast('تعذّر: '+e.message)}finally{b.disabled=false;b.textContent='💾 حفظ نسخة Excel على Drive'}};SYNC.call('backupInfo').then(j=>{if(j.lastXlsx)$('#bkXInfo').textContent='آخر نسخة Excel: '+j.lastXlsx+' (بتتعمل أوتوماتيك كل يوم)';if(j.xlsxFolder){$('#bkXFolder').href=j.xlsxFolder;$('#bkXFolder').classList.remove('hidden')}$('#bkInfo').textContent=(j.auto?'مفعّل يوميًا الساعة 2 صباحًا':'غير مفعّل — شغّل setup من محرر Apps Script')+(j.last?' — آخر نسخة: '+new Date(j.last).toLocaleString('en-GB'):'');if(j.folder){$('#bkFolder').href=j.folder;$('#bkFolder').classList.remove('hidden')}}).catch(e=>{$('#bkInfo').textContent='غير متاح: حدّث Code.gs ثم شغّل setup'});
     $('#bkNow').onclick=async()=>{$('#bkNow').disabled=true;try{const j=await SYNC.call('backupNow');toast('تم حفظ نسخة: '+j.name);$('#bkFolder').href=j.folder;$('#bkFolder').classList.remove('hidden')}catch(e){toast('تعذر: '+e.message)}finally{$('#bkNow').disabled=false}}}
   if($('#srvCopy'))$('#srvCopy').onclick=()=>{const i=$('#srvLink');i.select();try{navigator.clipboard.writeText(i.value).then(()=>toast('تم نسخ رابط السيرفر'),()=>{document.execCommand('copy');toast('تم نسخ رابط السيرفر')})}catch(e){document.execCommand('copy');toast('تم نسخ رابط السيرفر')}};
   if($('#srvNow'))$('#srvNow').onclick=async()=>{await SYNC.push();await SYNC.pull();toast(SYNC.err?'تعذرت المزامنة: '+SYNC.err:'تمت المزامنة');renderSrv()};
@@ -6303,6 +6303,212 @@ const _rh=renderHome;renderHome=function(){_rh.apply(this,arguments);const hb=$(
   const s=document.createElement('button');s.type='button';s.className='mSearch';s.innerHTML=sv('search',16)+'<span>رقم أمر أو عميل</span>';s.onclick=mFind;
   const hh=hb.querySelector('.hHello');if(hh)hh.after(s)};
 })();
+
+
+const XWB=(()=>{
+  const enc=new TextEncoder();
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+  const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+  function zip(files){const parts=[],cen=[];let off=0;const now=new Date(),dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF,dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+    for(const [name,str] of files){const nb=enc.encode(name),data=enc.encode(str),crc=crc32(data);
+      const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+      parts.push(new Uint8Array(h.buffer),nb,data);
+      const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+      cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+data.length}
+    const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let p=0;for(const a of all){out.set(a,p);p+=a.length}return out}
+  const x=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const col=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+  const serial=(y,m,d,hh=0,mi=0)=>(Date.UTC(y,m-1,d,hh,mi)-Date.UTC(1899,11,30))/864e5;
+  /* تحويل القيمة: رقم / تاريخ / نص */
+  function val(v){
+    if(v==null||v==='')return{t:'e'};
+    if(typeof v==='number')return isFinite(v)?{t:'n',v,dec:!Number.isInteger(v)}:{t:'s',v:String(v)};
+    const s=String(v).trim();let m;
+    if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))&&+m[2]<=12&&+m[1]<=31)return{t:'d',v:serial(+m[3],+m[2],+m[1])};
+    if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2})$/))&&+m[2]<=12)return{t:'dt',v:serial(+m[3],+m[2],+m[1],+m[4],+m[5])};
+    if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/)))return{t:'d',v:serial(+m[1],+m[2],+m[3])};
+    if(/^-?(0|[1-9]\d{0,13})(\.\d+)?$/.test(s))return{t:'n',v:+s,dec:s.includes('.')};
+    return{t:'s',v:String(v)}}
+  const NOSUM=/كود|رقم|الكود|متوسط|السمك|السيريل|الطول|العرض|عرض|ارتفاع|محيط|تكرار|الشبكية|الانضغاط|زاوي|تاريخ|التاريخ|سنة|شهر|نسبة|%/,YSUM=/عدد|ألوان|الوان|الألوان|الالوان|أمتار|الأمتار|متر|م2|الإجمالي|كليشيه|كلاشيه|أوامر|مفتوح|سلم|متأخر|إعادات|اعادات|طلبات|خلص|معه|دخلت|العدد/;
+  /* styles: 0 عادي | 1 عنوان | 2 سطر فرعي | 3 رأس الجدول | 4 نص | 5 رقم صحيح | 6 رقم عشري | 7 تاريخ | 8 تاريخ ووقت | 9 إجمالي نص | 10 إجمالي صحيح | 11 إجمالي عشري | 12 نص ملفوف | 13 عنوان قسم */
+  const STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="#,##0.000"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/><numFmt numFmtId="167" formatCode="dd/mm/yyyy hh:mm"/></numFmts>
+<fonts count="6"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="18"/><color rgb="FF1F3A5F"/><name val="Calibri"/><family val="2"/></font><font><sz val="10"/><color rgb="FF667085"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FF1F3A5F"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="13"/><color rgb="FFE8452C"/><name val="Calibri"/><family val="2"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A5F"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE8E4"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="4"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D5DD"/></left><right style="thin"><color rgb="FFD0D5DD"/></right><top style="thin"><color rgb="FFD0D5DD"/></top><bottom style="thin"><color rgb="FFD0D5DD"/></bottom><diagonal/></border><border><left style="thin"><color rgb="FF1F3A5F"/></left><right style="thin"><color rgb="FF1F3A5F"/></right><top style="thin"><color rgb="FF1F3A5F"/></top><bottom style="medium"><color rgb="FFE8452C"/></bottom><diagonal/></border><border><left style="thin"><color rgb="FFD0D5DD"/></left><right style="thin"><color rgb="FFD0D5DD"/></right><top style="double"><color rgb="FF1F3A5F"/></top><bottom style="medium"><color rgb="FF1F3A5F"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="14">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="3" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf>
+<xf numFmtId="164" fontId="4" fillId="3" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="165" fontId="4" fillId="3" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top" wrapText="1" readingOrder="2"/></xf>
+<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center" readingOrder="2"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  /* rows: مصفوفة صفوف؛ الصف الفاضي يفصل بين الأقسام، وأول صف في كل قسم هو رأس الجدول.
+     الصف اللي فيه خانة واحدة بس قبل جدول = عنوان قسم */
+  function part(title,rows,opt,G){
+    const S=G.S;
+    const blocks=[];let cur=[];for(const r of rows){if(!r||!r.length||r.every(v=>v==null||v==='')){if(cur.length)blocks.push(cur);cur=[]}else cur.push(r)}if(cur.length)blocks.push(cur);
+    const ncol=Math.max(1,...blocks.flat().map(r=>r.length));
+    const width=new Array(ncol).fill(8),wrapC=new Array(ncol).fill(false);
+    const out=[],merges=[],tables=[];let R=1;
+    const cell=(c,r,v,st)=>{const ref=col(c)+r;if(v.t==='e')return`<c r="${ref}" s="${st}"/>`;if(v.t==='s')return`<c r="${ref}" s="${st}" t="s"><v>${S(v.v)}</v></c>`;if(v.t==='f')return`<c r="${ref}" s="${st}"><f>${v.f}</f><v>${v.v}</v></c>`;return`<c r="${ref}" s="${st}"><v>${v.v}</v></c>`};
+    const span=Math.max(ncol,4);
+    out.push(`<row r="1" ht="34" customHeight="1">${cell(0,1,{t:'s',v:'VIVID FLEXO — '+title},1)}</row>`);merges.push(`A1:${col(span-1)}1`);
+    const who=opt.by?(' · بواسطة: '+opt.by):'';const d=new Date();
+    out.push(`<row r="2" ht="20" customHeight="1">${cell(0,2,{t:'s',v:'تاريخ التصدير: '+d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+who+(opt.sub?' · '+opt.sub:'')},2)}</row>`);merges.push(`A2:${col(span-1)}2`);
+    R=4;let firstHdr=0;
+    for(let bi=0;bi<blocks.length;bi++){let b=blocks[bi];
+      if(b.length>1&&b[0].filter(v=>v!=null&&v!=='').length===1&&b[1].filter(v=>v!=null&&v!=='').length>1){out.push(`<row r="${R}" ht="22" customHeight="1">${cell(0,R,{t:'s',v:String(b[0].find(v=>v!=null&&v!==''))},13)}</row>`);R++;b=b.slice(1)}
+      const hdrRaw=b[0],data=b.slice(1),nc=Math.max(...b.map(r=>r.length));let given=null;if(data.length>1&&/^\s*(ال)?(إ|ا)جمالي/.test(String(data[data.length-1][0]||'')))given=data.pop();
+      const used=new Set(),hdr=[];for(let c=0;c<nc;c++){let h=String(hdrRaw[c]==null||hdrRaw[c]===''?'عمود '+(c+1):hdrRaw[c]).replace(/[\r\n\t]+/g,' ').trim()||('عمود '+(c+1));let k=h,i=2;while(used.has(k.toLowerCase()))k=h+' '+(i++);used.add(k.toLowerCase());hdr.push(k)}
+      const V=data.map(r=>Array.from({length:nc},(_,c)=>val(r[c])));
+      const kind=Array.from({length:nc},(_,c)=>{const vs=V.map(r=>r[c]).filter(v=>v.t!=='e');if(!vs.length)return's';const nn=vs.filter(v=>v.t==='n');if(nn.length&&nn.length>=vs.length*0.9)return nn.some(v=>v.dec)?'dec':'int';if(vs.every(v=>v.t==='d'))return'd';if(vs.every(v=>v.t==='dt'))return'dt';return's'});
+      const sumC=kind.map((k,c)=>(k==='int'||k==='dec')&&!NOSUM.test(hdr[c])&&(YSUM.test(hdr[c])||k==='dec'||/^(يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)/.test(hdr[c]))&&data.length>1);
+      const doTot=!given&&sumC.some(Boolean)&&opt.totals!==false&&!/^(التصنيف|البند)$/.test(hdr[0]);
+      const hr=R;if(!firstHdr)firstHdr=hr;
+      out.push(`<row r="${R}" ht="30" customHeight="1">${hdr.map((h,c)=>cell(c,R,{t:'s',v:h},3)).join('')}</row>`);R++;
+      hdr.forEach((h,c)=>{width[c]=Math.max(width[c],Math.min(28,h.length*1.15+4))});
+      V.forEach(rv=>{out.push(`<row r="${R}">${rv.map((v,c)=>{const k=kind[c];let st=4;if(v.t==='n')st=kind[c]==='dec'||v.dec?6:5;else if(v.t==='d')st=7;else if(v.t==='dt')st=8;else if(v.t==='s'&&v.v.length>45){st=12;wrapC[c]=true}
+          const len=v.t==='e'?0:v.t==='s'?v.v.length:v.t==='d'?10:v.t==='dt'?16:String(v.v).length+2;width[c]=Math.max(width[c],Math.min(50,len*1.1+3));
+          return cell(c,R,v,st)}).join('')}</row>`);R++});
+      if(!data.length){out.push(`<row r="${R}">${hdr.map((h,c)=>cell(c,R,{t:'e'},4)).join('')}</row>`);R++}
+      let last=R-1;
+      if(given){out.push(`<row r="${R}" ht="22" customHeight="1">${hdr.map((h,c)=>{const v=val(given[c]);if(v.t==='n')return cell(c,R,v,kind[c]==='dec'||v.dec?11:10);return cell(c,R,v.t==='e'?{t:'e'}:{t:'s',v:String(given[c])},9)}).join('')}</row>`);R++}
+      if(doTot){const a=hr+1,z=R-1;out.push(`<row r="${R}" ht="22" customHeight="1">${hdr.map((h,c)=>{if(sumC[c]){const s=V.reduce((t,r)=>t+(r[c].t==='n'?r[c].v:0),0);return cell(c,R,{t:'f',f:`SUBTOTAL(109,${col(c)}${a}:${col(c)}${z})`,v:Math.round(s*1e6)/1e6},kind[c]==='dec'?11:10)}return cell(c,R,c===0?{t:'s',v:'الإجمالي'}:{t:'e'},9)}).join('')}</row>`);last=R;R++}
+      tables.push({id:++G.tid,ref:`A${hr}:${col(nc-1)}${doTot?last-1:last}`,af:`A${hr}:${col(nc-1)}${doTot?last-1:last}`,hdr});
+      R++}
+    const colsX=width.map((w,c)=>`<col min="${c+1}" max="${c+1}" width="${Math.round((wrapC[c]?Math.min(w,50):w)*10)/10}" customWidth="1"/>`).join('');
+    const pane=blocks.length===1&&firstHdr?`<pane ySplit="${firstHdr}" topLeftCell="A${firstHdr+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${firstHdr+1}" sqref="A${firstHdr+1}"/>`:'';
+    const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView rightToLeft="1" showGridLines="0" workbookViewId="0" zoomScale="110">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${colsX}</cols><sheetData>${out.join('')}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${ncol>7?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;CVIVID FLEXO — صفحة &amp;P من &amp;N</oddFooter></headerFooter>${tables.length?`<tableParts count="${tables.length}">${tables.map((t,i)=>`<tablePart r:id="rT${i+1}"/>`).join('')}</tableParts>`:''}</worksheet>`;
+    return{sheet,tables,ncol}}
+  const tabXml=t=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="${t.id}" name="Table${t.id}" displayName="Table${t.id}" ref="${t.ref}"><autoFilter ref="${t.af}"/><tableColumns count="${t.hdr.length}">${t.hdr.map((h,c)=>`<tableColumn id="${c+1}" name="${x(h)}"/>`).join('')}</tableColumns><tableStyleInfo name="TableStyleMedium1" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>`;
+  /* كتاب فيه أكتر من شيت: sheets=[{name,title,rows,sub}] */
+  function book(sheets,opt={}){
+    const sst=[],sidx=new Map(),G={tid:0,S:v=>{v=String(v);if(!sidx.has(v)){sidx.set(v,sst.length);sst.push(v)}return sidx.get(v)}};
+    const used=new Set(),parts=sheets.map(sh=>{let nm=String(sh.name||sh.title).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31)||'شيت',k=nm,i=2;while(used.has(k)){k=nm.slice(0,28)+' '+(i++)}used.add(k);return Object.assign({nm:k},part(sh.title,sh.rows,Object.assign({},opt,{sub:sh.sub||opt.sub}),G))});
+    const sstXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${sst.length}" uniqueCount="${sst.length}">${sst.map(s=>`<si><t xml:space="preserve">${x(s)}</t></si>`).join('')}</sst>`;
+    const allT=parts.flatMap(p=>p.tables);
+    const files=[
+      ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${parts.map((p,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>${allT.map(t=>`<Override PartName="/xl/tables/table${t.id}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
+      ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
+      ['docProps/core.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(opt.title||'VIVID FLEXO')}</dc:title><dc:creator>VIVID FLEXO SYSTEM</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0,19)}Z</dcterms:created></cp:coreProperties>`],
+      ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="20000" windowHeight="10000" activeTab="0"/></bookViews><sheets>${parts.map((p,i)=>`<sheet name="${x(p.nm)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${parts.map((p,i)=>`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${x(p.nm).replace(/'/g,"''")}'!$1:$2</definedName>`).join('')}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+      ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${parts.map((p,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
+      ['xl/styles.xml',STYLES],['xl/sharedStrings.xml',sstXml]];
+    parts.forEach((p,i)=>{files.push([`xl/worksheets/sheet${i+1}.xml`,i?p.sheet.replace('<sheetView rightToLeft="1"','<sheetView tabSelected="0" rightToLeft="1"'):p.sheet.replace('<sheetView rightToLeft="1"','<sheetView tabSelected="1" rightToLeft="1"')]);
+      if(p.tables.length)files.push([`xl/worksheets/_rels/sheet${i+1}.xml.rels`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${p.tables.map((t,k)=>`<Relationship Id="rT${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table${t.id}.xml"/>`).join('')}</Relationships>`]);
+      p.tables.forEach(t=>files.push([`xl/tables/table${t.id}.xml`,tabXml(t)]))});
+    return opt.raw?files:zip(files)}
+  /* نفس الملف بس مضغوط (deflate) — أصغر بكتير للرفع والتخزين */
+  async function bookZ(sheets,opt={}){const files=book(sheets,Object.assign({},opt,{raw:true}));
+    if(typeof CompressionStream==='undefined')return zip(files);
+    const parts=[],cen=[];let off=0;const now=new Date(),dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF,dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+    for(const [name,str] of files){const nb=enc.encode(name),data=enc.encode(str),crc=crc32(data);
+      const cz=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+      const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,8,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,cz.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+      parts.push(new Uint8Array(h.buffer),nb,cz);
+      const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,8,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,cz.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+      cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+cz.length}
+    const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let q=0;for(const a of all){out.set(a,q);q+=a.length}return out}
+  return{book,bookZ}})();
+
+/* ===== نسخة احتياطية Excel منسقة: كل بيانات السيستم في ملف واحد بشيتات زي ما بتظهر ===== */
+const canBk=()=>!!ME&&hasRole('manager'),BK_NO='النسخ الاحتياطي للمديرين بس';
+const BKX={
+  day:()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},
+  async sheets(onStep){const S=[],step=t=>{try{onStep&&onStep(t)}catch(e){}},add=(name,title,rows,sub)=>{if(rows&&rows.length>1)S.push({name,title,rows,sub})},
+    safe=async(t,f)=>{step(t);try{await f()}catch(e){console.warn('backup sheet',t,e)}};
+    const D=fmtDate;
+    await safe('الأوامر',()=>{const L=ROWS.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c-b.c);
+      add('الأوامر','كل الأوامر',[CSVH.map(h=>h[1]).concat(['المرحلة الحالية','من إمتى في المرحلة','المصمم المسؤول','متوقف؟','سبب التوقف','التسليم المطلوب','متأخر؟','حالة الحفر','الأولوية','كود العميل'])]
+        .concat(L.map(r=>{const h=O.hold[r.id],c=claimOf(r);return CSVH.map(([k])=>k==='d'?D(r.d):r[k]).concat([statusOf(r),fmtDT(stageSince(r)),(c&&c.name)||'',h?'متوقف':'',h?(h.r||'')+(h.n?' — '+h.n:''):'',r.due?D(r.due):'',isLate(r)?'متأخر':'',planState(r),O.planPriority[String(r.id)]||'عادي',r._cc||''])})),'عدد الأوامر: '+L.length)});
+    await safe('تاريخ المراحل',()=>{const out=[['كود الأمر','العميل','العملية','المرحلة','دخلها في','بواسطة']];
+      ROWS.forEach(r=>{const h=(O.st[r.id]||{}).h||[];h.forEach(x=>out.push([r.c,r.cl||'',r.op||'',x[0],fmtDT(x[1]),x[2]||'']))});
+      out.splice(1,out.length,...out.slice(1).sort((a,b)=>String(a[4]).localeCompare(String(b[4]))));add('تاريخ المراحل','تاريخ دخول كل أمر للمراحل',out)});
+    await safe('التوقفات',()=>{const out=[['كود الأمر','العميل','العملية','المرحلة','سبب التوقف','ملاحظة','من','إلى','المدة','وقّفه','رجّعه']];
+      ROWS.forEach(r=>{holdsOf(r.id).forEach(h=>out.push([r.c,r.cl||'',r.op||'',h.s||'',h.r||'',h.n||'',fmtDT(h.from),h.open?'لسه متوقف':fmtDT(h.to),fmtDays(daysBetween(h.from,h.to||new Date().toISOString())),h.by||'',h.rby||'']))});add('التوقفات','سجل التوقفات وأسبابها',out)});
+    await safe('الاكلاشيهات',()=>{const L=plRange('','');
+      add('الاكلاشيهات المنفذة','الاكلاشيهات المنفذة — كل السجلات',[['التاريخ','كود الأمر','العميل','العملية','المندوب','السمك','المقاس','الطول','العرض','العدد','المساحة م2','المساحة المحسوبة م2','إعادة؟','سبب الإعادة','ملاحظات','سجّلها']]
+        .concat(L.map(x=>[D(x.d),x.c,x.cl,x.op,x.rep,plTh(x.th),x.br,x.L,x.W,x.n,Math.round(x.m*1e4)/1e4,Math.round((+x.bill||0)*1e4)/1e4,x.rp?'إعادة':'',x.rsn,x.nt,x.who])),L.length?('من '+D(L[0].d)+' إلى '+D(L[L.length-1].d)):'')});
+    await safe('تقارير الاكلاشيهات',()=>{const keep={from:PLF.from,to:PLF.to},all=plRange('','');if(!all.length)return;
+      PLF.from=all[0].d;PLF.to=all[all.length-1].d;
+      try{[['sales','مبيعات المندوبين'],['clients','العملاء والأمتار'],['mat','الخامات'],['reprint','الإعادات']].forEach(([v,n])=>{const R1=plReport(v,true);if(R1.csv&&R1.csv.length>1)add(n,R1.title,R1.csv,R1.sub)})}
+      finally{PLF.from=keep.from;PLF.to=keep.to}});
+    await safe('العملاء',()=>add('العملاء','أكواد العملاء',[['كود العميل','اسم العميل','أسماء أخرى','عدد الأوامر','أول أمر','آخر أمر']].concat(clientList().map(c=>[c.code,c.name,c.alt.filter(x=>x!==c.name).join(' / '),c.n,D(c.first),D(c.last)]))));
+    await safe('الشكاوى',()=>add('الشكاوى','شكاوى العملاء',[['رقم الشكوى','التاريخ','كود الأمر','العميل','كود العميل','العملية','القناة','الخطورة','النوع','الوصف','السبب','القسم المسؤول','السبب الجذري','الإجراء التصحيحي','الإجراء الوقائي','المسؤول','موعد الإغلاق','عدد الاكلاشيهات','التكلفة','الحالة','رضا العميل','المصمم','سجّلها','اتقفلت في']]
+      .concat(cmpList().slice().sort((a,b)=>a.no-b.no).map(c=>[c.no,D(c.d),c.code,c.cl||'',c.cc||'',c.op||'',c.ch||'',c.sev||'',c.type||'',c.desc||'',c.cause||'',c.dept||'',c.root||'',c.fix||'',c.prev||'',c.owner||'',c.due?D(c.due):'',c.plates,c.cost,c.st||'',c.sat||'',c.des||'',c.by||'',c.closedAt?fmtDT(c.closedAt):'']))));
+    await safe('رسائل الأوامر',()=>{const out=[['الوقت','كود الأمر','العميل','من','القسم','الرسالة']];
+      Object.entries(O.msgs||{}).forEach(([k,m])=>{if(!m||typeof m!=='object')return;const id=k.split('|')[0],r=BYID.get(isNaN(+id)?id:+id)||BYID.get(id)||{};out.push([fmtDT(m.t),r.c||id,r.cl||'',m.by||'',m.role||'',String(m.txt||'').slice(0,2000)])});
+      out.splice(1,out.length,...out.slice(1).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));add('رسائل الأوامر','الرسائل على الأوامر',out)});
+    if(typeof SYNC!=='undefined'&&SYNC.on&&isMgr())await safe('سجل الحركات',async()=>{const j=await SYNC.call('acts',{from:0,limit:5000});const A=(j.acts||[]).slice().reverse();
+      add('سجل الحركات','سجل الحركات (آخر '+A.length+' حركة)',[['الوقت','المستخدم','القسم','الأمر','الحركة','التفاصيل']].concat(A.map(a=>[fmtDT(new Date(a.t).toISOString()),a.name||'',a.role||'',a.c||'',ACT_K[a.k]||a.k||'',a.x||''])))});
+    if(typeof hasHR==='function'&&hasHR()){const H=(p,nm)=>{const r=HR.handle('GET',p.split('?')[0],Object.fromEntries(new URLSearchParams(p.split('?')[1]||'')),undefined,hrUser());if(r&&r.rows)add(nm||r.sheet||r.title,r.title,r.rows)};
+      const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,pm=m===1?12:m-1,py=m===1?y-1:y,mm=x=>String(x).padStart(2,'0');
+      await safe('الموظفين',()=>H('employees.xlsx'));
+      await safe('الحضور',()=>H('reports/attendance.xlsx?from='+y+'-'+mm(m)+'-01&to='+BKX.day(),'الحضور الشهر ده'));
+      await safe('الحضور الشهر اللي فات',()=>H('reports/attendance.xlsx?from='+py+'-'+mm(pm)+'-01&to='+py+'-'+mm(pm)+'-'+new Date(py,pm,0).getDate(),'الحضور الشهر اللي فات'));
+      await safe('المرتبات',()=>H('payroll.xlsx?year='+py+'&month='+pm,'مرتبات الشهر اللي فات'))}
+    if(typeof hasST==='function'&&hasST()){const G=(p,q)=>ST.handle('GET',p,q||{},undefined,stUser());
+      await safe('أرصدة المخزن',()=>{const tx=G('/api/transactions');const bal=ST.compute_balances(tx),out=[['الخامة','السمك','النوع','المقاس','الرصيد','الوحدة']];
+        for(const [k,v] of bal){const [mat,th,pt,sk]=JSON.parse(k);out.push([mat,th,pt==='باقية'?'بواقي':'فرخ كامل',pt==='باقية'?'':sk,Math.round(v*1000)/1000,pt==='باقية'?'م²':'فرخ'])}
+        out.splice(1,out.length,...out.slice(1).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))||a[1]-b[1]));add('أرصدة المخزن','أرصدة الخامات الحالية',out)});
+      await safe('حركات المخزن',()=>{const tx=G('/api/transactions');add('حركات المخزن','حركات المخزن (إضافة / صرف / رصيد أول)',[['التاريخ','نوع الحركة','الخامة','السمك','النوع','المقاس','الطول','العرض','العدد','مساحة القطعة م2','إجمالي المساحة م2','نسبة الهالك %','الماكينة','ملاحظات']]
+        .concat(tx.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(t=>[D(t.date),t.movementType,t.material,t.thickness,t.paperType,t.sizeLabel||'',t.finalLength,t.finalWidth,t.count,t.areaPerPiece,t.totalArea,t.wastePercent,t.machine||'',t.note||''])))});
+      await safe('قص الاكلاشيهات',()=>{const c=G('/api/cuts',{limit:'50000'});const L=Array.isArray(c)?c:(c.rows||[]);add('صرف الاكلاشيهات','صرف الخامات للاكلاشيهات (القص)',[['التاريخ','رقم الإذن','العميل','العملية','الخامة','السمك','الطول','العرض','العدد','المساحة م2','المندوب','إعادة؟','سبب الإعادة','ملاحظات']]
+        .concat(L.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>[D(x.date),x.permit,x.customer,x.operation||'',x.material,x.thickness,x.length,x.width,x.count,x.area,x.rep||'',x.redo?'إعادة':'',x.redoReason||'',x.note||''])))});
+      await safe('استهلاك العملاء',()=>{const r=G('/api/cuts/report',{group:'customer'});add('استهلاك العملاء','استهلاك الخامات لكل عميل',[['العميل','المساحة م2','مساحة الإعادات م2','عدد السطور','عدد الأذونات']].concat((r.rows||[]).map(x=>[x.key,Math.round(x.area*1e4)/1e4,Math.round(x.redoArea*1e4)/1e4,x.rows,x.permits])))})}
+    return S},
+  async build(onStep){const sh=await this.sheets(onStep);if(!sh.length)throw new Error('مفيش بيانات');
+    const idx=[['الشيت','المحتوى','عدد السطور']].concat(sh.map(s=>[s.name,s.title,s.rows.length-1]));
+    const all=[{name:'الفهرس',title:'نسخة احتياطية — '+fmtDate(BKX.day()),rows:idx,sub:'كل شيت فيه جدول تقدر تفلتر وترتب فيه'}].concat(sh);
+    return{bytes:await XWB.bookZ(all,{by:(ME&&ME.name)||'',totals:true,title:'VIVID FLEXO Backup'}),n:sh.length}},
+  name:()=>'VIVID_FLEXO_نسخة_احتياطية_'+BKX.day()+'.xlsx',
+  b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)},
+  async download(btn){if(!canBk()){toast(BK_NO);return}if(btn)btn.disabled=true;try{const {bytes}=await this.build(t=>{if(btn)btn.textContent='جارٍ التجهيز: '+t+'…'});dl(BKX.name(),bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('تم تنزيل النسخة الاحتياطية')}
+    catch(e){toast('تعذّر: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent='⬇ نسخة احتياطية Excel'}}},
+  async upload(quiet){if(!canBk())throw new Error(BK_NO);const {bytes}=await this.build();const j=await SYNC.call('backupXlsx',{name:BKX.name(),day:BKX.day(),b64:BKX.b64(bytes)});try{localStorage.setItem('vivid_xlsx_day',BKX.day())}catch(e){}if(!quiet)toast('اتحفظت على Drive: '+j.name);return j},
+  /* أوتوماتيك: أول مدير يفتح السيستم كل يوم بيحفظ نسخة Excel على Drive */
+  auto(){if(BKX._auto)return;BKX._auto=1;setTimeout(async()=>{try{if(!(typeof SYNC!=='undefined'&&SYNC.on&&ME&&hasRole('manager')))return;
+      let last='';try{last=localStorage.getItem('vivid_xlsx_day')||''}catch(e){}if(last===BKX.day())return;
+      const info=await SYNC.call('backupInfo');if(info.lastXlsx===BKX.day()){try{localStorage.setItem('vivid_xlsx_day',BKX.day())}catch(e){}return}
+      await BKX.upload(true)}catch(e){console.warn('auto xlsx backup',e)}},45000)}
+};
+window.BKX=BKX;
+(function(){const b=$('#btnBackup');if(b){b.textContent='نسخة للاسترجاع (JSON)';b.classList.remove('primary');
+  const x=document.createElement('button');x.className='btn primary';x.id='btnBackupX';x.type='button';x.textContent='⬇ نسخة احتياطية Excel';x.onclick=()=>BKX.download(x);b.before(x);
+  const n=b.closest('.card')&&b.closest('.card').querySelector('.note');if(n)n.innerHTML='<b>نسخة Excel:</b> ملف واحد فيه كل بيانات السيستم منسقة في شيتات (الأوامر، المراحل، التوقفات، الاكلاشيهات، العملاء، الشكاوى، شئون العاملين، المخازن…) تفتحه وتقراه وتطبعه.<br><b>نسخة JSON:</b> للاسترجاع جوه السيستم بس.'}})();
+/* النسخ والاسترجاع للمديرين بس: الزراير بتستخبى عن الباقيين، ولو اتداس عليها بتترفض */
+(function(){const b=$('#btnBackup'),r=$('#fileRestore');
+  if(b){const f=b.onclick;b.onclick=e=>{if(!canBk()){toast(BK_NO);return}return f&&f.call(b,e)}}
+  if(r){const f=r.onchange;r.onchange=e=>{if(!canBk()){toast(BK_NO);e.target.value='';return}return f&&f.call(r,e)}}
+  const vis=()=>{const ok=canBk();['#btnBackup','#btnBackupX','#gridBackup'].forEach(q=>{const e=document.querySelector(q);if(e)e.classList.toggle('hidden',!ok)});
+    const rl=r&&r.closest('label');if(rl)rl.classList.toggle('hidden',!ok);const c=b&&b.closest('.card');if(c)c.classList.toggle('hidden',!ok)};
+  vis();setInterval(vis,1500)})();
+setInterval(()=>{try{BKX.auto()}catch(e){}},60000);setTimeout(()=>{try{BKX.auto()}catch(e){}},5000);
 
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};

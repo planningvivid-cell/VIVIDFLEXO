@@ -32,7 +32,7 @@
   }
  ],
  "share_target": {
-  "action": "./share",
+  "action": "https://planningvivid-cell.github.io/VIVIDFLEXO/share",
   "method": "POST",
   "enctype": "multipart/form-data",
   "params": {

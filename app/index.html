@@ -42,7 +42,7 @@ footer{text-align:center;color:#64748B;font-size:12px;margin-top:20px}
     <p>نظام متابعة الشغل من استلام الطلب حتى التسليم</p>
   </div>
 
-  <div class="tabs"><button id="tA" class="on">🤖 أندرويد</button><button id="tI">🍏 آيفون</button></div>
+  <div class="tabs"><button data-t="A" class="on">🤖 أندرويد</button><button data-t="I">🍏 آيفون</button><button data-t="P">💻 كمبيوتر</button></div>
 
   <div id="pA">
     <div class="card">
@@ -76,6 +76,23 @@ footer{text-align:center;color:#64748B;font-size:12px;margin-top:20px}
     </div>
   </div>
 
+  <div id="pP" class="hide">
+    <div class="card">
+      <a class="btn" href="VIVID_FLEXO_PC.zip" download>⬇ تحميل نسخة الكمبيوتر</a>
+      <div class="meta">ويندوز · حوالي 1 ميجا</div>
+    </div>
+    <div class="card">
+      <h2><span class="ico">🖥</span>خطوات التثبيت</h2>
+      <ol>
+        <li>دوس <b>تحميل نسخة الكمبيوتر</b>.</li>
+        <li>افتح الملف من التنزيلات، ودوس كليك يمين ← <b>Extract All</b> (استخراج الكل).</li>
+        <li>ادخل الفولدر ودوس دبل كليك على <b>تثبيت VIVID FLEXO</b>.</li>
+        <li>هتلاقي أيقونة <b>VIVID FLEXO</b> على سطح المكتب. افتحها واكتب اسم المستخدم وكلمة المرور.</li>
+      </ol>
+      <div class="note">مش عايز تثبّت؟ تقدر تفتح السيستم من Chrome من الزرار اللي تحت.</div>
+    </div>
+  </div>
+
   <div class="card">
     <a class="btn sec" href="../">🌐 فتح السيستم من المتصفح</a>
     <div class="meta">لو مش عايز تثبّت حاجة — يشتغل من أي متصفح</div>
@@ -83,10 +100,9 @@ footer{text-align:center;color:#64748B;font-size:12px;margin-top:20px}
   <footer>VIVID FLEXO SYSTEM · للاستخدام الداخلي فقط</footer>
 </div>
 <script>
-const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-function show(a){document.getElementById('pA').classList.toggle('hide',!a);document.getElementById('pI').classList.toggle('hide',a);document.getElementById('tA').classList.toggle('on',a);document.getElementById('tI').classList.toggle('on',!a)}
-document.getElementById('tA').onclick=()=>show(true);document.getElementById('tI').onclick=()=>show(false);
-if(ios)show(false);
+function show(t){['A','I','P'].forEach(function(k){document.getElementById('p'+k).classList.toggle('hide',k!==t)});document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)})}
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
+var ua=navigator.userAgent;show(/iphone|ipad|ipod/i.test(ua)?'I':/android/i.test(ua)?'A':/windows|macintosh|linux/i.test(ua)?'P':'A');
 </script>
 </body>
 </html>
