@@ -1,8 +1,13 @@
 // VIVID FLEXO SYSTEM — يخلي التطبيق يفتح بسرعة ويشتغل حتى لو النت ضعيف (البيانات نفسها من السيرفر)
-const C='vivid-v'+'202611291204';
+const C='vivid-v'+'202611301340';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+// مشاركة من واتساب أو أي تطبيق: الملفات بتتحفظ مؤقتًا والتطبيق بيفتح عشان تختار الأمر
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='POST'&&u.pathname.endsWith('/share')){e.respondWith((async()=>{const fd=await e.request.formData(),c=await caches.open('vivid-share');
+  const files=fd.getAll('files').filter(f=>f&&f.size!=null),meta={title:fd.get('title')||'',text:fd.get('text')||'',url:fd.get('url')||'',files:[]};
+  for(let i=0;i<files.length;i++){await c.put('./share-file/'+i,new Response(files[i]));meta.files.push({i,name:files[i].name,type:files[i].type})}
+  await c.put('./share-meta',new Response(JSON.stringify(meta)));return Response.redirect('./?share=1',303)})());}});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
   // الصفحة: من الشبكة أولًا عشان النسخة الجديدة توصل، ولو مفيش نت من النسخة المحفوظة
   e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))))});
