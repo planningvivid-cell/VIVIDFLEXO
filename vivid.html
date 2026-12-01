@@ -5789,7 +5789,7 @@ function renderSrv(){
   $('#srvBody').innerHTML=SYNC.on?`<p>متصل بالسيرفر كمستخدم <b>${esc(ME.name)}</b> (${esc(ME.roleName||ME.role)}). ${SYNC.lastOk?'آخر مزامنة: '+new Date(SYNC.lastOk).toLocaleTimeString('en-GB'):''} ${p?` — <b>${p}</b> تغيير في انتظار الحفظ`:''}${SYNC.err?`<br><b style="color:var(--bad)">${esc(SYNC.err)}</b>`:''}</p>
     <div class="row"><button class="btn" id="srvNow">مزامنة الآن</button><button class="btn" id="srvPass">تغيير كلمة المرور</button>${isMgr()?'<button class="btn" id="srvUpload">رفع بيانات هذا الجهاز للسيرفر</button>':''}</div>
     ${isMgr()?`<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>النسخ الاحتياطي التلقائي</b> <span class="note" id="bkInfo">جارٍ التحقق…</span>
-      <div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap"><button class="btn" id="bkNow">نسخة احتياطية الآن</button><a class="btn hidden" id="bkFolder" target="_blank" rel="noopener">فتح مجلد النسخ</a></div><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="bkXlsx">💾 حفظ نسخة Excel على Drive</button><a class="btn hidden" id="bkXFolder" target="_blank" rel="noopener">مجلد نسخ Excel</a><span class="note" id="bkXInfo">نسخة Excel منسقة بتتحفظ أوتوماتيك كل يوم أول ما مدير يفتح السيستم.</span></div></div>
+      <div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap"><button class="btn" id="bkNow">نسخة احتياطية الآن</button><a class="btn hidden" id="bkFolder" target="_blank" rel="noopener">فتح مجلد النسخ</a></div><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="bkXlsx">💾 حفظ نسخة على Drive (Excel + الأوامر المطبوعة)</button><a class="btn hidden" id="bkXFolder" target="_blank" rel="noopener">مجلد النسخ على Drive</a><span class="note" id="bkXInfo">نسخة Excel والأوامر المطبوعة بيتحفظوا أوتوماتيك كل يوم أول ما مدير يفتح السيستم.</span></div></div>
     <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>رابط فتح السيستم من الموبايل أو أي جهاز</b>
       <div class="row" style="margin-top:6px;gap:8px"><input id="appLink" readonly dir="ltr" style="flex:1;min-width:260px" value="${esc(SYNC.api)}?app=1"><button class="btn" id="appCopy">نسخ</button></div>
       <p class="note">يعمل بعد رفع ملف VIVID_FLEXO_SYSTEM.html إلى Google Drive بنفس حساب السيرفر. أرسل الرابط للموظفين فقط.</p></div>`:''}
@@ -5797,7 +5797,7 @@ function renderSrv(){
     <p class="note">ابعت الرابط ده للموظف الجديد، يلصقه في خانة «رابط السيرفر» أول مرة يدخل من جهازه.</p>`
    :`<p>السيستم يعمل الآن على هذا الجهاز فقط. لتشغيله على كل الأجهزة سجّل الخروج وادخل برابط السيرفر.</p><div class="row"><button class="btn primary" id="srvLogin">الدخول بالسيرفر</button></div>`;
   if($('#appCopy'))$('#appCopy').onclick=()=>{const i=$('#appLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}toast('تم نسخ رابط السيستم')};
-  if($('#bkNow')){$('#bkXlsx').onclick=async()=>{const b=$('#bkXlsx');b.disabled=true;b.textContent='جارٍ التجهيز…';try{const j=await BKX.upload();if(j.folder){$('#bkXFolder').href=j.folder;$('#bkXFolder').classList.remove('hidden')}$('#bkXInfo').textContent='آخر نسخة Excel: '+j.day}catch(e){toast('تعذّر: '+e.message)}finally{b.disabled=false;b.textContent='💾 حفظ نسخة Excel على Drive'}};SYNC.call('backupInfo').then(j=>{if(j.lastXlsx)$('#bkXInfo').textContent='آخر نسخة Excel: '+j.lastXlsx+' (بتتعمل أوتوماتيك كل يوم)';if(j.xlsxFolder){$('#bkXFolder').href=j.xlsxFolder;$('#bkXFolder').classList.remove('hidden')}$('#bkInfo').textContent=(j.auto?'مفعّل يوميًا الساعة 2 صباحًا':'غير مفعّل — شغّل setup من محرر Apps Script')+(j.last?' — آخر نسخة: '+new Date(j.last).toLocaleString('en-GB'):'');if(j.folder){$('#bkFolder').href=j.folder;$('#bkFolder').classList.remove('hidden')}}).catch(e=>{$('#bkInfo').textContent='غير متاح: حدّث Code.gs ثم شغّل setup'});
+  if($('#bkNow')){$('#bkXlsx').onclick=async()=>{const b=$('#bkXlsx');b.disabled=true;b.textContent='جارٍ التجهيز…';try{const j=await BKX.upload();if(j.folder){$('#bkXFolder').href=j.folder;$('#bkXFolder').classList.remove('hidden')}$('#bkXInfo').textContent='آخر نسخة: '+j.day}catch(e){toast('تعذّر: '+e.message)}finally{b.disabled=false;b.textContent='💾 حفظ نسخة على Drive (Excel + الأوامر المطبوعة)'}};SYNC.call('backupInfo').then(j=>{if(j.lastXlsx)$('#bkXInfo').textContent='آخر نسخة: '+j.lastXlsx+' (بتتعمل أوتوماتيك كل يوم)';if(j.xlsxFolder){$('#bkXFolder').href=j.xlsxFolder;$('#bkXFolder').classList.remove('hidden')}$('#bkInfo').textContent=(j.auto?'مفعّل يوميًا الساعة 2 صباحًا':'غير مفعّل — شغّل setup من محرر Apps Script')+(j.last?' — آخر نسخة: '+new Date(j.last).toLocaleString('en-GB'):'');if(j.folder){$('#bkFolder').href=j.folder;$('#bkFolder').classList.remove('hidden')}}).catch(e=>{$('#bkInfo').textContent='غير متاح: حدّث Code.gs ثم شغّل setup'});
     $('#bkNow').onclick=async()=>{$('#bkNow').disabled=true;try{const j=await SYNC.call('backupNow');toast('تم حفظ نسخة: '+j.name);$('#bkFolder').href=j.folder;$('#bkFolder').classList.remove('hidden')}catch(e){toast('تعذر: '+e.message)}finally{$('#bkNow').disabled=false}}}
   if($('#srvCopy'))$('#srvCopy').onclick=()=>{const i=$('#srvLink');i.select();try{navigator.clipboard.writeText(i.value).then(()=>toast('تم نسخ رابط السيرفر'),()=>{document.execCommand('copy');toast('تم نسخ رابط السيرفر')})}catch(e){document.execCommand('copy');toast('تم نسخ رابط السيرفر')}};
   if($('#srvNow'))$('#srvNow').onclick=async()=>{await SYNC.push();await SYNC.pull();toast(SYNC.err?'تعذرت المزامنة: '+SYNC.err:'تمت المزامنة');renderSrv()};
@@ -5880,18 +5880,20 @@ const QR=(()=>{
     drawFmt(0);drawVer();
     const dbits=[];out.forEach(b=>{for(let i=7;i>=0;i--)dbits.push((b>>>i)&1)});let bi=0;
     for(let right=N-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<N;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?N-1-vert:vert;if(!F[y][x]){M[y][x]=bi<dbits.length?dbits[bi]===1:false;bi++}}}
+    const P1=[1,0,1,1,1,0,1,0,0,0,0],P2=[0,0,0,0,1,0,1,1,1,0,1];
     const MASKS=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
     const applyMask=m=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[y][x]&&MASKS[m](x,y))M[y][x]=!M[y][x]};
     const penalty=()=>{let p=0;const line=get=>{for(let a=0;a<N;a++){let run=1;for(let b=1;b<N;b++){if(get(a,b)===get(a,b-1)){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}
-        for(let b=0;b+10<N+0&&b<=N-11;b++){const s=[...Array(11)].map((_,i)=>get(a,b+i)?1:0).join('');if(s==='10111010000'||s==='00001011101')p+=40}}};
+        for(let b=0;b<=N-11;b++){let m1=true,m2=true;for(let i=0;i<11;i++){const v=get(a,b+i)?1:0;if(v!==P1[i])m1=false;if(v!==P2[i])m2=false;if(!m1&&!m2)break}if(m1||m2)p+=40}}};
       line((a,b)=>M[a][b]);line((a,b)=>M[b][a]);
       for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
       let dark=0;M.forEach(r=>r.forEach(v=>{if(v)dark++}));p+=Math.floor(Math.abs(dark*20-N*N*10)/(N*N))*10;return p};
     let best=0,bp=Infinity;for(let m=0;m<8;m++){applyMask(m);drawFmt(m);const p=penalty();if(p<bp){bp=p;best=m}applyMask(m)}
     applyMask(best);drawFmt(best);return M}
-  function svg(text,opt){opt=opt||{};const M=encode(text),N=M.length,q=opt.quiet??4,sz=N+q*2;let d='';
+  const MEMO=new Map();
+  function svg(text,opt){opt=opt||{};const mk=String(text)+'|'+JSON.stringify(opt);if(MEMO.has(mk))return MEMO.get(mk);const M=encode(text),N=M.length,q=opt.quiet??4,sz=N+q*2;let d='';
     for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(M[y][x])d+=`M${x+q} ${y+q}h1v1h-1z`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sz} ${sz}" shape-rendering="crispEdges"${opt.size?` width="${opt.size}" height="${opt.size}"`:''}${opt.cls?` class="${opt.cls}"`:''}><rect width="${sz}" height="${sz}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+    const out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sz} ${sz}" shape-rendering="crispEdges"${opt.size?` width="${opt.size}" height="${opt.size}"`:''}${opt.cls?` class="${opt.cls}"`:''}><rect width="${sz}" height="${sz}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;if(MEMO.size>3000)MEMO.clear();MEMO.set(mk,out);return out}
   return{encode,svg}})();
 
 
@@ -6423,10 +6425,12 @@ const XWB=(()=>{
       p.tables.forEach(t=>files.push([`xl/tables/table${t.id}.xml`,tabXml(t)]))});
     return opt.raw?files:zip(files)}
   /* نفس الملف بس مضغوط (deflate) — أصغر بكتير للرفع والتخزين */
-  async function bookZ(sheets,opt={}){const files=book(sheets,Object.assign({},opt,{raw:true}));
-    if(typeof CompressionStream==='undefined')return zip(files);
+  async function bookZ(sheets,opt={}){return zipZ(book(sheets,Object.assign({},opt,{raw:true})))}
+  /* zip مضغوط (deflate) — files=[[name, string|Uint8Array]] */
+  async function zipZ(files){
+    if(typeof CompressionStream==='undefined')return zip(files.map(([n,d])=>[n,typeof d==='string'?d:new TextDecoder().decode(d)]));
     const parts=[],cen=[];let off=0;const now=new Date(),dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF,dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
-    for(const [name,str] of files){const nb=enc.encode(name),data=enc.encode(str),crc=crc32(data);
+    for(const [name,str] of files){const nb=enc.encode(name),data=typeof str==='string'?enc.encode(str):str,crc=crc32(data);
       const cz=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
       const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,8,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,cz.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
       parts.push(new Uint8Array(h.buffer),nb,cz);
@@ -6434,7 +6438,7 @@ const XWB=(()=>{
       cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+cz.length}
     const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
     const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let q=0;for(const a of all){out.set(a,q);q+=a.length}return out}
-  return{book,bookZ}})();
+  return{book,bookZ,zipZ}})();
 
 /* ===== نسخة احتياطية Excel منسقة: كل بيانات السيستم في ملف واحد بشيتات زي ما بتظهر ===== */
 const canBk=()=>!!ME&&hasRole('manager'),BK_NO='النسخ الاحتياطي للمديرين بس';
@@ -6486,11 +6490,41 @@ const BKX={
     const idx=[['الشيت','المحتوى','عدد السطور']].concat(sh.map(s=>[s.name,s.title,s.rows.length-1]));
     const all=[{name:'الفهرس',title:'نسخة احتياطية — '+fmtDate(BKX.day()),rows:idx,sub:'كل شيت فيه جدول تقدر تفلتر وترتب فيه'}].concat(sh);
     return{bytes:await XWB.bookZ(all,{by:(ME&&ME.name)||'',totals:true,title:'VIVID FLEXO Backup'}),n:sh.length}},
+  /* الأوامر بشكل الطباعة (أمر الحفر + طلبات التعديل) — ملف HTML لكل شهر */
+  printCss(){const out=[];const walk=(rules,wrap)=>{for(const r of rules){if(r.cssRules&&r.type===4){const c=r.conditionText||r.media.mediaText;if(/print/.test(c)){const a=[];for(const x of r.cssRules)if(x.selectorText&&/\.s4|\.fdoc/.test(x.selectorText))a.push(x.cssText);if(a.length)out.push('@media print{'+a.join('\n')+'}')}continue}
+      if(r.selectorText&&/(^|,|\s)\.(s4|fdoc)\b/.test(r.selectorText)&&!/data-theme/.test(r.selectorText))out.push(r.cssText)}};
+    for(const sh of document.styleSheets){if(sh.ownerNode&&sh.ownerNode.id==='vdk')continue;try{walk(sh.cssRules)}catch(e){}}return out.join('\n')},
+  async archive(onStep){const css=this.printCss(),L=ROWS.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c-b.c),by=new Map();
+    L.forEach(r=>{const k=String(r.d||'').slice(0,7)||'بدون تاريخ';if(!by.has(k))by.set(k,[]);by.get(k).push(r)});
+    const LG=LOGO,lgRe=new RegExp(LG.slice(0,60).replace(/[.*+?^${}()|[\]\\/]/g,'\\$&')+'[^"]*','g'),MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    const mName=k=>/^\d{4}-\d{2}$/.test(k)?MON[+k.slice(5)-1]+' '+k.slice(0,4):k,files=[],idx=[];let done=0;
+    for(const [k,rs] of by){if(onStep)onStep('الأوامر المطبوعة '+mName(k));await new Promise(r=>setTimeout(r,0));
+      const pagesA=[];for(let i0=0;i0<rs.length;i0+=40){await new Promise(r=>setTimeout(r,0));pagesA.push(...rs.slice(i0,i0+40).map(r=>{let h='';try{h=sheetHTML(r)}catch(e){h='<div class="s4"><b>'+esc(r.c)+'</b> — تعذّر التجهيز</div>'}
+        let m=[];try{m=modsOf(r.id)||[]}catch(e){}m.forEach(x=>{try{h+=modDocHTML(r,x)}catch(e){}});
+        return '<div class="pg" id="o'+esc(String(r.c))+'" data-k="'+esc((r.c+' '+(r.cl||'')+' '+(r.op||'')).toLowerCase())+'">'+h.replace(lgRe,'')+'</div>'}))}const pages=pagesA.join('\n');
+      const rowsT=rs.map(r=>'<tr data-k="'+esc((r.c+' '+(r.cl||'')+' '+(r.op||'')).toLowerCase())+'"><td><a href="#o'+esc(String(r.c))+'">'+esc(r.c)+'</a></td><td>'+fmtDate(r.d)+'</td><td>'+esc(r.cl||'')+'</td><td>'+esc(r.op||'')+'</td><td>'+esc(statusOf(r))+'</td></tr>').join('');
+      const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أوامر '+mName(k)+' — VIVID FLEXO</title><style>'
+       +'body{margin:0;background:#525659;font-family:Tahoma,Arial,sans-serif}.bar{position:sticky;top:0;z-index:5;background:#0F172A;color:#E5E7EB;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.bar b{font-size:16px}.bar input{flex:1;min-width:180px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#fff;font:inherit}.bar button{padding:8px 14px;border-radius:8px;border:0;background:#F2643C;color:#fff;font:inherit;font-weight:700;cursor:pointer}'
+       +'.idx{max-width:210mm;margin:12px auto;background:#fff;padding:12px 16px;border-radius:6px}.idx table{width:100%;border-collapse:collapse;font-size:13px}.idx th,.idx td{border-bottom:1px solid #ddd;padding:5px 6px;text-align:right}.idx th{background:#f1f5f9}'
+       +'.pg{background:#fff;width:210mm;max-width:100%;margin:12px auto;padding:10mm;box-shadow:0 2px 10px rgba(0,0,0,.4)}.pg .s4{height:auto;min-height:272mm}.hide{display:none!important}'
+       +'img[alt=""],img[alt="VIVID"]{content:url('+LG+')}'
+       +'@media print{@page{size:A4;margin:10mm}body{background:#fff}.bar,.idx{display:none!important}.pg{margin:0;padding:0;box-shadow:none;width:auto}.pg .s4{height:272mm}}\n'+css
+       +'</style></head><body><div class="bar"><b>VIVID FLEXO — أوامر '+mName(k)+'</b><span>'+rs.length+' أمر · نسخة '+fmtDate(BKX.day())+'</span><input placeholder="ابحث برقم الأمر أو العميل أو العملية" oninput="var q=this.value.trim().toLowerCase();document.querySelectorAll(\'[data-k]\').forEach(function(e){e.classList.toggle(\'hide\',!!q&&e.dataset.k.indexOf(q)<0)})"><button onclick="print()">🖨 طباعة / حفظ PDF</button></div>'
+       +'<div class="idx"><table><tr><th>رقم الأمر</th><th>التاريخ</th><th>العميل</th><th>العملية</th><th>الحالة</th></tr>'+rowsT+'</table></div>'+pages+'</body></html>';
+      files.push(['أوامر_مطبوعة/أوامر_'+k+'.html',html]);idx.push([k,mName(k),rs.length]);done+=rs.length}
+    const ih='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الأوامر المطبوعة — VIVID FLEXO</title><style>body{font-family:Tahoma,Arial,sans-serif;background:#0B1120;color:#E5E7EB;margin:0;padding:30px}div{max-width:640px;margin:auto}a{display:flex;justify-content:space-between;background:#111827;border:1px solid #1E293B;border-radius:10px;padding:12px 16px;margin:8px 0;color:#E5E7EB;text-decoration:none;font-size:16px}a:hover{border-color:#F2643C}small{color:#94A3B8}</style></head><body><div><h2>VIVID FLEXO — الأوامر بشكل الطباعة</h2><p><small>نسخة '+fmtDate(BKX.day())+' · '+done+' أمر. كل شهر في ملف؛ افتحه في المتصفح واطبعه أو احفظه PDF.</small></p>'
+      +idx.slice().reverse().map(([k,n,c])=>'<a href="أوامر_'+k+'.html"><span>'+n+'</span><small>'+c+' أمر</small></a>').join('')+'</div></body></html>';
+    files.unshift(['أوامر_مطبوعة/الفهرس.html',ih]);return files},
+  zipName:()=>'VIVID_FLEXO_نسخة_احتياطية_'+BKX.day()+'.zip',
   name:()=>'VIVID_FLEXO_نسخة_احتياطية_'+BKX.day()+'.xlsx',
   b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)},
-  async download(btn){if(!canBk()){toast(BK_NO);return}if(btn)btn.disabled=true;try{const {bytes}=await this.build(t=>{if(btn)btn.textContent='جارٍ التجهيز: '+t+'…'});dl(BKX.name(),bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('تم تنزيل النسخة الاحتياطية')}
-    catch(e){toast('تعذّر: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent='⬇ نسخة احتياطية Excel'}}},
-  async upload(quiet){if(!canBk())throw new Error(BK_NO);const {bytes}=await this.build();const j=await SYNC.call('backupXlsx',{name:BKX.name(),day:BKX.day(),b64:BKX.b64(bytes)});try{localStorage.setItem('vivid_xlsx_day',BKX.day())}catch(e){}if(!quiet)toast('اتحفظت على Drive: '+j.name);return j},
+  async download(btn){if(!canBk()){toast(BK_NO);return}const lbl=btn?btn.textContent:'';if(btn)btn.disabled=true;
+    try{const st=t=>{if(btn)btn.textContent='جارٍ التجهيز: '+t+'…'};const {bytes}=await this.build(st);const arc=await this.archive(st);st('الضغط');
+      const z=await XWB.zipZ([[BKX.name(),bytes]].concat(arc));dl(BKX.zipName(),z,'application/zip');toast('تم تنزيل النسخة الاحتياطية (Excel + الأوامر المطبوعة)')}
+    catch(e){toast('تعذّر: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent=lbl||'⬇ نسخة احتياطية'}}},
+  async upload(quiet){if(!canBk())throw new Error(BK_NO);const {bytes}=await this.build();const j=await SYNC.call('backupXlsx',{name:BKX.name(),day:BKX.day(),b64:BKX.b64(bytes)});
+    try{const arc=await this.archive();const z=await XWB.zipZ(arc);await SYNC.call('backupXlsx',{kind:'orders',day:BKX.day(),b64:BKX.b64(z)})}catch(e){console.warn('orders archive upload',e)}
+    try{localStorage.setItem('vivid_xlsx_day',BKX.day())}catch(e){}if(!quiet)toast('اتحفظت على Drive: '+j.name+' + الأوامر المطبوعة');return j},
   /* أوتوماتيك: أول مدير يفتح السيستم كل يوم بيحفظ نسخة Excel على Drive */
   auto(){if(BKX._auto)return;BKX._auto=1;setTimeout(async()=>{try{if(!(typeof SYNC!=='undefined'&&SYNC.on&&ME&&hasRole('manager')))return;
       let last='';try{last=localStorage.getItem('vivid_xlsx_day')||''}catch(e){}if(last===BKX.day())return;
@@ -6499,8 +6533,8 @@ const BKX={
 };
 window.BKX=BKX;
 (function(){const b=$('#btnBackup');if(b){b.textContent='نسخة للاسترجاع (JSON)';b.classList.remove('primary');
-  const x=document.createElement('button');x.className='btn primary';x.id='btnBackupX';x.type='button';x.textContent='⬇ نسخة احتياطية Excel';x.onclick=()=>BKX.download(x);b.before(x);
-  const n=b.closest('.card')&&b.closest('.card').querySelector('.note');if(n)n.innerHTML='<b>نسخة Excel:</b> ملف واحد فيه كل بيانات السيستم منسقة في شيتات (الأوامر، المراحل، التوقفات، الاكلاشيهات، العملاء، الشكاوى، شئون العاملين، المخازن…) تفتحه وتقراه وتطبعه.<br><b>نسخة JSON:</b> للاسترجاع جوه السيستم بس.'}})();
+  const x=document.createElement('button');x.className='btn primary';x.id='btnBackupX';x.type='button';x.textContent='⬇ نسخة احتياطية (Excel + الأوامر المطبوعة)';x.onclick=()=>BKX.download(x);b.before(x);
+  const n=b.closest('.card')&&b.closest('.card').querySelector('.note');if(n)n.innerHTML='<b>النسخة الاحتياطية:</b> ملف مضغوط فيه <b>Excel</b> بكل بيانات السيستم منسقة في شيتات، و<b>الأوامر بشكل الطباعة</b> (أمر الحفر وطلبات التعديل) — ملف لكل شهر تفتحه في المتصفح وتطبعه أو تحفظه PDF.<br><b>نسخة JSON:</b> للاسترجاع جوه السيستم بس.'}})();
 /* النسخ والاسترجاع للمديرين بس: الزراير بتستخبى عن الباقيين، ولو اتداس عليها بتترفض */
 (function(){const b=$('#btnBackup'),r=$('#fileRestore');
   if(b){const f=b.onclick;b.onclick=e=>{if(!canBk()){toast(BK_NO);return}return f&&f.call(b,e)}}
