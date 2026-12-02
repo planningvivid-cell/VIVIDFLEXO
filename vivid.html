@@ -6547,6 +6547,11 @@ setInterval(()=>{try{BKX.auto()}catch(e){}},60000);setTimeout(()=>{try{BKX.auto(
 /* أمر جديد: هات آخر الأوامر من السيرفر الأول عشان الرقم ميبقاش متكرر مع زميل */
 {const _of2=openForm;openForm=function(id){const r=_of2.apply(this,arguments);try{if(id==null&&typeof SYNC!=='undefined'&&SYNC.on){const f0=+frm.elements.c.value;
   SYNC.pull().then(()=>{try{const cur=+frm.elements.c.value;if(cur===f0&&ROWS.some(x=>x.c===cur)){frm.elements.c.value=nextCode();dupCheck()}}catch(e){}}).catch(()=>{})}}catch(e){}return r}}
+/* قناة «المديرين»: ملخص اليوم بيظهر للمديرين بس */
+(function(){const MC=['mgr','المديرين','للمديرين بس — فيها ملخص اليوم'],isM=()=>!!ME&&hasRole('manager');
+  const _co=chatOf;chatOf=function(ch){const L=_co.apply(this,arguments);if(isM())return L;if(ch==='mgr')return [];return ch==='general'?L.filter(m=>!/^sum\d{8}$/.test(m.mid||'')):L};
+  const fix=()=>{const i=CHANNELS.findIndex(c=>c[0]==='mgr');if(isM()&&i<0)CHANNELS.splice(1,0,MC);if(!isM()&&i>=0)CHANNELS.splice(i,1);if(!isM()&&CHAT_CH==='mgr')CHAT_CH='general'};
+  fix();setInterval(fix,2000)})();
 
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
