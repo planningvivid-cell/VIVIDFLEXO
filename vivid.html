@@ -5241,7 +5241,7 @@ var SYNC={on:false,api:'',token:'',base:{},pend:{},ts:0,busy:0,timer:null,pollT:
         this.flying=new Set(part);let j;try{j=await this.call('push',{rows})}finally{this.flying=null}
         let reb=false;
         for(const [k,v] of rows){if(j.rejected.includes(k))continue;this.base[k]=v;if(this.pend[k]===v)delete this.pend[k]}
-        for(const [k,code] of Object.entries(j.assigned||{})){const key=k.slice(12),js=JSON.stringify(code);if(O.clientCodes[key]!==code){O.clientCodes[key]=code;reb=true}this.base[k]=js;delete this.pend[k]}
+        for(const [k,code] of Object.entries(j.assigned||{})){if(k.indexOf('add|')===0){/* رقم الأمر كان اتاخد من زميل في نفس اللحظة — السيرفر اداله الرقم اللي بعده */const id=k.slice(4),r=O.add.find(x=>String(x.id)===id);if(r){const old=r.c;r.c=code;this.base[k]=JSON.stringify(r,strip);delete this.pend[k];reb=true;setTimeout(()=>{try{alert('⚠ رقم الأمر '+old+' اتسجل من زميل تاني في نفس الوقت.\nالأمر بتاعك ('+(r.cl||'')+' — '+(r.op||'')+') بقى رقمه: '+code+'\nلو طبعته، اطبعه تاني بالرقم الجديد.')}catch(e){}},50)}continue}const key=k.slice(12),js=JSON.stringify(code);if(O.clientCodes[key]!==code){O.clientCodes[key]=code;reb=true}this.base[k]=js;delete this.pend[k]}
         if(j.rejected.length){j.rejected.forEach(k=>{delete this.pend[k];applyKey(k,this.base[k]??null)});ACT.prev=flatState();toast('بعض التغييرات لم تُحفظ: ليست من صلاحيات قسمك');reb=true}
         if(reb){rebuild();this.refreshView()}}
       lsSet(LS.pend,this.pend);this.lastOk=Date.now();this.err='';
@@ -5310,7 +5310,7 @@ async function baseUploadIfNeeded(force){
   if(!BASE_EMBEDDED||!ME||!hasRole('manager'))return;
   try{if(!force){const j=await SYNC.call('baseGet',{probe:1});if(!j.none)return}
     const txt=JSON.stringify(BASE,(k,v)=>k&&k[0]==='_'?undefined:v),SZ=180000,total=Math.ceil(txt.length/SZ);
-    for(let p=0;p<total;p++){showLoading(`جارٍ رفع الأوامر القديمة للسيرفر… ${Math.round(p/total*100)}%`);await SYNC.call('basePut',{part:p,total,data:txt.slice(p*SZ,(p+1)*SZ),count:BASE.length})}
+    for(let p=0;p<total;p++){showLoading(`جارٍ رفع الأوامر القديمة للسيرفر… ${Math.round(p/total*100)}%`);await SYNC.call('basePut',{part:p,total,data:txt.slice(p*SZ,(p+1)*SZ),count:BASE.length,maxCode:BASE.reduce((m,r)=>Math.max(m,+r.c||0),0)})}
     hideLoading();alert(`تم رفع ${BASE.length.toLocaleString('en')} أمر قديم للسيرفر بنجاح ✅\nدلوقتي وزّع النسخة العادية (من غير بيانات) على كل الأجهزة.`);try{renderBaseCard()}catch(e){}}
   catch(e){hideLoading();alert('تعذر رفع الأوامر القديمة: '+e.message)}}
 $('#stMigF').onchange=e=>{const f=e.target.files;if(f&&f.length)stMigrate(f);e.target.value=''};
@@ -6543,6 +6543,10 @@ window.BKX=BKX;
     const rl=r&&r.closest('label');if(rl)rl.classList.toggle('hidden',!ok);const c=b&&b.closest('.card');if(c)c.classList.toggle('hidden',!ok)};
   vis();setInterval(vis,1500)})();
 setInterval(()=>{try{BKX.auto()}catch(e){}},60000);setTimeout(()=>{try{BKX.auto()}catch(e){}},5000);
+
+/* أمر جديد: هات آخر الأوامر من السيرفر الأول عشان الرقم ميبقاش متكرر مع زميل */
+{const _of2=openForm;openForm=function(id){const r=_of2.apply(this,arguments);try{if(id==null&&typeof SYNC!=='undefined'&&SYNC.on){const f0=+frm.elements.c.value;
+  SYNC.pull().then(()=>{try{const cur=+frm.elements.c.value;if(cur===f0&&ROWS.some(x=>x.c===cur)){frm.elements.c.value=nextCode();dupCheck()}}catch(e){}}).catch(()=>{})}}catch(e){}return r}}
 
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
