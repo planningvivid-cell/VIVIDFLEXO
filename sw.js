@@ -1,5 +1,5 @@
 // VIVID FLEXO SYSTEM — يخلي التطبيق يفتح بسرعة ويشتغل حتى لو النت ضعيف (البيانات نفسها من السيرفر)
-const C='vivid-v'+'202612020943';
+const C='vivid-v'+'202612021054';
 const SHELL=['./','./index.html','./vivid.html','./config.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
