@@ -5478,7 +5478,7 @@ function plEntryHTML(){const rows=plDay(PLD),can=canPlates();
   const reps=plDistinct(a=>a[8],ROWS.slice(-800).map(r=>r.rep).filter(Boolean)).sort((a,b)=>a.localeCompare(b,'ar'));
   PLG=rows.map(r=>Object.assign({},r));
   return `<div class="card plgCard">
-   <div class="row" style="gap:10px;align-items:end;flex-wrap:wrap"><label class="f">اليوم<input type="date" id="plDate" value="${PLD}"></label><button class="btn sm" id="plPrevD">اليوم السابق</button><button class="btn sm" id="plNextD">اليوم التالي</button><button class="btn sm" id="plToday">النهارده</button>${can?'<button class="btn sm primary" id="plOcr" title="صوّر الأذون والسيستم يقراها ويدخلها">📷 صوّر الأذون</button><input type="file" id="plOcrIn" accept="image/*" multiple hidden>':''}
+   <div class="row" style="gap:10px;align-items:end;flex-wrap:wrap"><label class="f">اليوم<input type="date" id="plDate" value="${PLD}"></label><button class="btn sm" id="plPrevD">اليوم السابق</button><button class="btn sm" id="plNextD">اليوم التالي</button><button class="btn sm" id="plToday">النهارده</button>${can?'<button class="btn sm" id="plMove" title="غيّر تاريخ أذون اتدخلت على اليوم ده">📅 غيّر تاريخ أذون</button>':''}${can?'<button class="btn sm primary" id="plOcr" title="صوّر الأذون والسيستم يقراها ويدخلها">📷 صوّر الأذون</button><input type="file" id="plOcrIn" accept="image/*" multiple hidden>':''}
     <span class="chips" id="plgChips"></span></div>
    ${can?'<div id="plQ" class="plQ"></div>':''}
    ${can?`${dl('plThL',plDistinct(a=>a[2],PL_TH).sort(thSort))}${dl('plBrL',plDistinct(a=>a[3],PL_BR))}${dl('plRepL',reps)}`:''}
@@ -5554,6 +5554,7 @@ function plBindEntry(){
     if(e.key==='ArrowUp'&&!el.matches('select')){const dl=el.list&&el.value;if(!dl&&i>0)mv(i-1,k);return}
     if((e.ctrlKey||e.metaKey)&&(e.key==='d'||e.key==='D')){e.preventDefault();const up=tr.previousElementSibling;if(up){const s=up.querySelector(`[data-k="${k}"]`);if(s){if(el.type==='checkbox')el.checked=s.checked;else el.value=s.value||s.placeholder||''}}return}
   });
+  const mvb=$('#plMove');if(mvb)mvb.onclick=()=>plMoveDlg();
   const oc=$('#plOcr'),oi=$('#plOcrIn');if(oc&&oi){oc.onclick=()=>oi.click();oi.onchange=e=>{const L=[...e.target.files];e.target.value='';if(L.length)OCR.run(L)}}
   plQRender();G.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.k==='c')plQOffer(e.target.closest('tr'))});
   setTimeout(()=>{if(canPlates()&&!document.activeElement.closest('#plGrid'))plgFocus(PLG.length,PLG.length?'L':'th')},40);
@@ -5636,6 +5637,25 @@ const OCR={
       if(plgCommit(t,true))saved++;else{t.classList.add('plNeed');need=need||t}}
     $('#ocrDlg').close();plgGhosts();plQRender();toast('اتضاف '+nf(saved)+' اكلاشيه من الصور'+(need?' — فيه صفوف ناقصة متعلّمة بالأصفر':''));if(need)plgFocus(+need.dataset.i,'L')}
 };
+function plMoveDlg(){if(!canPlates())return;const L=plDay(PLD);if(!L.length){toast('مفيش أذون متدخلة في اليوم ده');return}
+  const g=new Map();L.forEach(o=>{const k=String(o.c);if(!g.has(k))g.set(k,{c:k,cl:o.cl||'',op:o.op||'',rows:0,n:0});const x=g.get(k);x.rows++;x.n+=+o.n||0});
+  let d=$('#plMvDlg');if(!d){d=document.createElement('dialog');d.id='plMvDlg';d.style.cssText='width:min(560px,96vw);border-radius:14px;padding:16px';document.body.appendChild(d)}
+  d.innerHTML=`<h3 style="margin:0 0 6px">📅 تغيير تاريخ أذون — يوم ${esc(fmtDate(PLD))}</h3><div class="hint">علّم على الأذون اللي اتدخلت على اليوم الغلط واختار تاريخها الصح.</div>
+   <label style="display:flex;gap:6px;align-items:center;margin:10px 0 6px"><input type="checkbox" id="mvAll"> <b>الكل (${nf(g.size)} إذن)</b></label>
+   <div style="max-height:46vh;overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:8px;padding:4px 8px">${[...g.values()].map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed rgba(127,127,127,.25)"><input type="checkbox" data-mc="${esc(x.c)}"> <b>${esc(x.c)}</b> <span>${esc(x.cl)}${x.op?' — '+esc(x.op):''}</span> <span class="hint" style="margin-inline-start:auto">${nf(x.rows)} سطر · ${nf(x.n)} اكلاشيه</span></label>`).join('')}</div>
+   <div class="row" style="gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap"><span>التاريخ الصح:</span><input type="date" id="mvTo" value="${esc(PLD)}"><button class="btn primary" id="mvGo">نقل</button><button class="btn" id="mvX">إلغاء</button><span class="hint" id="mvSt"></span></div>`;
+  const boxes=()=>[...d.querySelectorAll('[data-mc]')];
+  d.querySelector('#mvAll').onchange=e=>boxes().forEach(b=>b.checked=e.target.checked);
+  d.querySelector('#mvX').onclick=()=>d.close();
+  d.querySelector('#mvGo').onclick=()=>{const sel=new Set(boxes().filter(b=>b.checked).map(b=>b.dataset.mc)),to=d.querySelector('#mvTo').value;
+    if(!sel.size){d.querySelector('#mvSt').textContent='علّم على إذن واحد على الأقل';return}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(to)){d.querySelector('#mvSt').textContent='اختار التاريخ';return}
+    if(to===PLD){d.querySelector('#mvSt').textContent='ده نفس اليوم — اختار تاريخ تاني';return}
+    const cur=plDay(PLD),mv=cur.filter(o=>sel.has(String(o.c))),stay=cur.filter(o=>!sel.has(String(o.c)));
+    plSetDay(to,plDay(to).concat(mv.map(o=>Object.assign({},o,{d:to}))));plSetDay(PLD,stay);save();d.close();
+    toast('اتنقل '+nf(sel.size)+' إذن ('+nf(mv.length)+' سطر) ليوم '+fmtDate(to));
+    if(confirm('اتنقلوا ✓ — تروح ليوم '+fmtDate(to)+' تشوفهم؟')){PLD=to}plEdit=null;renderPlates()};
+  d.showModal()}
 const plCols=v=>{const m=String(v||'').match(/\d+/g);return m?m.reduce((a,b)=>a+ +b,0):0};
 /* آخر مرة اتعملت فيها نفس الشغلانة (نفس العميل + نفس العملية) بإذن تاني: بيرجع اكلاشيهات اليوم ده */
 function plPrevOf(cl,op,exceptC){if(!cl||!op)return null;const key=norm(cl)+'|'+norm(op);let best=null;
