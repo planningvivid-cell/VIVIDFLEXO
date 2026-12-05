@@ -377,7 +377,7 @@ tr.plRp td{background:#fff3f0}
 .ocDlg{width:min(1250px,97vw);max-width:97vw;padding:14px;border-radius:14px}.ocH{display:flex;gap:10px;align-items:center}.ocH h3{margin:0}.ocH #ocX{margin-inline-start:auto}
 .ocW{display:grid;grid-template-columns:minmax(180px,30%) 1fr;gap:12px;margin-top:10px;max-height:78vh}.ocPics{overflow:auto;display:flex;flex-direction:column;gap:8px}.ocPics img{width:100%;border-radius:8px;cursor:zoom-in;border:1px solid rgba(127,127,127,.3)}
 .ocB{overflow:auto}.ocWait{padding:30px;text-align:center;font-size:15px}.ocT input{width:100%;min-width:0;border:1px solid transparent;background:transparent;color:inherit;padding:4px;font:inherit}.ocT input:focus{border-color:#f97316}
-.ocImg{border:0;background:#1F3B5A;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font:inherit;font-size:12px}.ocPics img.on{outline:3px solid #f97316}.ocPics{counter-reset:p}.ocT tr.ocBad td{background:rgba(250,204,21,.18)}.ocT tr.ocDb td{font-size:11.5px;color:#b45309;padding-top:0}
+.ocSg button{border:1px solid #f97316;background:transparent;color:inherit;border-radius:6px;padding:0 6px;margin:0 3px;cursor:pointer;font:inherit;font-size:11.5px}.ocImg{border:0;background:#1F3B5A;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font:inherit;font-size:12px}.ocPics img.on{outline:3px solid #f97316}.ocPics{counter-reset:p}.ocT tr.ocBad td{background:rgba(250,204,21,.18)}.ocT tr.ocDb td{font-size:11.5px;color:#b45309;padding-top:0}
 @media(max-width:760px){.ocW{grid-template-columns:1fr}.ocPics{flex-direction:row;max-height:160px}.ocPics img{width:auto;height:150px}}
 tr.plNeed.blank input[data-k="L"],tr.plNeed.blank input[data-k="W"]{background:#fef3c7!important;color:#111!important}
 .plg{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:100%;font-size:13px;background:#fff}
@@ -5560,8 +5560,8 @@ function plBindEntry(){
 }
 const OCR={
   async shrink(f){let img;try{img=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('الصورة مش مفهومة'));i.src=URL.createObjectURL(f)})}
-    const k=Math.min(1,2000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    const u=c.toDataURL('image/jpeg',.82);return{mime:'image/jpeg',b64:u.split(',')[1],url:u}},
+    const k=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const u=c.toDataURL('image/jpeg',.86);return{mime:'image/jpeg',b64:u.split(',')[1],url:u}},
   hint(){const cl=[...new Set(ROWS.slice(-1500).map(r=>r.cl).filter(Boolean))],reps=[...new Set(ROWS.slice(-800).map(r=>r.rep).filter(Boolean))];return{clients:cl.slice(-300),reps:reps.slice(0,40),th:PL_TH,br:PL_BR}},
   async key(){if(!hasRole('manager')){alert('قراءة الأذون بالصور لسه متفعّلتش — المدير لازم يدخّل مفتاح Gemini المجاني مرة واحدة.');return false}
     const k=prompt('تفعيل قراءة الأذون بالصور (مجاني):\n1) افتح aistudio.google.com/apikey بحساب جوجل بتاع الشركة\n2) دوس Create API key وانسخ المفتاح\n3) الصقه هنا:');if(!k||!k.trim())return false;
@@ -5574,24 +5574,44 @@ const OCR={
     if(!imgs.length){d.querySelector('.ocB').innerHTML='<div class="warnbox">الصور مش مفهومة</div>';return}
     this.imgs=imgs;d.querySelector('.ocPics').innerHTML=imgs.map((x,i)=>`<img src="${x.url}" data-i="${i}" title="كبّر">`).join('');
     d.querySelectorAll('.ocPics img').forEach(im=>im.onclick=()=>{const w=window.open('');if(w)w.document.write('<img src="'+im.src+'" style="max-width:100%">')});
-    /* مفيش حد لعدد الصور: بتتبعت على دفعات (4 صور في المرة) والنتايج بتتجمع */
-    const B=4,parts=Math.ceil(imgs.length/B),hint=this.hint();let rows=[],warn=[],model='',fails=[];
-    for(let p=0;p<parts;p++){const chunk=imgs.slice(p*B,(p+1)*B);W('⏳ بقرا '+(parts>1?'الدفعة '+nf(p+1)+' من '+nf(parts)+' (صور '+nf(p*B+1)+'–'+nf(p*B+chunk.length)+' من '+nf(imgs.length)+')':nf(imgs.length)+' صورة')+'… ممكن تاخد من 10 لـ 40 ثانية'+(rows.length?' — لقيت '+nf(rows.length)+' سطر لحد دلوقتي':''));
-      let j=null;for(let t=0;t<3;t++){try{j=await SYNC.call('ocrPlates',{imgs:chunk.map(x=>({mime:x.mime,b64:x.b64})),hint});break}catch(e){const m=String(e.message||e);
-          if(/إجراء غير معروف/.test(m)){d.querySelector('.ocB').innerHTML='<div class="warnbox">السيرفر لسه شغال بالنسخة القديمة من Code.gs — المدير يحط Code.gs الجديد ويعمل Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy، وبعدها جرّب تاني.</div>';return}
-          if(m==='NOKEY'){if(t===0&&await this.key())continue;d.querySelector('.ocB').innerHTML='<div class="warnbox">قراءة الصور مش متفعّلة لسه (المدير يفعّلها بمفتاح Gemini المجاني)</div>';return}
-          if(t<2&&/429|مردش|timeout|Failed to fetch/i.test(m)){W('⏳ جوجل مشغول… هحاول تاني بعد شوية (الدفعة '+nf(p+1)+')');await new Promise(r=>setTimeout(r,(t+1)*15000));continue}
-          fails.push('الدفعة '+nf(p+1)+': '+m);break}}
-      if(j){const got=(j.rows||[]).map(r=>{const o=this.fix(r);const k=Math.round(+r.img||0);o.img=k>=1&&k<=chunk.length?p*B+k:0;return o});rows=rows.concat(got);if(j.warn)warn.push(j.warn);model=j.model||model}
-      else rows=rows.concat(chunk.map((_,k)=>({img:p*B+k+1,c:'',cl:'',op:'',th:'',br:'',L:'',W:'',n:1,nt:'',rep:'',doubt:'متقريتش — اكتبها من الصورة'})))}
+    /* مفيش حد لعدد الصور: كل صورة لوحدها (دقة أعلى)، وصورتين في نفس الوقت عشان السرعة */
+    const B=1,parts=Math.ceil(imgs.length/B),hint=this.hint(),RES=new Array(parts);let warn=[],model='',fails=[],done=0,stop=false,next=0,KP=null;
+    const one=async p=>{const chunk=imgs.slice(p*B,(p+1)*B);let j=null;
+      for(let t=0;t<3&&!stop;t++){try{j=await SYNC.call('ocrPlates',{imgs:chunk.map(x=>({mime:x.mime,b64:x.b64})),hint});break}catch(e){const m=String(e.message||e);
+          if(/إجراء غير معروف/.test(m)){stop='<div class="warnbox">السيرفر لسه شغال بالنسخة القديمة من Code.gs — المدير يحط Code.gs الجديد ويعمل Deploy ← Manage deployments ← ✏️ (اللي الـ ID بتاعه بيبدأ بـ AKfycbxnUg) ← Version: New version ← Deploy.</div>';return}
+          if(m==='NOKEY'){if(!KP)KP=this.key();if(t===0&&await KP)continue;stop='<div class="warnbox">قراءة الصور مش متفعّلة لسه (المدير يفعّلها بمفتاح Gemini المجاني)</div>';return}
+          if(t<2&&/429|مردش|timeout|Failed to fetch|quota/i.test(m)){await new Promise(r=>setTimeout(r,(t+1)*15000));continue}
+          fails.push('صورة '+nf(p+1)+': '+m);break}}
+      if(j){RES[p]=(j.rows||[]).map(r=>{const o=this.fix(r);const k=Math.round(+r.img||1);o.img=p*B+Math.min(Math.max(k,1),chunk.length);return o});if(j.warn)warn.push('صورة '+nf(p+1)+': '+j.warn);model=j.model||model}
+      else RES[p]=chunk.map((_,k)=>({img:p*B+k+1,c:'',cl:'',op:'',th:'',br:'',L:'',W:'',n:1,nt:'',rep:'',doubt:'متقريتش — اكتبها من الصورة'}));
+      done++;W('⏳ بقرا الصور… خلصت '+nf(done)+' من '+nf(parts)+' — كل صورة بتاخد حوالي 10–30 ثانية')};
+    W('⏳ بقرا الصور… خلصت 0 من '+nf(parts)+' — كل صورة بتاخد حوالي 10–30 ثانية');
+    await Promise.all([0,1].map(async()=>{while(!stop&&next<parts){const p=next++;await one(p)}}));
+    if(stop){d.querySelector('.ocB').innerHTML=stop;return}
+    let rows=[].concat(...RES.filter(Boolean));
     /* أي صورة ملهاش ولا سطر: سطر فاضي عشان تكتبه بإيدك جنب الصورة */
     const has=new Set(rows.map(r=>r.img));if(rows.some(r=>r.img))imgs.forEach((_,i)=>{if(!has.has(i+1))rows.push({img:i+1,c:'',cl:'',op:'',th:'',br:'',L:'',W:'',n:1,nt:'',rep:'',doubt:'مالقيتش أسطر في الصورة دي — اكتبها بإيدك'})});
     rows.sort((a,b)=>(a.img||999)-(b.img||999));
     if(skip)warn.push(nf(skip)+' صورة مقدرتش أفتحها');if(fails.length)warn.push('مقدرتش أقرا: '+fails.join(' | ')+' — تقدر تصوّرهم تاني بعدين');
     this.rows=rows;this.warn=warn.join(' — ');this.model=model;this.draw()},
+  /* هيكل الكلمة من غير نقط: خط الإيد بيضيّع النقط فبنقارن الشكل */
+  skel(x){return String(x||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[بتثنيىئ]/g,'ب').replace(/[جحخ]/g,'ح').replace(/[دذ]/g,'د').replace(/[رز]/g,'ر').replace(/[سش]/g,'س').replace(/[صض]/g,'ص').replace(/[طظ]/g,'ط').replace(/[عغ]/g,'ع').replace(/[فقڤ]/g,'ف').replace(/[كکگ]/g,'ك').replace(/[ةه]/g,'ه').replace(/[ؤو]/g,'و').replace(/[^\p{L}\p{N}]/gu,'')},
+  lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let v=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){let pr=v[0];v[0]=i;for(let j=1;j<=n;j++){const t=v[j];v[j]=Math.min(v[j]+1,v[j-1]+1,pr+(a[i-1]===b[j-1]?0:1));pr=t}}return v[n]},
+  sim(a,b){const A=norm(a).replace(/\s+/g,''),Bq=norm(b).replace(/\s+/g,''),sa=this.skel(a),sb=this.skel(b);if(!A||!Bq)return 0;
+    const s1=1-this.lev(A,Bq)/Math.max(A.length,Bq.length),s2=sa&&sb?(1-this.lev(sa,sb)/Math.max(sa.length,sb.length))*.97:0,s3=(sb&&sa&&(sb.includes(sa)||sa.includes(sb))&&Math.min(sa.length,sb.length)>=3)?.8:0;return Math.max(s1,s2,s3)},
+  best(x,list,min){let b=null,bs=0;for(const c of list){const v=this.sim(x,c);if(v>bs){bs=v;b=c}}return bs>=min?{v:b,s:bs}:null},
+  known(){if(this._k&&this._kt>Date.now()-60000)return this._k;const cl=new Map(),ops=new Map(),sz=new Map();const add=(c,o)=>{if(!c)return;const k=norm(c);if(!cl.has(k))cl.set(k,c);if(o){if(!ops.has(k))ops.set(k,new Set());ops.get(k).add(o)}};
+    ROWS.forEach(r=>add(r.cl,r.op));for(const [d,arr] of Object.entries(O.plates||{}))for(const a of arr||[]){add(a[9],a[10]);if(a[9]&&a[4]&&a[5]){const k=norm(a[9])+'|'+norm(a[10]||'');if(!sz.has(k))sz.set(k,new Map());const z=a[4]+'×'+a[5];sz.get(k).set(z,(sz.get(k).get(z)||0)+1)}}
+    this._kt=Date.now();return this._k={cl:[...cl.values()],ops,sz}},
   fix(r){const o={c:String(r.c||'').replace(/[^\d\/-]/g,'').trim()||String(r.c||'').trim(),cl:String(r.cl||'').trim(),op:String(r.op||'').trim(),th:r.th?plTh(r.th):'',br:String(r.br||'').trim(),L:+r.L||'',W:+r.W||'',n:+r.n||1,nt:String(r.nt||'').trim(),rep:String(r.rep||'').trim(),date:String(r.date||''),doubt:String(r.doubt||'').trim()};
     o.c=o.c.replace(/^0+(?=\d)/,'');if(!o.br&&o.cl)o.br=plLastBr(o.cl)||'';
     const ord=o.c&&ROWS.find(x=>String(x.c)===o.c);if(ord){if(!o.cl)o.cl=ord.cl||'';if(!o.op)o.op=ord.op||'';if(!o.rep)o.rep=ord.rep||'';if(!o.th&&ord.th!=null&&ord.th!=='')o.th=plTh(ord.th)}
+    const K=this.known(),dz=[];
+    if(o.cl){const ex=K.cl.find(x=>norm(x)===norm(o.cl));if(!ex){const b=this.best(o.cl,K.cl,.62);if(b){dz.push('العميل اتقرا «'+o.cl+'»');o.cl=b.v}}else o.cl=ex}
+    if(o.cl&&o.op){const L=[...(K.ops.get(norm(o.cl))||[])],ex=L.find(x=>norm(x)===norm(o.op));if(ex)o.op=ex;else{const b=this.best(o.op,L,.58);if(b){dz.push('العملية اتقرت «'+o.op+'»');o.op=b.v}}}
+    {const t=parseFloat(String(o.th).replace(',','.'));if(!isNaN(t)){const near=[1.14,1.7,2.54,3.94].map(x=>[x,Math.abs(x-t)]).sort((a,b)=>a[1]-b[1])[0];if(near[1]>0&&near[1]<=.2){dz.push('السمك اتقرا '+o.th);o.th=String(near[0])}}}
+    if(o.cl){const m=K.sz.get(norm(o.cl)+'|'+norm(o.op||''));if(m&&m.size){o.sug=[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);const cur=(+o.L)+'×'+(+o.W);if(o.sug.includes(cur))o.sug=[]}}
+    if(dz.length)o.doubt=[o.doubt,dz.join('، ')].filter(Boolean).join(' — ');
     if(o.cl){const nn=x=>norm(String(x).replace(/ڤ/g,'ف').replace(/[گ]/g,'ج').replace(/[ک]/g,'ك').replace(/[ىی]/g,'ي').replace(/ة/g,'ه').replace(/[أإآ]/g,'ا').replace(/\s+/g,'')),n=nn(o.cl),hit=(this.hint().clients||[]).find(x=>nn(x)===n);if(hit)o.cl=hit}return o},
   dlg(){let d=$('#ocrDlg');if(!d){d=document.createElement('dialog');d.id='ocrDlg';d.className='ocDlg';document.body.appendChild(d)}
     d.innerHTML=`<div class="ocH"><h3>📷 قراءة الأذون من الصور</h3><span class="hint" id="ocInfo"></span><button class="btn sm" id="ocX">إغلاق</button></div><div class="ocW"><div class="ocPics"></div><div class="ocB"></div></div>`;
@@ -5601,10 +5621,11 @@ const OCR={
     const bad=r=>!r.c||!(+r.L>0)||!(+r.W>0)||!(+r.n>0);
     d.querySelector('#ocInfo').textContent=R.length?`لقيت ${nf(R.length)} سطر${this.model?' · '+this.model:''}`:'';
     d.querySelector('.ocB').innerHTML=(this.warn?`<div class="warnbox">${esc(this.warn)}</div>`:'')+(dates.length&&dates.some(x=>x!==PLD)?`<div class="warnbox">التاريخ المكتوب على الأذون: ${dates.map(x=>esc(fmtDate(x))).join('، ')} — هيتضافوا على يوم <b>${esc(fmtDate(PLD))}</b> (غيّر اليوم من فوق قبل ما تضيف لو عاوز)</div>`:'')+
-      (R.length?`<div class="hint">راجع على الصورة وعدّل أي خانة. الصفوف الصفرا ناقصها حاجة أو الذكاء الاصطناعي مش متأكد منها.</div><div class="tablewrap"><table class="t ocT"><thead><tr><th title="رقم الصورة">📷</th>${this.cols.map(c=>`<th style="min-width:${c[2]}px">${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${R.map((r,i)=>`<tr data-i="${i}" class="${bad(r)||r.doubt?'ocBad':''}" title="${esc(r.doubt||'')}"><td><button class="ocImg" data-img="${r.img||''}" title="ورّيني الصورة">${r.img?nf(r.img):'—'}</button></td>${this.cols.map(([k])=>`<td><input data-k="${k}" value="${esc(r[k]??'')}"${['L','W','n'].includes(k)?' inputmode="decimal"':''}${k==='cl'?' list="dlClients"':k==='th'?' list="plThL"':k==='br'?' list="plBrL"':k==='rep'?' list="plRepL"':''}></td>`).join('')}<td><button class="plgDel" data-x="${i}" title="شيل السطر">✕</button></td></tr>${r.doubt?`<tr class="ocDb"><td colspan="${this.cols.length+2}">⚠ ${esc(r.doubt)}</td></tr>`:''}`).join('')}</tbody></table></div>`:'<div class="warnbox">مقدرتش ألاقي أي أسطر في الصور — جرّب صورة أوضح ومن فوق على الورقة.</div>')+
+      (R.length?`<div class="hint">راجع على الصورة وعدّل أي خانة. الصفوف الصفرا ناقصها حاجة أو الذكاء الاصطناعي مش متأكد منها.</div><div class="tablewrap"><table class="t ocT"><thead><tr><th title="رقم الصورة">📷</th>${this.cols.map(c=>`<th style="min-width:${c[2]}px">${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${R.map((r,i)=>`<tr data-i="${i}" class="${bad(r)||r.doubt?'ocBad':''}" title="${esc(r.doubt||'')}"><td><button class="ocImg" data-img="${r.img||''}" title="ورّيني الصورة">${r.img?nf(r.img):'—'}</button></td>${this.cols.map(([k])=>`<td><input data-k="${k}" value="${esc(r[k]??'')}"${['L','W','n'].includes(k)?' inputmode="decimal"':''}${k==='cl'?' list="dlClients"':k==='th'?' list="plThL"':k==='br'?' list="plBrL"':k==='rep'?' list="plRepL"':''}></td>`).join('')}<td><button class="plgDel" data-x="${i}" title="شيل السطر">✕</button></td></tr>${r.doubt||(r.sug&&r.sug.length)?`<tr class="ocDb"><td colspan="${this.cols.length+2}">${r.doubt?'⚠ '+esc(r.doubt):''}${r.sug&&r.sug.length?` <span class="ocSg">مقاسات الشغلانة دي قبل كده: ${r.sug.map(z=>`<button data-sz="${i}" data-v="${esc(z)}">${esc(z)}</button>`).join('')}</span>`:''}</td></tr>`:''}`).join('')}</tbody></table></div>`:'<div class="warnbox">مقدرتش ألاقي أي أسطر في الصور — جرّب صورة أوضح ومن فوق على الورقة.</div>')+
       `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="ocAdd1">+ سطر</button>${R.length?`<button class="btn primary" id="ocOk">✓ ضيفهم لجدول يوم ${esc(fmtDate(PLD))}</button>`:''}${hasRole('manager')?'<button class="btn sm" id="ocKey" style="margin-inline-start:auto">🔑 مفتاح Gemini</button>':''}</div>`;
     d.querySelectorAll('.ocT input').forEach(inp=>inp.oninput=()=>{const r=R[+inp.closest('tr').dataset.i];r[inp.dataset.k]=inp.value;if(inp.dataset.k==='c'&&!r.cl){const o=ROWS.find(x=>String(x.c)===inp.value.trim());if(o){r.cl=o.cl||'';r.op=r.op||o.op||'';r.rep=r.rep||o.rep||'';const tr=inp.closest('tr');['cl','op','rep'].forEach(k=>tr.querySelector(`[data-k="${k}"]`).value=r[k])}}inp.closest('tr').classList.toggle('ocBad',bad(r))});
     d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{R.splice(+b.dataset.x,1);this.draw()});
+    d.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{const r=R[+b.dataset.sz],[L,W]=b.dataset.v.split('×');r.L=L;r.W=W;this.draw()});
     d.querySelectorAll('.ocImg').forEach(b=>b.onclick=()=>{const im=d.querySelector(`.ocPics img[data-i="${+b.dataset.img-1}"]`);if(!im)return;d.querySelectorAll('.ocPics img').forEach(x=>x.classList.remove('on'));im.classList.add('on');im.scrollIntoView({behavior:'smooth',block:'nearest'})});
     d.querySelectorAll('.ocT tr[data-i] input').forEach(inp=>inp.addEventListener('focus',()=>{const b=inp.closest('tr').querySelector('.ocImg');if(b&&b.dataset.img)b.onclick()}));
     d.querySelectorAll('.ocPics img').forEach(im=>{const l=im.parentElement;if(!im.dataset.n){im.dataset.n=1;im.title='صورة '+(+im.dataset.i+1)+' — اضغط تكبّر'}});
