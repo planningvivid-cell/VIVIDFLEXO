@@ -931,6 +931,8 @@ body.mOn #vwBar{bottom:calc(82px + env(safe-area-inset-bottom));left:8px;right:8
 #vwMulti{position:fixed;top:0;inset-inline:0;z-index:80;background:#8a5a00;color:#fff;font:13px Tahoma,Arial,sans-serif;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:center;direction:rtl}
 #vwMulti button{border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit}
 </style>
+<style>.plg .plgIns{border:0;background:transparent;color:var(--muted,#888);cursor:pointer;font-size:14px;padding:0 2px;line-height:1}.plg .plgIns:hover{color:var(--ok,#1f8f5f)}
+.plg tr.plIns td{background:rgba(76,195,138,.10)}.plg tr.plIns .rn{color:var(--ok,#1f8f5f);font-weight:700}</style>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -3007,19 +3009,23 @@ async function stkAddFiles(list){const L0=[];for(const f of list){if(/\.zip$/i.t
       else x.src=await stkShrink(f);
       O.stk=O.stk||{};O.stk[Date.now().toString(36)+Math.random().toString(36).slice(2,6)]=x;ok++}catch(e){console.error(e);bad++}}
   if(ok)save();toast(ok?('اتضاف '+ok+' استيكر 🎉'+(bad?' — و'+bad+' معرفتش أضيفهم':'')):'معرفتش أضيف الصور دي');return ok}
-function stkHTML(ref){ref=String(ref);if(ref.startsWith('s:')){const x=(O.stk||{})[ref.slice(2)];return x?stkImg(x):'<span class="hint">استيكر محذوف</span>'}if(ref.startsWith('c:')){const f=O.files[ref.slice(2)];return f?stkImg({fid:f.id}):'<span class="hint">استيكر محذوف</span>'}return stkSVG(ref.replace(/^b:/,''))}
+function stkHTML(ref){ref=String(ref);if(ref.startsWith('p:')){const n=ref.slice(2);return /^[a-z0-9_-]+$/i.test(n)?`<img src="stickers/${n}.webp" loading="lazy" alt="استيكر" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'hint',textContent:'استيكر'}))">`:''}if(ref.startsWith('s:')){const x=(O.stk||{})[ref.slice(2)];return x?stkImg(x):'<span class="hint">استيكر محذوف</span>'}if(ref.startsWith('c:')){const f=O.files[ref.slice(2)];return f?stkImg({fid:f.id}):'<span class="hint">استيكر محذوف</span>'}return stkSVG(ref.replace(/^b:/,''))}
 const SEG=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('ar',{granularity:'grapheme'}):null;
 function emojiOnly(t){t=String(t||'').trim();if(!t||t.length>40||!/^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f\s]+$/u.test(t)||/^[\d#*\s]+$/.test(t))return 0;const n=SEG?[...SEG.segment(t.replace(/\s+/g,''))].length:t.length;return n<=3?n:0}
 const bubCls=m=>m.del?'':m.stk?'stkb':(!m.att||!m.att.length)&&!m.rp&&emojiOnly(m.txt)?'emob':'';
 function msgBody(m){if(m.stk)return `<span class="stk">${stkHTML(m.stk)}</span>`;if(bubCls(m)==='emob')return `<span class="em">${esc(m.txt)}</span>`;return chatText(m.txt||'')+attHTML(m.att)}
-function sendSticker(ref){$('#emoPop').classList.add('hidden');const m={t:new Date().toISOString(),by:meName()||'—',u:ME?ME.u:'',role:ME?(ME.roleName||ME.role):'',txt:'',stk:ref};if(CHREPLY){m.rp=CHREPLY.mid;CHREPLY=null;chatBar()}chatPut(m)}
+/* باقة استيكرات VIVID: ملفات جوه التطبيق (فولدر stickers) — مش بتتخزن على السيرفر ومتكيّشة على الجهاز */
+const STK_PACK=['v01','v02','v03','v04','v05','v06','v07','v08','v09','v10','v11','v12','v13','v14','v15','v16','v17','v18','v19','v20','v21','v22','v23','v24','v25','v26','v27','v28','v29','v30','v31','v32','v33','v34','v35','v36','v37','v38','v39','v40','v41','v42','v43','v44','v45','v46','v47','v48','v49','v50','v51','v52','v53','v54','v55','v56','v57','v58','v59','v60','v61','v62','v63','v64','v65','v66','v67'];
+const recentStk=()=>{try{return JSON.parse(localStorage.getItem('vivid_stk_recent')||'[]')}catch(e){return[]}};
+function pushRecentStk(r){const L=recentStk().filter(x=>x!==r);L.unshift(r);try{localStorage.setItem('vivid_stk_recent',JSON.stringify(L.slice(0,16)))}catch(_){}}
+function sendSticker(ref){pushRecentStk(ref);$('#emoPop').classList.add('hidden');const m={t:new Date().toISOString(),by:meName()||'—',u:ME?ME.u:'',role:ME?(ME.roleName||ME.role):'',txt:'',stk:ref};if(CHREPLY){m.rp=CHREPLY.mid;CHREPLY=null;chatBar()}chatPut(m)}
 let PICK={tab:'emo',cat:1,q:''};
 const recentEmo=()=>{try{return JSON.parse(localStorage.getItem('vivid_emo_recent')||'[]')}catch(e){return[]}};
 function pushRecent(e){const r=recentEmo().filter(x=>x!==e);r.unshift(e);try{localStorage.setItem('vivid_emo_recent',JSON.stringify(r.slice(0,32)))}catch(_){}}
 function renderPicker(){const p=$('#emoPop');EMO_CATS[0][2]=recentEmo();if(PICK.cat===0&&!EMO_CATS[0][2].length)PICK.cat=1;
   let h=`<div class="pt"><button data-pt="emo" class="${PICK.tab==='emo'?'on':''}">😀 إيموجي</button><button data-pt="stk" class="${PICK.tab==='stk'?'on':''}">🌟 استيكرات</button></div>`;
   if(PICK.tab==='emo'){h+=`<div class="cats">${EMO_CATS.map((c,i)=>i===0&&!c[2].length?'':`<button data-pc="${i}" class="${PICK.cat===i?'on':''}" title="${c[1]}">${c[0]}</button>`).join('')}</div><div class="pb"><div class="ct">${EMO_CATS[PICK.cat][1]}</div><div class="eg">${EMO_CATS[PICK.cat][2].map(e=>`<button data-em="${e}">${e}</button>`).join('')}</div></div>`}
-  else{const C=customStk();h+=`<div class="pb"><div class="ct">استيكرات VIVID</div><div class="sg">${STK.map(x=>`<button data-sk="b:${x[0]}" title="${esc(x[2])}">${stkSVG(x[0])}</button>`).join('')}</div>
+  else{const C=customStk(),RS=recentStk().filter(r=>!r.startsWith('s:')||(O.stk||{})[r.slice(2)]);h+=`<div class="pb">${RS.length?`<div class="ct">🕘 الأخيرة</div><div class="sg">${RS.map(r=>`<button data-sk="${esc(r)}">${stkHTML(r)}</button>`).join('')}</div>`:''}<div class="ct">😂 باقة VIVID (${STK_PACK.length})</div><div class="sg">${STK_PACK.map(n=>`<button data-sk="p:${n}">${stkHTML('p:'+n)}</button>`).join('')}</div><div class="ct">استيكرات VIVID</div><div class="sg">${STK.map(x=>`<button data-sk="b:${x[0]}" title="${esc(x[2])}">${stkSVG(x[0])}</button>`).join('')}</div>
     <div class="ct">استيكرات الفريق ${C.length?'('+C.length+')':''}</div><div class="sg"><label class="add btn" style="cursor:pointer">➕<span>ضيف استيكرات</span><input type="file" id="stkIn" accept="image/*,.webp,.zip,application/zip" multiple hidden></label>${C.slice().reverse().map(f=>`<button data-sk="${esc(f.ref)}" title="أضافه ${esc(f.by||'')}">${stkImg(f)}${isMgr()||(ME&&f.u===ME.u)?`<span class="x" data-skx="${esc(f.ref)}" title="حذف من الاستيكرات">✕</span>`:''}</button>`).join('')}</div>
     <div class="ct">🔊 استيكرات صوت ${SND().length?'('+SND().length+')':''}</div><div class="sndg"><label class="add btn" style="cursor:pointer">➕ ضيف صوت<input type="file" id="sndIn" accept="audio/*,.opus,.ogg,.m4a,.mp3,.aac,.wav" multiple hidden></label>${SND().map(x=>`<span class="snd"><button class="sp" data-sndp="${esc(x.id)}" title="اسمعه الأول">▶</button><button class="ss" data-snd="${esc(x.id)}" title="ابعته">🔊 ${esc(x.name)}<small>${x.dur?fmtDur(x.dur):''}</small></button>${isMgr()||(ME&&x.u===ME.u)?`<span class="x" data-sndx="${esc(x.id)}" title="حذف">✕</span>`:''}</span>`).join('')}</div>
     <div class="hint" style="margin:8px 4px">أي صورة تضيفها هنا بتبقى استيكر لكل الفريق — تقدر تختار كذا واحد مرة واحدة.<br>🟢 <b>استيكرات واتساب:</b> على الموبايل اضغط «ضيف استيكرات» ← «الملفات» وادخل على <b>Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers</b> واختار اللي عاوزه (المتحركة بتفضل متحركة).</div></div>`}
@@ -5501,7 +5507,7 @@ function plEntryHTML(){const rows=plDay(PLD),can=canPlates();
   PLG=rows.map(r=>Object.assign({},r));
   return `<div class="card plgCard">
    <div class="row" style="gap:10px;align-items:end;flex-wrap:wrap"><label class="f">اليوم<input type="date" id="plDate" value="${PLD}"></label><button class="btn sm" id="plPrevD">اليوم السابق</button><button class="btn sm" id="plNextD">اليوم التالي</button><button class="btn sm" id="plToday">النهارده</button>${can?'<button class="btn sm" id="plMove" title="غيّر تاريخ أذون اتدخلت على اليوم ده">📅 غيّر تاريخ أذون</button>':''}${can?'<button class="btn sm primary" id="plOcr" title="صوّر الأذون والسيستم يقراها ويدخلها">📷 صوّر الأذون</button><input type="file" id="plOcrIn" accept="image/*" multiple hidden>':''}
-    <span class="chips" id="plgChips"></span></div>
+    ${can?'<button class="btn sm" id="plAdd1" title="ضيف صف فاضي في الآخر">➕ صف</button><button class="btn sm" id="plAddN" title="ضيف صفوف فاضية في الآخر">➕ صفوف…</button>':''}<span class="chips" id="plgChips"></span></div>
    ${can?'<div id="plQ" class="plQ"></div>':''}
    ${can?`${dl('plThL',plDistinct(a=>a[2],PL_TH).sort(thSort))}${dl('plBrL',plDistinct(a=>a[3],PL_BR))}${dl('plRepL',reps)}`:''}
    <div class="hint plgHint">${can?'اكتب زي شيت الإكسيل بالظبط: <b>Enter</b> للخانة اللي بعدها، <b>↑ ↓</b> للصف اللي فوق/تحت، <b>Ctrl+D</b> ينسخ الخانة اللي فوق. الخانات الرمادي (السمك، رقم الإذن، العميل، العملية، السيريل، المبيعات) بتتنسخ من الصف اللي فوق لو سبتها فاضية، يعني لنفس الأمر اكتب الطول والعرض والعدد بس. تقدر <b>تنسخ صفوف من شيت التحليلي وتلصقها (Ctrl+V)</b> في خانة السمك وهتتوزع لوحدها. الحفظ تلقائي.':'عرض فقط — الإدخال للتخطيط والمدير.'}</div>
@@ -5512,7 +5518,7 @@ function plgRowHTML(o,i,can){const ro=can?'':' readonly disabled';
     if(k==='m')return`<td class="mc" data-k="m">${o?fm2(o.sb)+(o.rp?`<div class="hint">فعلي ${fm2(o.m)}</div>`:''):''}</td>`;
     if(k==='rp')return`<td class="ck"><input type="checkbox" data-k="rp" ${o&&o.rp?'checked':''}${ro}></td>`;
     if(k==='rsn')return`<td><select data-k="rsn"${ro}><option value=""></option>${PL_RSN.map(x=>`<option ${o&&o.rsn===x?'selected':''}>${x}</option>`).join('')}</select></td>`;
-    const v=o?(o[k]==null?'':o[k]):'';return`<td><input data-k="${k}" value="${esc(v)}"${list?` list="${list}"`:''}${num?' inputmode="decimal"':''}${ro} autocomplete="off"></td>`}).join('')}<td>${o&&can?'<button class="plgDel" title="حذف الصف" tabindex="-1">✕</button>':''}</td></tr>`}
+    const v=o?(o[k]==null?'':o[k]):'';return`<td><input data-k="${k}" value="${esc(v)}"${list?` list="${list}"`:''}${num?' inputmode="decimal"':''}${ro} autocomplete="off"></td>`}).join('')}<td>${o&&can?'<button class="plgIns" title="ضيف صف فاضي فوق الصف ده (Ctrl+Enter)" tabindex="-1">＋</button><button class="plgDel" title="حذف الصف" tabindex="-1">✕</button>':''}</td></tr>`}
 function plgRender(focus){const can=canPlates(),tb=$('#plGrid tbody');if(!tb)return;
   const blanks=can?3:0;tb.innerHTML=PLG.map((o,i)=>plgRowHTML(o,i,can)).join('')+Array.from({length:blanks},(_,k)=>plgRowHTML(null,PLG.length+k,can)).join('');
   plgGhosts();plgTotals();if(focus)plgFocus(focus.r,focus.k)}
@@ -5535,12 +5541,12 @@ function plgCommit(tr,quiet){if(!canPlates())return false;const i=+tr.dataset.i,
   tr.classList.remove('bad');const rp=!!v.rp,m=L*W*n/1e4;
   const o={uid:cur?cur.uid:plUid(),c:String(v.c),th:plTh(v.th),br:v.br,L,W,n,bill:rp?0:m,rep:v.rep,cl:v.cl,op:v.op,nt:v.nt,rp,rsn:rp?(v.rsn||plRsnOf(v.nt)):'',who:rp?v.who:'',src:cur?cur.src:''};
   const same=cur&&JSON.stringify(plArr(cur))===JSON.stringify(plArr(o));if(same)return true;
-  const ob=plObj(plArr(o),PLD);let ii=i;if(cur)PLG[i]=ob;else{ii=PLG.length;PLG.push(ob);const tb0=tr.parentElement,fb=[...tb0.children].find(x=>x.classList.contains('blank'));if(fb&&fb!==tr)tb0.insertBefore(tr,fb);[...tb0.children].forEach((x,k)=>x.dataset.i=k)}
+  const ob=plObj(plArr(o),PLD);let ii=i;if(cur)PLG[i]=ob;else{ii=PLG.length;PLG.push(ob);const tb0=tr.parentElement,fb=[...tb0.children].find(x=>x.classList.contains('blank')&&!x.classList.contains('plIns'));if(fb&&fb!==tr)tb0.insertBefore(tr,fb);{let c=0,b=0;[...tb0.children].forEach(x=>{x.dataset.i=x.classList.contains('plIns')?9000+b++:c++})}}
   plSetDay(PLD,PLG);save();
   /* ثبّت القيم المنسوخة في الخانات عشان الصف يبقى كامل زي الإكسيل */
   PLG_CARRY.forEach(k=>{const el=tr.querySelector(`[data-k="${k}"]`);if(el&&!el.value)el.value=k==='th'?ob.th:(ob[k]||'')});
   tr.querySelector('[data-k="m"]').innerHTML=fm2(ob.sb)+(ob.rp?`<div class="hint">فعلي ${fm2(ob.m)}</div>`:'');tr.classList.toggle('plRp',ob.rp);tr.classList.remove('blank');tr.querySelector('.rn').textContent=ii+1;
-  if(!tr.querySelector('.plgDel'))tr.lastElementChild.innerHTML='<button class="plgDel" title="حذف الصف" tabindex="-1">✕</button>';
+  if(!tr.querySelector('.plgDel'))tr.lastElementChild.innerHTML='<button class="plgIns" title="ضيف صف فاضي فوق الصف ده (Ctrl+Enter)" tabindex="-1">＋</button><button class="plgDel" title="حذف الصف" tabindex="-1">✕</button>';
   const tb=$('#plGrid tbody');const blanks=[...tb.children].filter(x=>x.classList.contains('blank')).length;for(let k=blanks;k<3;k++)tb.insertAdjacentHTML('beforeend',plgRowHTML(null,tb.children.length,true));
   plgGhosts();plgTotals();return true}
 function plgPaste(tr,k,text){const lines=text.replace(/\r/g,'').split('\n');while(lines.length&&!lines[lines.length-1].trim())lines.pop();if(!lines.length)return;
@@ -5558,6 +5564,16 @@ function plBindEntry(){
   const go=d=>{PLD=d;plEdit=null;renderPlates()};
   $('#plDate').onchange=e=>go(e.target.value||today());$('#plPrevD').onclick=()=>go(addDays(PLD,-1));$('#plNextD').onclick=()=>go(addDays(PLD,1));$('#plToday').onclick=()=>go(today());
   plgRender();const G=$('#plGrid');if(!G)return;
+  const plRenum=()=>{let c=0,b=0;$$('#plGrid tbody tr').forEach(x=>{x.dataset.i=x.classList.contains('plIns')?9000+b++:c++;const rn=x.querySelector('.rn');if(rn)rn.textContent=x.classList.contains('blank')?(x.classList.contains('plIns')?'↳':''):(+x.dataset.i+1)})};
+  const plAddEnd=n=>{if(!canPlates())return;const tb=$('#plGrid tbody');let first=null;for(let k=0;k<n;k++){tb.insertAdjacentHTML('beforeend',plgRowHTML(null,0,true));first=first||tb.lastElementChild}plRenum();plgGhosts();
+    const el=first&&first.querySelector('[data-k="c"]');if(el){el.focus();el.scrollIntoView({block:'center',behavior:'smooth'})}toast('اتضاف '+nf(n)+' صف فاضي')};
+  const plInsAbove=tr=>{if(!canPlates()||!tr)return;$$('#plGrid tbody tr.plIns').forEach(x=>{if(x!==tr&&![...x.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()))x.remove()});
+    tr.insertAdjacentHTML('beforebegin',plgRowHTML(null,0,true));const nr=tr.previousElementSibling;nr.classList.add('plIns');plRenum();plgGhosts();const el=nr.querySelector('[data-k="L"]');if(el)el.focus()};
+  const a1=$('#plAdd1');if(a1)a1.onclick=()=>plAddEnd(1);
+  const an=$('#plAddN');if(an)an.onclick=()=>{const v=prompt('عدد الصفوف الفاضية اللي عاوز تضيفها:','10');if(v===null)return;const n=Math.min(500,Math.max(1,parseInt(v,10)||0));if(n)plAddEnd(n)};
+  G.addEventListener('click',e=>{const b=e.target.closest('.plgIns');if(!b)return;e.preventDefault();plInsAbove(b.closest('tr'))});
+  G.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.dataset&&e.target.dataset.k){e.preventDefault();e.stopImmediatePropagation();const tr=e.target.closest('tr');
+    if(tr.classList.contains('blank')&&!tr.classList.contains('plIns'))plAddEnd(1);else plInsAbove(tr)}},true);
   const fill=tr=>{const c=tr.querySelector('[data-k="c"]').value.trim();if(!c)return;const last=plOfCode(c).pop(),r=ROWS.find(x=>String(x.c)===c);
     const set=(k,v)=>{const el=tr.querySelector(`[data-k="${k}"]`);if(el&&!el.value&&v!=null&&v!=='')el.value=v};
     if(last){set('cl',last.cl);set('op',last.op);set('th',last.th);set('br',last.br);set('rep',last.rep)}
@@ -5693,8 +5709,18 @@ function plQRender(msg){const box=$('#plQ');if(!box)return;const L=plQList(),lef
   box.querySelectorAll('[data-plq]').forEach(b=>b.onclick=()=>{const r=BYID.get(b.dataset.plq)||ROWS.find(x=>String(x.id)===b.dataset.plq);if(r)plQAdd([r])});
   const all=box.querySelector('#plQAll');if(all)all.onclick=()=>plQAdd(left.map(x=>x.r));
   const cp=box.querySelector('#plQCopy');if(cp)cp.onclick=()=>{const t=PLQ_OFFER;PLQ_OFFER=null;if(t)plQFill(t.tr,t.prev.rows,t.base)}}
-function plFreeRow(){const tb=$('#plGrid tbody');let t=[...tb.children].find(x=>x.classList.contains('blank')&&!x.classList.contains('plNeed')&&![...x.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()));
+function plFreeRow(){const tb=$('#plGrid tbody');let t=[...tb.children].find(x=>x.classList.contains('blank')&&!x.classList.contains('plNeed')&&!x.classList.contains('plIns')&&![...x.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()));
   if(!t){tb.insertAdjacentHTML('beforeend',plgRowHTML(null,tb.children.length,true));t=tb.lastElementChild}return t}
+{const _pc=plgCommit;plgCommit=function(tr,quiet){if(!tr||!tr.classList||!tr.classList.contains('plIns'))return _pc.apply(this,arguments);
+  const tb=tr.parentElement,ch=[...tb.children],pos=ch.slice(0,ch.indexOf(tr)).filter(x=>!x.classList.contains('blank')).length;
+  const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k,ftr=ae&&ae.closest&&ae.closest('#plGrid tbody tr');let r=null;
+  if(ftr===tr)r='next';else if(ftr){if(!ftr.classList.contains('blank'))r=+ftr.dataset.i;else if(!ftr.classList.contains('plIns'))r='b'+ch.filter(x=>x.classList.contains('blank')&&!x.classList.contains('plIns')).indexOf(ftr)}
+  const n0=PLG.length;tr.classList.remove('plIns');tr.dataset.i=n0;const ok=_pc.call(this,tr,quiet);
+  if(!ok){tr.classList.add('plIns');tr.dataset.i=9000;return ok}
+  if(PLG.length===n0+1&&pos<n0){PLG.splice(pos,0,PLG.pop());plSetDay(PLD,PLG);save()}
+  let f=null;if(r==='next')f={r:pos+1,k:'L'};else if(typeof r==='number')f={r:r>=pos?r+1:r,k:fk};else if(typeof r==='string')f={r:PLG.length+(+r.slice(1)),k:fk};
+  const nb=[...tb.children].filter(x=>x.classList.contains('blank')&&!x.classList.contains('plIns')).length;
+  plgRender();const tb2=$('#plGrid tbody');for(let k=3;k<nb;k++)tb2.insertAdjacentHTML('beforeend',plgRowHTML(null,tb2.children.length,true));plgGhosts();if(f)plgFocus(f.r,f.k);return ok}}
 function plPut(t,x){for(const k of ['th','c','cl','op','nt','br','L','W','n','rep']){const e=t.querySelector(`[data-k="${k}"]`);if(e&&x[k]!=null&&x[k]!=='')e.value=x[k]}}
 /* يحط صفوف (مقاسات آخر مرة) ابتداءً من صف معيّن */
 function plQFill(tr,rows,base){let first=null,saved=0,t=tr;rows.forEach((p,i)=>{if(i)t=plFreeRow();const x=Object.assign({},base,{th:base.th||p.th,br:p.br||base.br,L:p.L,W:p.W,n:p.n});plPut(t,x);
