@@ -909,6 +909,28 @@ document.addEventListener('load',function(e){var f=e.target;if(f&&f.tagName==='I
   var mo=new MutationObserver(function(ms){if(getT()!=='dark')return;ms.forEach(function(m){m.addedNodes.forEach(function(n){n.nodeType===1&&inl(n)})})});mo.observe(f.contentDocument.body,{childList:true,subtree:true})}catch(x){}}},true);
 })();
 </script>
+<style>
+/* ---------- شريط المهام: النوافذ المتصغّرة ---------- */
+.vwMinRow{position:sticky;top:26px;z-index:5;display:flex;justify-content:flex-end;height:0;overflow:visible;margin:0;pointer-events:none}
+.vwMin{pointer-events:auto;position:relative;top:-25px;left:-6px;width:34px;height:22px;border-radius:8px;border:1px solid var(--line,#ccc);background:var(--soft,#f3f4f6);color:var(--ink,#111);font:700 16px/1 Tahoma,Arial,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.85}
+.vwMin.vwInl{position:static;top:auto;left:auto;height:30px;display:inline-flex;margin-inline-start:auto;margin-inline-end:6px;vertical-align:middle}
+.vwMin:hover{opacity:1;border-color:var(--accent,#F2643C);color:var(--accent,#F2643C)}
+dialog.vwHasMin{padding-top:max(26px,1em)!important}
+#vwBar{position:fixed;left:12px;bottom:12px;z-index:70;display:flex;flex-wrap:wrap-reverse;gap:6px;max-width:calc(100vw - 24px);direction:rtl;pointer-events:none}
+body.mOn #vwBar{bottom:calc(82px + env(safe-area-inset-bottom));left:8px;right:8px;max-width:none}
+#vwBar:empty{display:none}
+.vwChip{pointer-events:auto;display:flex;align-items:center;gap:6px;max-width:260px;padding:7px 10px 7px 6px;border-radius:12px;background:var(--surface,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccc);box-shadow:0 6px 20px rgba(0,0,0,.28);font:13px Tahoma,Arial,sans-serif;cursor:pointer}
+.vwChip:hover{border-color:var(--accent,#F2643C)}
+.vwChip b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.vwChip .vwIc{font-size:15px}
+.vwChip .vwX{border:0;background:transparent;color:var(--muted,#888);font-size:15px;cursor:pointer;padding:0 4px;line-height:1}
+.vwChip .vwX:hover{color:#ff7a6b}
+.vwChip.vwNew{border-color:var(--ok,#1f8f5f);animation:vwPulse 1.4s ease-in-out 3}
+.vwChip.vwNew .vwIc::after{content:'●';color:var(--ok,#1f8f5f);font-size:10px;vertical-align:top;margin-inline-start:2px}
+@keyframes vwPulse{50%{box-shadow:0 0 0 4px rgba(76,195,138,.35)}}
+#vwMulti{position:fixed;top:0;inset-inline:0;z-index:80;background:#8a5a00;color:#fff;font:13px Tahoma,Arial,sans-serif;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:center;direction:rtl}
+#vwMulti button{border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit}
+</style>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -6889,6 +6911,104 @@ window.PO=PO;
 
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
+/* ==========================================================================
+   شغل حاجتين في نفس الوقت (موبايل وكمبيوتر)
+   1) أي نافذة (أمر جديد/تعديل، متابعة أمر، قراءة الأذون، ...) ليها زرار «—» يصغّرها
+      لشريط تحت، فتروح أي شاشة تانية وترجع تلاقي اللي كتبته زي ما هو.
+   2) الشغل اللي بياخد وقت (زي قراءة صور الأذون) بيكمّل وهو متصغّر، ولما يخلص
+      الشريط بينوّر ويطلعلك تنبيه.
+   3) شئون العاملين والمخازن مبقوش بيتقفلوا ويضيع اللي فيهم لما تروح شاشة تانية.
+   4) كل شاشة بتفتكر انت كنت واقف فين (السكرول) لما ترجعلها.
+   5) تنبيه لو السيستم اتفتح في نافذتين على نفس الجهاز (ده بيلخبط الحفظ).
+   ========================================================================== */
+(function(){'use strict';
+const $q=s=>document.querySelector(s);
+const say=t=>{try{toast(t)}catch(e){}};
+const NOMIN=['mMore','vwConfirm'];
+const ICON={dlg:'📝',wfDlg:'📋',ocrDlg:'📷',cmpDlg:'⚠',modDlg:'✏',clDlg:'👤',impDlg:'⬆',poDlg:'🛒'};
+const VWIN=window.VWIN={items:[],restoring:false,
+  bar(){let b=$q('#vwBar');if(!b){b=document.createElement('div');b.id='vwBar';b.setAttribute('aria-label','النوافذ المتصغّرة');document.body.appendChild(b)}return b},
+  skip(d){return NOMIN.includes(d.id)||d.dataset.nomin!=null},
+  title(d){const h=d.querySelector('#dlgTitle,#wfTitle,h1,h2,h3,legend,b');let t=h?h.textContent:'';t=String(t||'').replace(/[—\-]\s*$/,'').replace(/\s+/g,' ').trim();return t.slice(0,46)||'نافذة'},
+  /* زرار التصغير جوه النافذة */
+  arm(d){if(this.skip(d))return;
+    if(!d.__vwArmed){d.__vwArmed=true;
+      // لما بنصغّر بنقفل النافذة من غير ما الكود بتاعها يعرف (عشان ما يمسحش اللي مكتوب)
+      d.addEventListener('close',e=>{if(d.__vwSup){d.__vwSup=false;e.stopImmediatePropagation()}},true);
+      d.addEventListener('cancel',e=>{if(d.__vwSup)e.stopImmediatePropagation()},true)}
+    const mk=()=>{const b=document.createElement('button');b.type='button';b.className='vwMin';b.textContent='—';
+      b.title='صغّر النافذة (تقدر تفتح أي شاشة وترجعلها من الشريط اللي تحت)';b.setAttribute('aria-label','تصغير');
+      b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();VWIN.min(d)});return b};
+    const put=()=>{if(!d.open||d.querySelector('.vwMin'))return;
+      // لو النافذة ليها زرار «إغلاق» فوق، نحط زرار التصغير جنبه
+      const top=d.getBoundingClientRect().top;
+      const cl=[...d.querySelectorAll('button')].find(x=>/^(إغلاق|اغلاق|✕|×|x|X|قفل|اقفل)$/.test(x.textContent.trim())&&x.getBoundingClientRect().top-top<90&&x.offsetParent);
+      if(cl){const b=mk();b.classList.add('vwInl');cl.parentNode.insertBefore(b,cl);d.classList.remove('vwHasMin');return}
+      d.classList.add('vwHasMin');const row=document.createElement('div');row.className='vwMinRow';row.appendChild(mk());d.insertBefore(row,d.firstChild)};
+    put();
+    // لو النافذة رسمت نفسها من الأول الزرار بيرجع لوحده
+    if(!d.__vwRowMo){d.__vwRowMo=new MutationObserver(()=>{if(d.open&&!d.querySelector('.vwMin'))put()});d.__vwRowMo.observe(d,{childList:true,subtree:true})}},
+  min(d){if(!d.open)return;const it={d,title:this.title(d),ic:ICON[d.id]||'🗔',t:Date.now()};
+    d.__vwMin=true;d.__vwSup=true;d.close();
+    // نراقب لو اتغيّر حاجة جواها وهي متصغّرة (زي قراءة الأذون لما تخلص)
+    it.mo=new MutationObserver(()=>{if(!d.__vwMin||it.flag)return;clearTimeout(it.mt);it.mt=setTimeout(()=>VWIN.flag(it),900)});
+    it.mo.observe(d,{childList:true,subtree:true,characterData:true});
+    this.items=this.items.filter(x=>x.d!==d);this.items.push(it);this.draw();
+    say('اتصغّرت «'+it.title+'» — رجّعها من الشريط اللي تحت');},
+  flag(it){if(!this.items.includes(it))return;it.flag=true;it.title=this.title(it.d);this.draw();
+    say(it.d.id==='ocrDlg'?'✓ قراءة الأذون خلصت — دوس عليها من الشريط اللي تحت تراجع وتضيف':'«'+it.title+'» فيها جديد');
+    try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}},
+  find(d){return this.items.find(x=>x.d===d)},
+  isMin(d){return !!(d&&d.__vwMin&&this.find(d))},
+  drop(d){const it=this.find(d);if(it){try{it.mo.disconnect()}catch(e){}clearTimeout(it.mt)}d.__vwMin=false;this.items=this.items.filter(x=>x.d!==d);this.draw()},
+  restore(d){if(!d.isConnected){this.drop(d);say('النافذة دي اتقفلت');return}
+    this.drop(d);this.restoring=true;try{if(!d.open)d.showModal()}finally{this.restoring=false}},
+  discard(d){const it=this.find(d);if(d.id==='dlg'&&!confirm('تقفل «'+(it?it.title:'الأمر')+'» من غير حفظ؟'))return;
+    this.drop(d);try{d.returnValue='';d.dispatchEvent(new Event('close'))}catch(e){}},
+  draw(){const b=this.bar();this.items=this.items.filter(x=>x.d.isConnected||(x.mo.disconnect(),false));
+    b.innerHTML='';this.items.forEach(it=>{const c=document.createElement('div');c.className='vwChip'+(it.flag?' vwNew':'');c.title='دوس ترجّع النافذة';
+      c.innerHTML='<span class="vwIc"></span><b></b><button type="button" class="vwX" title="اقفلها">✕</button>';
+      c.querySelector('.vwIc').textContent=it.ic;c.querySelector('b').textContent=it.title;
+      c.addEventListener('click',e=>{if(e.target.closest('.vwX')){e.stopPropagation();VWIN.discard(it.d);return}VWIN.restore(it.d)});b.appendChild(c)})},
+  /* لو حد طلب يفتح نافذة هي أصلًا متصغّرة وفيها شغل: نرجّعها هي بدل ما نمسحها */
+  busyGuard(d,msg){if(!this.isMin(d))return false;this.restore(d);say(msg);return true}
+};
+/* كل نافذة بتتفتح تاخد زرار تصغير */
+const _sm=HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal=function(){if(this.__vwMin&&!VWIN.restoring)VWIN.drop(this);
+  const r=_sm.apply(this,arguments);try{VWIN.arm(this)}catch(e){}return r};
+document.querySelectorAll('dialog[open]').forEach(d=>{try{VWIN.arm(d)}catch(e){}});
+
+/* الأمر الجديد/التعديل متصغّر ومتسجلش: منفتحش أمر تاني فوقه */
+try{if(typeof openForm==='function'){const _of=openForm;openForm=function(){if(VWIN.busyGuard($q('#dlg'),'عندك أمر مفتوح ومتصغّر — احفظه أو اقفله الأول، وبعدين افتح التاني'))return;return _of.apply(this,arguments)}}}catch(e){console.error(e)}
+/* قراءة الأذون شغّالة/متصغّرة: نرجّعها بدل ما نبدأ قراءة جديدة تمسح القديمة */
+try{if(typeof OCR==='object'&&OCR.run){const _r=OCR.run;OCR.run=function(){if(VWIN.busyGuard($q('#ocrDlg'),'فيه قراءة أذون متصغّرة — خلّصها أو اقفلها الأول'))return;return _r.apply(this,arguments)};
+  const _ap=OCR.apply;OCR.apply=function(){try{if(typeof curTab==='function'&&curTab()!=='plates'&&tabAllowed('plates'))showTab('plates')}catch(e){}return _ap.apply(this,arguments)}}}catch(e){console.error(e)}
+
+/* شئون العاملين والمخازن: لو جه تحديث من السيرفر وانت في شاشة تانية، متقفلهمش (كان بيضيع اللي مكتوب) */
+try{if(typeof HRUI==='object'){const _rem=HRUI.remote,_op=HRUI.open;
+  HRUI.remote=function(secs){if(this.frame&&this.frame.isConnected&&curTab()!=='hr'){this.stale=[...new Set([...(this.stale||[]),...(secs||[])])];return}return _rem.apply(this,arguments)};
+  HRUI.open=function(){const had=this.frame&&this.frame.isConnected,st=this.stale;const r=_op.apply(this,arguments);
+    if(had&&st&&this.frame===($q('#hrFrame'))){this.stale=null;setTimeout(()=>{try{_rem.call(HRUI,st)}catch(e){}},50)}return r}}}catch(e){console.error(e)}
+try{if(typeof STUI==='object'){const _rem=STUI.remote,_op=STUI.open;
+  STUI.remote=function(){if(this.frame&&this.frame.isConnected&&curTab()!=='store'){this.stale=true;return}return _rem.apply(this,arguments)};
+  STUI.open=function(){const had=this.frame&&this.frame.isConnected,st=this.stale;const r=_op.apply(this,arguments);
+    if(had&&st){this.stale=false;setTimeout(()=>{try{_rem.call(STUI)}catch(e){}},50)}return r}}}catch(e){console.error(e)}
+
+/* كل شاشة بتفتكر مكان السكرول بتاعها */
+try{if(typeof showTab==='function'){const _st=showTab,pos={};
+  showTab=function(t){let prev='';try{prev=curTab()}catch(e){}const se=document.scrollingElement||document.documentElement;
+    if(prev)pos[prev]=se.scrollTop;const r=_st.apply(this,arguments);let now='';try{now=curTab()}catch(e){}
+    if(now&&now!==prev){const y=pos[now]||0;requestAnimationFrame(()=>{se.scrollTop=y})}return r}}}catch(e){console.error(e)}
+
+/* السيستم مفتوح في نافذتين على نفس الجهاز؟ */
+try{if('BroadcastChannel' in window){const me=Math.random().toString(36).slice(2),ch=new BroadcastChannel('vivid-flexo-win');let warned=false;
+  const warn=()=>{if(warned||$q('#vwMulti'))return;warned=true;const w=document.createElement('div');w.id='vwMulti';
+    w.innerHTML='<span>⚠ السيستم مفتوح في نافذة تانية على نفس الجهاز — ده ممكن يلخبط الحفظ. اقفل واحدة، واستخدم زرار التصغير «—» عشان تشتغل في حاجتين.</span><button type="button">تمام</button>';
+    w.querySelector('button').onclick=()=>w.remove();document.body.appendChild(w)};
+  ch.onmessage=e=>{const m=e.data||{};if(m.id===me)return;if(m.k==='hi'){ch.postMessage({k:'here',id:me});warn()}else if(m.k==='here')warn()};
+  ch.postMessage({k:'hi',id:me})}}catch(e){}
+})();
 })();
 </script>
 
