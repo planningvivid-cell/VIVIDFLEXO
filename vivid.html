@@ -934,6 +934,35 @@ body.mOn #vwBar{bottom:calc(82px + env(safe-area-inset-bottom));left:8px;right:8
 <style>.plg .plgIns{border:0;background:transparent;color:var(--muted,#888);cursor:pointer;font-size:14px;padding:0 2px;line-height:1}.plg .plgIns:hover{color:var(--ok,#1f8f5f)}
 .plg tr.plIns td{background:rgba(76,195,138,.10)}.plg tr.plIns .rn{color:var(--ok,#1f8f5f);font-weight:700}</style>
 <style>#frm .shFill{outline:2px solid #4cc38a;outline-offset:-1px;background:rgba(76,195,138,.08)}.shBanner{background:rgba(76,195,138,.12);border:1px solid #4cc38a;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.7}</style>
+<style>
+.qtDlg{width:min(900px,96vw)!important;max-width:96vw!important}
+.qtBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.qtBar h3{margin:0}
+.qtF{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:10px 0}.qtF label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.qtF input,.qtF textarea{font-size:14px}
+.qtSalesBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.qlMR{gap:6px;margin:4px 0;align-items:center}.qlPrev{background:#525659;border-radius:10px;padding:10px;overflow:hidden;position:relative}.qlPrevIn{width:720px;transform-origin:top right;position:absolute;top:10px;right:10px}.qlPrevIn .qlDoc{width:720px;min-height:1000px}.qlMR input{padding:6px 8px}
+.qlDoc{font-family:Arial,Tahoma,sans-serif;color:#000!important;background:#fff;direction:rtl;width:190mm;max-width:100%;min-height:265mm;margin:auto;border:1.5px solid #000;padding:7mm 9mm;box-sizing:border-box;display:flex;flex-direction:column;font-size:13.5px;font-weight:700}
+.qlDoc *{color:#000}
+.qlTop{display:flex;justify-content:flex-end}.qlLogo{text-align:center;direction:ltr}.qlLogo img{height:62px}.qlSl{font-size:11px;font-weight:800;letter-spacing:.2px;margin-top:4px}
+.qlBody{padding:12px 4mm 0;flex:1}.qlLine{margin:5px 0;line-height:1.6}.qlLine span{font-weight:700}
+.qlHi{text-align:center;color:#e00!important;font-style:italic;font-size:19px;margin:12px 0 10px;font-weight:800}
+.qlIntro{margin:8px 0 10px;font-weight:800}
+.qlMat{display:flex;gap:24px;align-items:baseline}.qlMat b:first-child{min-width:110px}.qlDash{min-width:40px;text-align:center}
+.qlCt{margin-top:16px}.qlCtR{display:flex;gap:30%;margin:8px 0 0;padding-inline-start:10px}
+.qlNote{text-align:center;margin-top:22px}.qlNote span{color:#e00!important}.qlThx{text-align:center;margin-top:2px}
+.qlSig{display:flex;justify-content:space-between;margin-top:22px;padding-inline-end:12%}
+.qlFoot{text-align:center;font-size:11px;margin-top:20px}.qlFR{display:flex;justify-content:space-between;direction:ltr;margin-top:3px}
+@media print{html:has(body.pm-rep),body.pm-rep{background:#fff!important}body.pm-rep #repPrint{background:#fff}.qlDoc{width:190mm!important;max-width:190mm!important;margin:0 auto!important;min-height:268mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:8mm}}
+</style>
+<style>
+.pfDlg{width:min(1300px,98vw)!important;max-width:98vw!important;max-height:94vh}
+.pfC{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.pfK{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pfK>div{flex:1;min-width:120px;background:var(--soft,rgba(255,255,255,.04));border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.pfK b{font-size:20px}.pfK span{font-size:12px;color:var(--muted)}.pfK small{font-size:11px;color:#f59e0b}.pfKx{border:1px dashed var(--line,#444)}
+.pfAl{margin:8px 0;border:1px solid #b45309;border-radius:10px;padding:6px 10px;background:rgba(245,158,11,.08)}.pfAl summary{cursor:pointer;font-weight:700}.pfAl div{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}.pfAl small{color:var(--muted)}
+.pfRep{margin:14px 0}.pfRep h4{margin:0 0 6px;font-size:15px}.pfRep h4 small{color:var(--muted);font-weight:400}
+.pfT td,.pfT th{text-align:center;white-space:nowrap}.pfT td.l{text-align:right;white-space:normal}.pfT select,.pfT input{padding:4px 6px;font:inherit;font-size:13px}.pfT tfoot td{font-weight:800}
+.pfImp{font-style:italic;color:var(--muted)}.pfTag{font-size:10px;background:#334155;color:#cbd5e1;border-radius:6px;padding:1px 5px;font-weight:400}.pfZ{color:var(--muted)}
+.pfUp{color:#22c55e;margin-inline-start:4px;font-size:11px}.pfDn{color:#ef4444;margin-inline-start:4px;font-size:11px}.pfWas{font-size:10px;color:var(--muted)}
+.pfU{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+</style>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -5236,7 +5265,7 @@ function flatState(){
   for(const r of O.add)f['add|'+r.id]=JSON.stringify(r,strip);
   for(const [k,v] of HRS.str)f[k]=v;
   for(const [k,v] of STS.str)f[k]=v;
-  f['cfg|holdReasons']=JSON.stringify(O.holdReasons);f['cfg|stuck']=JSON.stringify(O.stuck);f['cfg|assignMode']=JSON.stringify(O.assignMode||'lead');if(O.targets)f['cfg|targets']=JSON.stringify(O.targets);if(O.prices)f['cfg|prices']=JSON.stringify(O.prices);if(O.chkItems!==undefined)f['cfg|chkItems']=JSON.stringify(O.chkItems);if(O.chkOn!==undefined)f['cfg|chkOn']=JSON.stringify(O.chkOn);
+  f['cfg|holdReasons']=JSON.stringify(O.holdReasons);f['cfg|stuck']=JSON.stringify(O.stuck);f['cfg|assignMode']=JSON.stringify(O.assignMode||'lead');if(O.targets)f['cfg|targets']=JSON.stringify(O.targets);if(O.prices)f['cfg|prices']=JSON.stringify(O.prices);if(O.qtCo)f['cfg|qtCo']=JSON.stringify(O.qtCo);if(O.salesLeads)f['cfg|salesLeads']=JSON.stringify(O.salesLeads);if(O.chkItems!==undefined)f['cfg|chkItems']=JSON.stringify(O.chkItems);if(O.chkOn!==undefined)f['cfg|chkOn']=JSON.stringify(O.chkOn);
   return f;
 }
 function applyKey(key,val){
@@ -6502,6 +6531,238 @@ function chkSettingsBind(){const c=$('#chkCard');if(!c)return;$('#chkOnI').check
   $('#chkSave').onclick=()=>{const L=$('#chkItemsI').value.split('\n').map(x=>x.trim()).filter(Boolean);O.chkItems=L.length?L:null;O.chkOn=$('#chkOnI').checked;save();toast('اتحفظت إعدادات المراجعة')}}
 setTimeout(chkSettingsBind,0);
 /* ---------- استقبال رسائل وفويسات وصور من واتساب (زرار «مشاركة» في الموبايل) ---------- */
+
+/* ==================== عروض الأسعار (خطاب عرض سعر بشكل الشركة) ==================== */
+const QT={LS:'vivid_quotes',
+  can:()=>!ME||hasAny(['sales','manager'])||(O.salesLeads||[]).includes(ME.u),
+  all(){try{return JSON.parse(localStorage.getItem(this.LS)||'[]')}catch(e){return[]}},
+  put(L){try{localStorage.setItem(this.LS,JSON.stringify(L.slice(-500)))}catch(e){toast('مساحة الجهاز مليانة')}},
+  /* بيانات الشركة الثابتة (المدير بيعدّلها مرة واحدة) */
+  co(){return Object.assign({slogan:'WE ENGRAVE THE FUTURE',company:'Vivid Flexo',intro:'تقدم لسيادتكم شركة Vivid Flexo للصناعة والتجارة بعرض سعر لمنتجات اكلاشيهات Flexo printing',
+    addr:'مصنع رقم 460 مخازن الشباب . منطقة الـ300 . مدينة 6 اكتوبر',tel:'',mob:'',email:'',web:'',accName:'أ/ مروة',accPh:'01016410601',
+    mats:[{mt:'ديبون',p:70},{mt:'سيلا',p:65}],tax:'غير شامل الضريبة',unit:'قرشًا',
+    pt:'بلاستيك',eng:'كيماويات صديقة للبيئة احادية فليكسو سول',pay:'آجل',dlv:'مصانعكم',lead:'خلال 24 ساعة من اعتماد البروفات',ch:'واتساب',
+    note:'بالنسبة لتحويلات فودافون كاش يضاف 1% عمولة تحويل تخصم من طرفكم',sig1:'الإدارة المالية',sig2:'مدير المصنع'},O.qtCo||{})},
+  no(){const d=new Date(),y=String(d.getFullYear()).slice(2),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');
+    const k='vivid_qt_seq_'+y+m+dd;let n=1;try{n=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,n)}catch(e){}
+    const u=String((ME&&ME.u)||'').replace(/[^a-z0-9]/gi,'').slice(0,3).toUpperCase();return 'Q'+y+m+dd+(u?'-'+u:'')+'-'+n},
+  dmy(iso){const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(+m[3])+'\\'+(+m[2])+'\\'+m[1]:''},
+  fresh(){const C=this.co();return{id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),no:this.no(),d:today(),cl:'',
+    mats:C.mats.map(x=>({mt:x.mt,p:x.p})),tax:C.tax,unit:C.unit,th:'',pt:C.pt,eng:C.eng,pay:C.pay,dlv:C.dlv,lead:C.lead,ch:C.ch,
+    rep:meName(),repPh:'',note:C.note,st:'مسودة'}},
+  docHTML(q){const C=this.co(),e=esc,ln=(k,v)=>`<div class="qlLine"><b>${k} :</b> <span>${e(v||'')}</span></div>`;
+    return `<div class="qlDoc"><div class="qlTop"><div class="qlLogo"><img src="${LOGO}" alt="VIVID"><div class="qlSl">${e(C.slogan)}</div></div></div>
+     <div class="qlBody"><div class="qlLine"><b>التاريخ :</b> <span dir="ltr">${e(this.dmy(q.d))}</span></div>
+      <div class="qlLine"><b>السادة \\ ${e(q.cl||'')}</b></div>
+      <div class="qlHi">تحية طيبة و بعد ,,,</div>
+      <p class="qlIntro">${e(C.intro)}</p>
+      ${(q.mats||[]).filter(x=>x.mt).map(x=>`<div class="qlLine qlMat"><b>الخامة : ${e(x.mt)}</b><span class="qlDash">-</span><b>بسعر ${e(x.p)} ${e(q.unit||'')} ${e(q.tax||'')}</b></div>`).join('')}
+      ${ln('السمك',q.th)}${ln('نوع الطباعة',q.pt)}${ln('الحفر',q.eng)}${ln('التحصيل',q.pay)}${ln('التسليم',q.dlv)}${ln('الاستلام',q.lead)}
+      <div class="qlLine" style="margin-top:6px"><b>استلام تصميماتكم يتم ارسالها على :</b> <b>${e(q.ch||'')}</b></div>
+      ${C.accName||C.accPh?`<div class="qlCt"><b>للتواصل مع الحسابات:</b><div class="qlCtR"><b>${e(C.accName)}</b><b>الهاتف / ${e(C.accPh)}</b></div></div>`:''}
+      ${q.rep||q.repPh?`<div class="qlCt"><b>للتواصل مع المبيعات:</b><div class="qlCtR"><b>${/^أ\//.test(q.rep||'')?e(q.rep):'أ/ '+e(q.rep||'')}</b><b>الهاتف / ${e(q.repPh||'')}</b></div></div>`:''}
+      ${q.note?`<div class="qlNote"><span>ملحوظة :</span> ${e(q.note)}</div>`:''}<div class="qlThx">وتفضلوا بخالص الشكر</div>
+      <div class="qlSig"><b>${e(C.sig1)} :</b><b>${e(C.sig2)} :</b></div></div>
+     <div class="qlFoot"><div>العنوان : ${e(C.addr)}</div><div class="qlFR"><span>Tel: ${e(C.tel)||'..........'}</span><span>Mob: ${e(C.mob)||'..........'}</span><span>E-mail: ${e(C.email)||'..........'}</span><span>Web: ${e(C.web)||'..........'}</span></div></div></div>`},
+  text(q){const C=this.co();return `*عرض سعر — ${C.company}*\nالتاريخ: ${this.dmy(q.d)}\nالسادة / ${q.cl||''}\n\n`+(q.mats||[]).filter(x=>x.mt).map(x=>`• الخامة: ${x.mt} — بسعر ${x.p} ${q.unit||''} ${q.tax||''}`).join('\n')
+    +(q.th?`\n• السمك: ${q.th}`:'')+`\n• نوع الطباعة: ${q.pt||''}\n• الحفر: ${q.eng||''}\n• التحصيل: ${q.pay||''}\n• التسليم: ${q.dlv||''}\n• الاستلام: ${q.lead||''}\n• استلام التصميمات على: ${q.ch||''}`
+    +`\n\nللتواصل مع المبيعات: ${q.rep||''} ${q.repPh||''}`+(C.accPh?`\nللتواصل مع الحسابات: ${C.accName} ${C.accPh}`:'')+(q.note?`\n\nملحوظة: ${q.note}`:'')},
+  print(q){printDocs(this.docHTML(q))},
+  async png(q){const css=[...document.styleSheets].flatMap(sh=>{try{return [...sh.cssRules]}catch(e){return[]}}).filter(r=>r.selectorText&&/\.ql/.test(r.selectorText)).map(r=>r.cssText).join('\n');
+    const W=794,H=1123,box=document.createElement('div');box.innerHTML=`<style>${css}\n.qlDoc{width:${W-48}px!important;max-width:none!important;min-height:${H-48}px!important;margin:24px!important}</style>`+this.docHTML(q);
+    box.setAttribute('style',`width:${W}px;height:${H}px;background:#fff;margin:0;padding:0;overflow:hidden;direction:rtl`);
+    const xh=new XMLSerializer().serializeToString(box).replace(/^<div /,'<div xmlns="http://www.w3.org/1999/xhtml" ');
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xh}</foreignObject></svg>`;
+    const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+    const k=2,c=document.createElement('canvas');c.width=W*k;c.height=H*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(k,k);g.drawImage(img,0,0,W,H);
+    return await new Promise(r=>c.toBlob(r,'image/png'))},
+  async image(q){try{const b=await this.png(q);if(!b)throw Error('مقدرتش أعمل الصورة');const name=('عرض سعر '+(q.cl||'')+' '+q.no).replace(/[\\/:*?"<>|]/g,' ').trim()+'.png',f=new File([b],name,{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
+      const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('اتحفظت صورة العرض')}
+    catch(e){toast('تعذّر عمل الصورة: '+(e.message||e))}},
+  async share(q){const t=this.text(q);try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==='AbortError')return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')},
+  toOrder(q){openForm(null);if(!dlg.open)return;const set=(k,v)=>{const e=el(k);if(e&&v!=null&&v!=='')e.value=v};
+    set('cl',q.cl);try{el('cl').dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}const m=(q.mats||[]).filter(x=>x.mt);if(m.length===1)set('mt',m[0].mt);set('th',q.th);
+    const n=el('nt');if(n)n.value=(n.value?n.value+'\n':'')+'من عرض السعر '+q.no+': '+m.map(x=>x.mt+' '+x.p+' '+(q.unit||'')).join(' / ');
+    const L=this.all(),x=L.find(z=>z.id===q.id);if(x){x.st='اتحوّل لأمر';this.put(L)}},
+  open(){if(!this.can()){toast('عروض الأسعار للمبيعات والمديرين بس');return}let d=$('#qtDlg');if(d)d.remove();d=document.createElement('dialog');d.id='qtDlg';d.className='hrPermDlg qtDlg';document.body.appendChild(d);d.showModal();this.list(d)},
+  list(d){const L=this.all().slice().reverse();
+    d.innerHTML=`<div class="qtBar"><h3>🧾 عروض الأسعار</h3><div class="row" style="gap:6px"><button class="btn primary" id="qtNew">+ عرض سعر جديد</button>${isMgr()?'<button class="btn" id="qtPr">بيانات العرض والأسعار</button>':''}<button class="btn" id="qtX">إغلاق</button></div></div>
+     <input id="qtQ" placeholder="ابحث باسم العميل أو رقم العرض" style="width:100%;margin:8px 0">
+     <div id="qtL"></div><p class="hint">العروض بتتحفظ على الجهاز ده. اطبعها PDF أو ابعتها واتساب من جوه العرض.</p>`;
+    const draw=()=>{const q=norm(d.querySelector('#qtQ').value||'');const R=L.filter(x=>!q||norm((x.cl||'')+' '+x.no).includes(q));
+      d.querySelector('#qtL').innerHTML=R.length?`<table class="t"><thead><tr><th>الرقم</th><th>التاريخ</th><th>العميل</th><th>الأسعار</th><th>الحالة</th></tr></thead><tbody>${R.map(x=>`<tr data-q="${esc(x.id)}" style="cursor:pointer"><td><b>${esc(x.no)}</b></td><td>${fmtDate(x.d)}</td><td>${esc(x.cl||'')}</td><td>${esc((x.mats||[]).filter(m=>m.mt).map(m=>m.mt+' '+m.p).join(' / '))}</td><td>${esc(x.st||'مسودة')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty2">مفيش عروض أسعار لسه — دوس «عرض سعر جديد».</div>';
+      d.querySelectorAll('[data-q]').forEach(tr=>tr.onclick=()=>this.edit(d,L.find(x=>x.id===tr.dataset.q)))};
+    draw();d.querySelector('#qtQ').oninput=draw;d.querySelector('#qtX').onclick=()=>{d.close();d.remove()};d.querySelector('#qtNew').onclick=()=>this.edit(d,null);
+    const pr=d.querySelector('#qtPr');if(pr)pr.onclick=()=>this.coDlg()},
+  coDlg(){const C=this.co(),d=document.createElement('dialog');d.className='hrPermDlg qtDlg';const f=(k,l,t)=>`<label>${l}${t?`<textarea data-c="${k}" rows="2">${esc(C[k]||'')}</textarea>`:`<input data-c="${k}" value="${esc(C[k]||'')}">`}</label>`;
+    d.innerHTML=`<h3>بيانات عرض السعر الثابتة</h3><p class="hint">دي اللي بتظهر لوحدها في كل عرض جديد، والمندوب يقدر يغيّر أي حاجة فيها في العرض نفسه.</p>
+     <div class="qtF">${f('slogan','الشعار تحت اللوجو')}${f('company','اسم الشركة')}${f('addr','العنوان')}${f('tel','Tel')}${f('mob','Mob')}${f('email','E-mail')}${f('web','Web')}${f('accName','الحسابات: الاسم')}${f('accPh','الحسابات: الهاتف')}${f('sig1','توقيع 1')}${f('sig2','توقيع 2')}</div>
+     <div class="qtF">${f('intro','جملة التقديم',1)}${f('note','الملحوظة',1)}</div>
+     <h4 style="margin:8px 0 4px">الأسعار الافتراضية</h4><div id="cM">${C.mats.map(x=>`<div class="row qlMR"><input data-m="mt" value="${esc(x.mt)}" placeholder="الخامة"><input data-m="p" value="${esc(x.p)}" placeholder="السعر" style="width:90px"><button type="button" class="btn sm qlRm">✕</button></div>`).join('')}</div>
+     <button type="button" class="btn sm" id="cAdd">➕ خامة</button>
+     <div class="qtF">${f('unit','وحدة السعر (مثلًا: قرشًا)')}${f('tax','الضريبة')}${f('pt','نوع الطباعة')}${f('eng','الحفر')}${f('pay','التحصيل')}${f('dlv','التسليم')}${f('lead','الاستلام')}${f('ch','استلام التصميمات على')}</div>
+     <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="ok">حفظ</button><button class="btn" id="no">إلغاء</button></div>`;
+    document.body.appendChild(d);d.showModal();const M=d.querySelector('#cM');
+    M.addEventListener('click',e=>{if(e.target.closest('.qlRm'))e.target.closest('.qlMR').remove()});
+    d.querySelector('#cAdd').onclick=()=>M.insertAdjacentHTML('beforeend','<div class="row qlMR"><input data-m="mt" placeholder="الخامة"><input data-m="p" placeholder="السعر" style="width:90px"><button type="button" class="btn sm qlRm">✕</button></div>');
+    d.querySelector('#no').onclick=()=>d.remove();
+    d.querySelector('#ok').onclick=()=>{const o={};d.querySelectorAll('[data-c]').forEach(i=>o[i.dataset.c]=i.value.trim());
+      o.mats=[...M.querySelectorAll('.qlMR')].map(r=>({mt:r.querySelector('[data-m=mt]').value.trim(),p:r.querySelector('[data-m=p]').value.trim()})).filter(x=>x.mt);
+      O.qtCo=o;save();d.remove();toast('اتحفظت بيانات عرض السعر')}},
+  edit(d,q){const isNew=!q;q=q?JSON.parse(JSON.stringify(q)):this.fresh();
+    const inp=(k,l,ph)=>`<label>${l}<input id="q_${k}" value="${esc(q[k]||'')}"${ph?` placeholder="${esc(ph)}"`:''}${k==='cl'?' list="dlClients"':''}${k==='d'?' type="date"':''}></label>`;
+    d.innerHTML=`<div class="qtBar"><h3>🧾 عرض سعر ${esc(q.no)}</h3><div class="row" style="gap:6px"><button class="btn" id="qtBack">→ رجوع للقايمة</button><button class="btn" id="qtCl">إغلاق</button></div></div>
+     <div class="qtF">${inp('cl','السادة (العميل)')}${inp('d','التاريخ')}</div>
+     <h4 style="margin:8px 0 4px">الخامات والأسعار</h4><div id="qM">${(q.mats||[]).map(x=>`<div class="row qlMR"><input data-m="mt" list="dlMat" value="${esc(x.mt)}" placeholder="الخامة"><input data-m="p" value="${esc(x.p)}" placeholder="السعر" style="width:90px" inputmode="decimal"><button type="button" class="btn sm qlRm">✕</button></div>`).join('')}</div>
+     <button type="button" class="btn sm" id="qAdd">➕ خامة</button>
+     <div class="qtF">${inp('unit','وحدة السعر')}${inp('tax','الضريبة')}${inp('th','السمك','مثلًا: 1.14 — 1.7')}${inp('pt','نوع الطباعة')}${inp('eng','الحفر')}${inp('pay','التحصيل')}${inp('dlv','التسليم')}${inp('lead','الاستلام')}${inp('ch','استلام التصميمات على')}${inp('rep','مسؤول المبيعات')}${inp('repPh','تليفون المبيعات')}</div>
+     <label class="f">ملحوظة<textarea id="q_note" rows="2">${esc(q.note||'')}</textarea></label>
+     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" id="qtSave">💾 حفظ</button><button class="btn" id="qtPrint">🖨 طباعة / PDF</button><button class="btn" id="qtImg">🖼 صورة</button><button class="btn" id="qtWa">📲 واتساب نص</button><button class="btn" id="qtOrd">📝 حوّله لأمر</button>${isNew?'':'<button class="btn" id="qtCopy">نسخة جديدة منه</button><button class="btn" id="qtDel" style="color:var(--bad)">حذف</button>'}</div>
+     <h4 style="margin:14px 0 6px">👁 معاينة الورقة</h4><div class="qlPrev"><div class="qlPrevIn"></div></div>`;
+    const M=d.querySelector('#qM');M.addEventListener('click',e=>{if(e.target.closest('.qlRm'))e.target.closest('.qlMR').remove()});
+    d.querySelector('#qAdd').onclick=()=>{M.insertAdjacentHTML('beforeend','<div class="row qlMR"><input data-m="mt" list="dlMat" placeholder="الخامة"><input data-m="p" placeholder="السعر" style="width:90px" inputmode="decimal"><button type="button" class="btn sm qlRm">✕</button></div>');M.lastElementChild.querySelector('input').focus()};
+    const read=()=>{['cl','d','unit','tax','th','pt','eng','pay','dlv','lead','ch','rep','repPh','note'].forEach(k=>{const e=d.querySelector('#q_'+k);if(e)q[k]=e.value.trim()});
+      q.mats=[...M.querySelectorAll('.qlMR')].map(r=>({mt:r.querySelector('[data-m=mt]').value.trim(),p:r.querySelector('[data-m=p]').value.trim()})).filter(x=>x.mt);return q};
+    const valid=()=>{read();if(!q.cl){toast('اكتب اسم العميل');return false}if(!q.mats.length){toast('ضيف خامة وسعرها');return false}return true};
+    const store=()=>{const L=this.all(),i=L.findIndex(x=>x.id===q.id);q.st=q.st||'مسودة';q.u=new Date().toISOString();if(i>=0)L[i]=q;else L.push(q);this.put(L);return true};
+    const pv=d.querySelector('.qlPrev'),pin=d.querySelector('.qlPrevIn');const prev=()=>{read();pin.innerHTML=this.docHTML(q);const sc=Math.min(1,(pv.clientWidth||600)/720);pin.style.transform='scale('+sc+')';pv.style.height=Math.ceil(pin.offsetHeight*sc)+'px'};
+    let pt=0;d.addEventListener('input',()=>{clearTimeout(pt);pt=setTimeout(prev,250)});M.addEventListener('click',()=>setTimeout(prev,50));d.querySelector('#qAdd').addEventListener('click',()=>setTimeout(prev,50));setTimeout(prev,30);
+    d.querySelector('#qtSave').onclick=()=>{if(valid()&&store())toast('اتحفظ عرض السعر '+q.no)};
+    d.querySelector('#qtImg').onclick=()=>{if(!valid())return;if(q.st==='مسودة')q.st='اتبعت';store();this.image(q)};
+    d.querySelector('#qtPrint').onclick=()=>{if(!valid())return;if(q.st==='مسودة')q.st='اتبعت';store();this.print(q)};
+    d.querySelector('#qtWa').onclick=()=>{if(!valid())return;if(q.st==='مسودة')q.st='اتبعت';store();this.share(q)};
+    d.querySelector('#qtOrd').onclick=()=>{if(!valid())return;store();d.close();d.remove();this.toOrder(q)};
+    const cp=d.querySelector('#qtCopy');if(cp)cp.onclick=()=>{read();const n=JSON.parse(JSON.stringify(q));n.id='q'+Date.now().toString(36);n.no=this.no();n.d=today();n.st='مسودة';n.cl='';this.edit(d,n)};
+    const dl=d.querySelector('#qtDel');if(dl)dl.onclick=()=>{if(!confirm('حذف عرض السعر '+q.no+'؟'))return;this.put(this.all().filter(x=>x.id!==q.id));this.list(d)};
+    d.querySelector('#qtBack').onclick=()=>this.list(d);d.querySelector('#qtCl').onclick=()=>{d.close();d.remove()}}
+};
+window.QT=QT;
+{const _rd=renderDept;renderDept=function(d){const r=_rd.apply(this,arguments);try{if(d==='sales'&&QT.can()){const box=$('#deptSales');if(box&&!box.querySelector('.qtSalesBar')){const n=QT.all().filter(x=>x.st==='مسودة').length;
+  box.insertAdjacentHTML('afterbegin',`<div class="qtSalesBar"><button type="button" class="btn primary" data-qtgo="new">🧾 عرض سعر جديد</button><button type="button" class="btn" data-qtgo="list">كل عروض الأسعار (${QT.all().length})</button>${n?`<span class="hint">${n} مسودة لسه متبعتتش</span>`:''}</div>`);
+  box.querySelector('[data-qtgo=new]').onclick=()=>{QT.open();QT.edit($('#qtDlg'),null)};box.querySelector('[data-qtgo=list]').onclick=()=>QT.open()}}}catch(e){console.error(e)}return r}}
+{const _rh9=renderHome;renderHome=function(){const r=_rh9.apply(this,arguments);try{if(QT.can()){const A=$('#homeBox .apps');if(A&&!A.querySelector('[data-qt]')){const b=document.createElement('button');b.type='button';b.className='app';b.dataset.qt='1';
+  b.innerHTML='<span class="ic" style="background:linear-gradient(145deg,#eab308,#a16207)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg></span><span class="nm">عروض الأسعار</span>';
+  b.onclick=e=>{e.stopPropagation();QT.open()};const ref=A.querySelector('[data-app="sales"]');if(ref)ref.after(b);else A.prepend(b)}}}catch(e){console.error(e)}return r}}
+
+/* ==================== ملخص أداء العملاء (مدير المبيعات) ==================== */
+const PF={MON:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
+  ST:['حالي','جديد','منتج','منتج جديد','مش دايم','متوقف'],
+  lead(){return !!ME&&(O.salesLeads||[]).includes(ME.u)},
+  can(){return !ME||isMgr()||this.lead()||hasRole('sales')},
+  seeAll(){return !ME||isMgr()||this.lead()},
+  add(ym,k){let [y,m]=ym.split('-').map(Number);m+=k;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+String(m).padStart(2,'0')},
+  mName(ym){return this.MON[+ym.slice(5)-1]||ym},
+  rk:r=>norm(String(r||'').trim())||'—',
+  pf(k){return((O.clients||{})[k]||{}).pf||{}},
+  num(v){if(v==null)return null;if(typeof v==='number')return v;const t=WA_DIG(String(v)).trim();if(!t||/^[-–—\s]+$/.test(t))return 0;const m=t.match(/-?\d+(?:\.\d+)?/);return m?+m[0]:null},
+  rng(v){const t=WA_DIG(String(v==null?'':v)).trim();if(!t)return'';const n=t.match(/\d+(?:\.\d+)?/g)||[];if(n.length>=2)return Math.min(+n[0],+n[1])+'-'+Math.max(+n[0],+n[1]);if(n.length===1)return n[0];return t},
+  rngMid(v){const n=String(v||'').match(/\d+(?:\.\d+)?/g);if(!n)return 0;return n.length>=2?(+n[0]+ +n[1])/2:+n[0]},
+  stOf(t){t=norm(t||'');if(!t)return'';if(t.includes('متوقف'))return'متوقف';if(t.includes('دايم'))return'مش دايم';if(t.includes('منتج')&&t.includes('جديد'))return'منتج جديد';if(t.includes('منتج'))return'منتج';if(t.includes('جديد'))return'جديد';if(t.includes('حال'))return'حالي';return String(t)},
+  /* الأمتار: من الاكلاشيهات المنفذة (من غير الإعادات — دي على الشركة)، والشهور اللي مش في السيستم من الملف المستورد */
+  data(end,n){const months=[];for(let i=n-1;i>=0;i--)months.push(this.add(end,-i));
+    const rows=new Map(),repName=new Map(),rp={},sys=new Set(),tot={};
+    const put=(rep,cl,k,mo,m,imp)=>{const r=this.rk(rep);if(!repName.has(r))repName.set(r,String(rep||'بدون مندوب').trim()||'بدون مندوب');const key=r+'|'+k;let e=rows.get(key);if(!e){e={rk:r,k,nm:cl,m:{},imp:{}};rows.set(key,e)}
+      if(mo){e.m[mo]=(e.m[mo]||0)+m;if(imp)e.imp[mo]=1;tot[mo]=(tot[mo]||0)+m}};
+    for(const x of plRange(months[0]+'-01',months[n-1]+'-31')){const mo=x.d.slice(0,7);sys.add(mo);if(x.rp){rp[mo]=(rp[mo]||0)+x.m;continue}put(x.rep,x.cl,ckey(x.cl),mo,x.m)}
+    for(const [k,P] of Object.entries(O.clients||{})){const f=P&&P.pf;if(!f)continue;let any=false;
+      for(const mo of months){if(sys.has(mo)||!f.imp||!f.imp[mo])continue;for(const [rep,m] of Object.entries(f.imp[mo])){put(rep,f.nm||k,k,mo,+m||0,1);any=true}}
+      if(!any&&(f.st||Object.keys(f.exp||{}).length)&&![...rows.values()].some(e=>e.k===k))put(P.rep||f.rep||'',f.nm||k,k,null,0)}
+    const first=new Map();try{clientList().forEach(c=>first.set(ckey(c.name),c.first))}catch(e){}
+    for(const e of rows.values()){const f=this.pf(e.k);e.st=f.st||'';const v=months.map(mo=>e.m[mo]||0),last=v[n-1],prev=v[n-2]||0,sum=v.reduce((a,b)=>a+b,0);
+      const fd=first.get(e.k);e.sug=!sum?'متوقف':(n>=2&&!last&&!prev)?'متوقف':(fd&&fd.slice(0,7)>=this.add(end,-2))?'جديد':'حالي';
+      e.last=last;e.prev=prev;e.sum=sum;e.exp=(f.exp||{})[this.add(end,1)]||'';e.expNow=(f.exp||{})[end]||'';e.nt=(f.nt||{})[this.add(end,1)]||'';
+      if(!e.nt){const ks=Object.keys(f.nt||{}).filter(x=>x<=this.add(end,1)).sort();if(ks.length)e.ntOld=f.nt[ks[ks.length-1]]}}
+    return{months,rows:[...rows.values()],repName,rp,sys,tot}},
+  mine(rk){if(this.seeAll())return true;const me=norm(myRep()||(ME&&ME.name)||'');return !!me&&(rk===me||rk.startsWith(me.split(' ')[0])||me.startsWith(rk))},
+  canEdit(rk){return this.seeAll()||this.mine(rk)},
+  setPf(k,f){const P=Object.assign({},(O.clients||{})[k]||{});P.pf=Object.assign({imp:{},exp:{},nt:{}},P.pf||{},f);P.u=new Date().toISOString();O.clients=O.clients||{};O.clients[k]=P;save()},
+  open(){if(!this.can()){toast('ملخص الأداء للمبيعات والمديرين');return}let d=$('#pfDlg');if(d)d.remove();d=document.createElement('dialog');d.id='pfDlg';d.className='hrPermDlg pfDlg';document.body.appendChild(d);d.showModal();
+    const t=new Date();t.setDate(1);t.setMonth(t.getMonth()-1);this.end=this.end||(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0'));this.n=this.n||4;this.q='';this.r='';this.draw(d)},
+  draw(d){const D=this.data(this.end,this.n),M=D.months,nx=this.add(this.end,1),f2=v=>v?fm2(v):'<span class="pfZ">-</span>';
+    const reps=[...new Set(D.rows.map(e=>e.rk))].filter(r=>this.mine(r)).sort((a,b)=>{const s=r=>D.rows.filter(e=>e.rk===r).reduce((t,e)=>t+e.sum,0);return s(b)-s(a)});
+    const q=norm(this.q||'');const rowsOf=r=>D.rows.filter(e=>e.rk===r&&(!q||norm(e.nm).includes(q))).sort((a,b)=>b.last-a.last||b.sum-a.sum);
+    const byK=new Map();D.rows.filter(e=>this.mine(e.rk)).forEach(e=>{const a=byK.get(e.k)||{nm:e.nm,last:0,prev:0,st:'',reps:new Set()};a.last+=e.last;a.prev+=e.prev;if(e.last||e.prev)a.reps.add(D.repName.get(e.rk));a.st=a.st||e.st||e.sug;byK.set(e.k,a)});
+    const alerts=[...byK.values()].filter(a=>!['متوقف','منتج','منتج جديد','مش دايم'].includes(a.st)&&a.prev>0&&(a.last===0||a.last<a.prev*0.5)).map(a=>({nm:a.nm,last:a.last,prev:a.prev,rep:[...a.reps].join(' / ')})).sort((a,b)=>b.prev-a.prev);
+    const head=`<tr><th>العميل</th><th>الحالة</th>${M.map(mo=>`<th>${this.mName(mo)}${D.sys.has(mo)?'':' <span class="pfTag">من الملف</span>'}</th>`).join('')}<th>المتوقع ${this.mName(nx)}</th><th>ملاحظات</th></tr>`;
+    const arrow=e=>{if(!e.prev&&!e.last)return'';if(e.last>e.prev*1.2)return'<span class="pfUp">▲</span>';if(e.last<e.prev*0.8)return'<span class="pfDn">▼</span>';return''};
+    const tr=e=>{const ed=this.canEdit(e.rk),st=e.st||'';
+      return `<tr data-k="${esc(e.k)}"><td class="l"><b>${esc(e.nm)}</b></td>
+       <td>${ed?`<select data-pf="st"><option value="">${esc(e.sug)} (مقترح)</option>${this.ST.map(x=>`<option ${x===st?'selected':''}>${x}</option>`).join('')}</select>`:esc(st||e.sug)}</td>
+       ${M.map((mo,i)=>`<td class="${e.imp[mo]?'pfImp':''}"${i===M.length-1&&e.expNow?` title="كان المتوقع ${esc(e.expNow)}"`:''}>${f2(e.m[mo])}${i===M.length-1?arrow(e):''}${i===M.length-1&&e.expNow?`<div class="pfWas">متوقع ${esc(e.expNow)}</div>`:''}</td>`).join('')}
+       <td>${ed?`<input data-pf="exp" value="${esc(e.exp)}" placeholder="مثلًا 10-15" style="width:84px">`:esc(e.exp)}</td>
+       <td class="l">${ed?`<input data-pf="nt" value="${esc(e.nt)}" placeholder="${esc(e.ntOld||'')}" style="min-width:180px;width:100%">`:esc(e.nt||e.ntOld||'')}</td></tr>`};
+    const repTot=r=>M.map(mo=>D.rows.filter(e=>e.rk===r).reduce((t,e)=>t+(e.m[mo]||0),0));
+    const repExp=r=>D.rows.filter(e=>e.rk===r).reduce((t,e)=>t+this.rngMid(e.exp),0);
+    const all=this.seeAll();
+    d.innerHTML=`<div class="qtBar"><h3>📊 ملخص أداء العملاء</h3><div class="row" style="gap:6px;flex-wrap:wrap">
+       <label class="pfC">لحد شهر <input type="month" id="pfEnd" value="${this.end}"></label><label class="pfC">عدد الشهور <select id="pfN">${[3,4,6,12].map(x=>`<option ${x===this.n?'selected':''}>${x}</option>`).join('')}</select></label>
+       <input id="pfQ" placeholder="ابحث عن عميل" value="${esc(this.q||'')}" style="width:150px">
+       <button class="btn" id="pfX2">⬇ Excel</button>${all?'<label class="btn">⬆ استيراد ملف الأداء<input type="file" id="pfImp" accept=".xlsx" hidden></label>':''}${isMgr()?'<button class="btn" id="pfLd">مديرين المبيعات</button>':''}<button class="btn" id="pfX">إغلاق</button></div></div>
+     ${all?`<div class="pfK">${M.map(mo=>`<div><b>${fm2(D.tot[mo]||0)}</b><span>${this.mName(mo)} م²</span>${D.rp[mo]?`<small>+ إعادات على الشركة ${fm2(D.rp[mo])}</small>`:''}</div>`).join('')}<div class="pfKx"><b>${fm2(reps.reduce((t,r)=>t+repExp(r),0))}</b><span>المتوقع ${this.mName(nx)} (تقريبي)</span></div></div>`:''}
+     ${alerts.length?`<details class="pfAl" open><summary>⚠ محتاجين متابعة (${alerts.length}) — نزلوا أكتر من النص أو مبعتوش شغل في ${this.mName(this.end)}</summary><div>${alerts.map(e=>`<span>${esc(e.nm)} <small>(${esc(e.rep)}: ${fm2(e.prev)} ← ${fm2(e.last)})</small></span>`).join('')}</div></details>`:''}
+     <p class="hint">الأمتار بتتحسب لوحدها من الاكلاشيهات المنفذة، والإعادات مش محسوبة على المندوب (على الشركة). انت بتكتب الحالة والمتوقع والملاحظات بس — وبيتحفظوا لوحدهم.</p>
+     ${reps.map(r=>{const L=rowsOf(r);if(!L.length)return'';const T=repTot(r);return `<div class="pfRep"><h4>مبيعات: ${esc(D.repName.get(r))} <small>${L.length} عميل</small></h4><div style="overflow:auto"><table class="t pfT"><thead>${head}</thead><tbody>${L.map(tr).join('')}</tbody>
+       <tfoot><tr><td class="l" colspan="2">إجمالي أمتار ${esc(D.repName.get(r))}</td>${T.map(v=>`<td>${fm2(v)}</td>`).join('')}<td>${repExp(r)?'~'+fm2(repExp(r)):''}</td><td></td></tr></tfoot></table></div></div>`}).join('')||'<div class="empty2">مفيش أمتار في الفترة دي.</div>'}`;
+    d.querySelector('#pfX').onclick=()=>{d.close();d.remove()};
+    d.querySelector('#pfEnd').onchange=e=>{if(e.target.value){this.end=e.target.value;this.draw(d)}};d.querySelector('#pfN').onchange=e=>{this.n=+e.target.value;this.draw(d)};
+    let qt=0;d.querySelector('#pfQ').oninput=e=>{this.q=e.target.value;clearTimeout(qt);qt=setTimeout(()=>{this.draw(d);const i=d.querySelector('#pfQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)};
+    d.querySelector('#pfX2').onclick=()=>this.excel(D,reps);
+    const im=d.querySelector('#pfImp');if(im)im.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await this.importFile(f,d)}catch(err){toast('تعذّر قراءة الملف: '+err.message)}};
+    const ld=d.querySelector('#pfLd');if(ld)ld.onclick=()=>this.leadsDlg();
+    d.querySelectorAll('[data-pf]').forEach(inp=>inp.addEventListener('change',()=>{const k=inp.closest('tr').dataset.k,f=this.pf(k),w=inp.dataset.pf,v=inp.value.trim();
+      if(w==='st')this.setPf(k,{st:v});else if(w==='exp')this.setPf(k,{exp:Object.assign({},f.exp,{[nx]:this.rng(v)})});else this.setPf(k,{nt:Object.assign({},f.nt,{[nx]:v})});toast('اتحفظ')}))},
+  async excel(D,reps){const M=D.months,nx=this.add(this.end,1),sh=[];
+    const sum=[['المندوب'].concat(M.map(m=>this.mName(m)+' (م²)'),['المتوقع '+this.mName(nx)])];
+    reps.forEach(r=>{const L=D.rows.filter(e=>e.rk===r).sort((a,b)=>b.last-a.last||b.sum-a.sum);const nm=D.repName.get(r);
+      sum.push([nm].concat(M.map(mo=>Math.round(L.reduce((t,e)=>t+(e.m[mo]||0),0)*1e4)/1e4),[Math.round(L.reduce((t,e)=>t+this.rngMid(e.exp),0)*10)/10]));
+      sh.push({name:String(nm).slice(0,28),title:'مبيعات: '+nm,sub:'ملخص أداء العملاء — حتى '+this.mName(this.end)+' '+this.end.slice(0,4),
+        rows:[['العميل','حالة العميل'].concat(M.map(m=>'أمتار '+this.mName(m)),['المتوقع في '+this.mName(nx),'ملاحظات'])].concat(L.map(e=>[e.nm,e.st||e.sug].concat(M.map(mo=>Math.round((e.m[mo]||0)*1e4)/1e4),[e.exp,e.nt||e.ntOld||''])))})});
+    sum.push(['إعادات على الشركة'].concat(M.map(mo=>Math.round((D.rp[mo]||0)*1e4)/1e4),['']));
+    const all=[{name:'الإجمالي',title:'ملخص أداء العملاء — إجمالي الشركة',sub:'الأمتار من الاكلاشيهات المنفذة (من غير الإعادات)',rows:sum}].concat(sh);
+    try{const z=await XWB.bookZ(all,{by:meName(),totals:true,title:'ملخص أداء العملاء'});dl('ملخص_اداء_العملاء_'+M[0]+'_'+this.end+'.xlsx',z,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}catch(e){toast('تعذّر التصدير: '+e.message)}},
+  /* استيراد ملف بسنت (مرة واحدة للشهور القديمة) */
+  parse(sheets){const out=[],now=new Date();let year=now.getFullYear();const MI={'يناير':1,'فبراير':2,'مارس':3,'ابريل':4,'مايو':5,'يونيو':6,'يونيه':6,'يوليو':7,'يوليه':7,'اغسطس':8,'سبتمبر':9,'اكتوبر':10,'نوفمبر':11,'ديسمبر':12};
+    const monOf=t=>{t=norm(t);for(const [k,v] of Object.entries(MI))if(t.includes(k))return v;return 0};
+    for(const sh of sheets){let rep=null,H=null;
+      for(const r of sh.rows){const v=r.v.map(c=>c==null?'':String(c).trim()),ne=v.filter(Boolean);const y=v.join(' ').match(/20\d\d/);if(!H&&!rep&&y)year=+y[0];
+        const sc=v.find(c=>/^مبيعات/.test(c));if(sc&&ne.length<=2){rep=sc.replace(/^مبيعات\s*[:：]?\s*/,'').replace(/^[اأ]\s*\.\s*/,'').trim()||sc;H=null;continue}
+        const ci=v.findIndex(c=>norm(c)==='العميل');if(ci>=0&&v.some(c=>c.includes('حالة'))){H={cl:ci,st:v.findIndex(c=>c.includes('حالة')),nt:v.findIndex(c=>c.includes('ملاحظات')),exp:v.findIndex(c=>c.includes('متوقع')),m:{}};
+          v.forEach((c,i)=>{if(i===H.exp)return;const mn=monOf(c);if(mn)H.m[i]=mn});H.expM=H.exp>=0?monOf(v[H.exp]):0;continue}
+        if(!H||!rep)continue;const cl=v[H.cl];if(!cl||/اجمال/.test(norm(cl))||/اجمال/.test(norm(v[H.st]||'')))continue;
+        const ymOf=mn=>year+'-'+String(mn).padStart(2,'0');const m={};for(const [i,mn] of Object.entries(H.m)){const x=this.num(r.v[i]);if(x!=null)m[ymOf(mn)]=x}
+        out.push({rep,cl,st:this.stOf(v[H.st]),nt:H.nt>=0?v[H.nt]:'',exp:H.exp>=0?this.rng(r.v[H.exp]):'',expYm:H.expM?ymOf(H.expM):'',m})}}
+    return out},
+  async importFile(file,d){const recs=this.parse(await readXlsx(await file.arrayBuffer()));if(!recs.length){toast('مش لاقي جداول عملاء في الملف');return}
+    const labels=[...new Set(recs.map(x=>x.rep))],known=[...new Set(ROWS.map(r=>r.rep).concat(plRange('','').map(x=>x.rep)).filter(Boolean).map(x=>String(x).trim()))];
+    const guess=l=>{const n=norm(l),c=known.filter(k=>{const kn=norm(k);return kn===n||kn.split(' ')[0]===n||kn.startsWith(n+' ')});return c.length===1?c[0]:l};
+    const months=[...new Set(recs.flatMap(x=>Object.keys(x.m)))].sort(),q=document.createElement('dialog');q.className='hrPermDlg';
+    q.innerHTML=`<h3>استيراد ملف الأداء</h3><p class="hint">لقيت <b>${recs.length}</b> سطر عميل، والشهور: ${months.map(m=>this.mName(m)+' '+m.slice(0,4)).join('، ')}. الشهور دي هتظهر من الملف لحد ما يبقى ليها أمتار في الاكلاشيهات المنفذة.</p>
+      <p>اتأكد إن اسم كل مندوب زي ما هو مكتوب في السيستم:</p><table class="t"><thead><tr><th>في الملف</th><th>في السيستم</th><th>عملاء</th></tr></thead><tbody>${labels.map(l=>`<tr><td>${esc(l)}</td><td><input data-l="${esc(l)}" list="dlReps" value="${esc(guess(l))}"></td><td>${recs.filter(x=>x.rep===l).length}</td></tr>`).join('')}</tbody></table>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="pfSetRep" checked> حط المندوب ده في ملف العميل لو مالوش مندوب (عشان يتحط لوحده في الاكلاشيهات المنفذة)</label>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="ok">استيراد</button><button class="btn" id="no">إلغاء</button></div>`;
+    document.body.appendChild(q);q.showModal();q.querySelector('#no').onclick=()=>q.remove();
+    q.querySelector('#ok').onclick=()=>{const map={};q.querySelectorAll('[data-l]').forEach(i=>map[i.dataset.l]=i.value.trim()||i.dataset.l);const setRep=q.querySelector('#pfSetRep').checked;O.clients=O.clients||{};const touched=new Set();
+      for(const x of recs){const k=ckey(x.cl);if(!k)continue;const rp=map[x.rep]||x.rep;const P=Object.assign({},O.clients[k]||{});const f=Object.assign({imp:{},exp:{},nt:{}},P.pf||{});f.imp=Object.assign({},f.imp);f.exp=Object.assign({},f.exp);f.nt=Object.assign({},f.nt);
+        f.nm=f.nm||x.cl;for(const [mo,m] of Object.entries(x.m)){f.imp[mo]=Object.assign({},f.imp[mo]);f.imp[mo][rp]=m}
+        if(x.st)f.st=x.st;if(x.expYm&&x.exp)f.exp[x.expYm]=x.exp;if(x.expYm&&x.nt)f.nt[x.expYm]=x.nt;
+        const lastM=Object.keys(x.m).filter(mo=>x.m[mo]>0).sort().pop();if(lastM&&(!f.lastRepM||lastM>=f.lastRepM)){f.lastRepM=lastM;f.rep=rp}else if(!f.rep)f.rep=rp;
+        if(setRep&&!String(P.rep||'').trim())P.rep=f.rep;P.pf=f;P.u=new Date().toISOString();O.clients[k]=P;touched.add(k)}
+      save();q.remove();try{CLREP.m=null}catch(e){}const ex=months.length?months[months.length-1]:this.end;this.end=ex;this.n=Math.max(this.n,Math.min(12,months.length||4));toast('✓ اتستورد '+touched.size+' عميل');this.draw(d)}},
+  async leadsDlg(){let U=USERS&&USERS.length?USERS:[];if(!U.length)try{const j=await SYNC.call('users');U=j.users||[]}catch(e){}
+    const cur=new Set(O.salesLeads||[]),q=document.createElement('dialog');q.className='hrPermDlg';
+    q.innerHTML=`<h3>صلاحية «مدير مبيعات»</h3><p class="hint">مدير المبيعات بيشوف أمتار وعملاء كل المندوبين في «ملخص أداء العملاء»، ويقدر يستورد ويعدّل، وبيشوف عروض الأسعار. ادّيله كمان صلاحية «مبيعات» العادية من إدارة المستخدمين.</p>
+      <div class="pfU">${U.length?U.map(u=>`<label class="chk"><input type="checkbox" value="${esc(u.u)}" ${cur.has(u.u)?'checked':''}> ${esc(u.name||u.u)} <small class="hint">(${esc(u.u)})</small></label>`).join(''):'<p class="hint">مقدرتش أجيب قايمة المستخدمين — اكتب اسم الدخول:</p><input id="pfLu" value="'+esc([...cur].join(', '))+'" style="width:100%">'}</div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="ok">حفظ</button><button class="btn" id="no">إلغاء</button></div>`;
+    document.body.appendChild(q);q.showModal();q.querySelector('#no').onclick=()=>q.remove();
+    q.querySelector('#ok').onclick=()=>{const li=q.querySelector('#pfLu');O.salesLeads=li?li.value.split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean):[...q.querySelectorAll('.pfU input:checked')].map(i=>i.value);save();q.remove();toast('اتحفظت صلاحية مدير المبيعات')}}
+};
+window.PF=PF;
+{const _rd2=renderDept;renderDept=function(d){const r=_rd2.apply(this,arguments);try{if(d==='sales'&&PF.can()){const box=$('#deptSales');if(box&&!box.querySelector('[data-pfgo]')){let bar=box.querySelector('.qtSalesBar');if(!bar){box.insertAdjacentHTML('afterbegin','<div class="qtSalesBar"></div>');bar=box.querySelector('.qtSalesBar')}
+  bar.insertAdjacentHTML('afterbegin','<button type="button" class="btn primary" data-pfgo="1">📊 ملخص أداء العملاء</button>');bar.querySelector('[data-pfgo]').onclick=()=>PF.open()}}}catch(e){console.error(e)}return r}}
+{const _rh10=renderHome;renderHome=function(){const r=_rh10.apply(this,arguments);try{if(PF.can()&&ME&&(PF.seeAll()||hasRole('sales'))){const A=$('#homeBox .apps');if(A&&!A.querySelector('[data-pfh]')){const b=document.createElement('button');b.type='button';b.className='app';b.dataset.pfh='1';
+  b.innerHTML='<span class="ic" style="background:linear-gradient(145deg,#06b6d4,#0e7490)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span class="nm">أداء العملاء</span>';
+  b.onclick=e=>{e.stopPropagation();PF.open()};const ref=A.querySelector('[data-qt]')||A.querySelector('[data-app="sales"]');if(ref)ref.after(b);else A.prepend(b)}}}catch(e){console.error(e)}return r}}
 /* ---------- رسالة واتساب ← أمر تصميم أو أمر حفر جديد (الخانات بتتملا من نص الرسالة) ---------- */
 let SHARE_PEND=null;
 const WA_DIG=t=>String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',');
