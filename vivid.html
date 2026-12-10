@@ -1307,8 +1307,8 @@ body.mOn #vwBar{bottom:calc(82px + env(safe-area-inset-bottom));left:8px;right:8
     <h5>صور التصميم المعتمد <span class="hint">— لحد 6 ملفات، بيظهروا في أمر الحفر المطبوع بنفس الترتيب</span></h5>
     <div class="wide imgPick" id="imgPick">
       <div class="ipTiles" id="ipTiles"></div>
-      <input type="file" id="ipFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai" multiple hidden>
-      <div class="note ipHint">JPG أو PNG أو PDF أو AI — اختار ملف أو أكتر مرة واحدة، أو اسحبهم هنا، أو الصق صورة (Ctrl+V). بتتحفظ بجودتها الأصلية من غير ضغط.</div>
+      <input type="file" id="ipFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai,.psd,.psb,image/vnd.adobe.photoshop" multiple hidden>
+      <div class="note ipHint">JPG أو PNG أو PDF أو AI أو PSD — اختار ملف أو أكتر مرة واحدة، أو اسحبهم هنا، أو الصق صورة (Ctrl+V). بتتحفظ بجودتها الأصلية من غير ضغط.</div>
     </div>
   </div><div id="dupWarn"></div></div>
   <div class="df">
@@ -3394,9 +3394,80 @@ async function pdfToImg(file){
   return{blob,w:c.width,h:c.height,name:(file.name||'ملف PDF')+(doc.numPages>1?(isAi(file)?' — آرت بورد ':' — صفحة ')+n:'')};
  }finally{try{task.destroy()}catch(e){}}
 }
+/* ---------- ملفات الفوتوشوب (PSD / PSB) في أمر الحفر ----------
+   بنقرا الصورة المجمّعة (composite) اللي الفوتوشوب بيحفظها جوه الملف، من غير أي مكتبة.
+   مدعوم: RGB و CMYK و Grayscale و Bitmap و Duotone، عمق 8 و 16 بت، ضغط RLE أو ZIP أو من غير ضغط، و PSB للملفات الكبيرة.
+   لو الملف متحفظ من غير «Maximize Compatibility» (مفيهوش صورة مجمّعة) بنستخدم الصورة المصغّرة اللي جواه وننبّه. */
+const isPsd=f=>!!f&&(/\.(psd|psb)$/i.test(f.name||'')||/photoshop/i.test(f.type||''));
+async function psdDecode(buf,maxPx){
+ const dv=new DataView(buf),u8=new Uint8Array(buf),L=u8.length;
+ const need=n=>{if(n>L)throw Error('ملف الفوتوشوب ناقص أو بايظ')};
+ need(26);if(dv.getUint32(0)!==0x38425053)throw Error('الملف ده مش ملف فوتوشوب سليم');
+ const psb=dv.getUint16(4)===2,nch=dv.getUint16(12),H=dv.getUint32(14),W=dv.getUint32(18),depth=dv.getUint16(22),mode=dv.getUint16(24);
+ const len=p=>psb?Number(dv.getBigUint64(p)):dv.getUint32(p),LW=psb?8:4;
+ let p=26;need(p+4);p+=4+dv.getUint32(p);                    // color mode data
+ need(p+4);const rl=dv.getUint32(p),rs=p+4;p=rs+rl;             // image resources
+ let thumb=null;
+ for(let q=rs;q+12<=rs+rl;){if(dv.getUint32(q)!==0x3842494D)break;const id=dv.getUint16(q+4);q+=6;const nl=u8[q];q+=1+nl;if((1+nl)%2)q++;
+   const sz=dv.getUint32(q);q+=4;if((id===1036||id===1033)&&sz>28&&q+sz<=L)thumb={id,off:q+28,len:sz-28};q+=sz+(sz%2)}
+ need(p+LW);const lm=len(p);const hasLayers=lm>0;p+=LW+lm;          // layers & masks
+ const fallback=why=>{if(!thumb)throw Error(why);return{thumb:u8.slice(thumb.off,thumb.off+thumb.len),bgr:thumb.id===1033,note:why}};
+ const MODES={0:'Bitmap',1:'Grayscale',2:'Indexed',3:'RGB',4:'CMYK',7:'Multichannel',8:'Duotone',9:'Lab'};
+ if(![0,1,3,4,8].includes(mode))return fallback('نوع الألوان '+(MODES[mode]||mode)+' مش مدعوم — حوّل الملف RGB أو CMYK');
+ if(![1,8,16].includes(depth))return fallback('عمق '+depth+' بت مش مدعوم — حوّل الملف 8 أو 16 بت');
+ if(p+2>L)return fallback('الملف مفيهوش صورة مجمّعة');
+ const comp=dv.getUint16(p);p+=2;
+ const use=mode===4?4:mode===3?3:1;                               // القنوات اللي بنرسم بيها (الباقي سبوت/ألفا)
+ const bpp=depth===16?2:1,rowBytes=depth===1?Math.ceil(W/8):W*bpp;
+ const step=Math.max(1,Math.ceil(Math.max(W,H)/maxPx)),ow=Math.ceil(W/step),oh=Math.ceil(H/step);
+ const acc=[];for(let c=0;c<use;c++)acc.push(new Float32Array(ow*oh));
+ const cnt=new Uint16Array(ow*oh);{for(let y=0;y<H;y++){const oy=(y/step|0)*ow;for(let x=0;x<W;x++)cnt[oy+(x/step|0)]++}}
+ const row=new Uint8Array(rowBytes);
+ const put=(c,y)=>{const a=acc[c],oy=(y/step|0)*ow;
+   if(depth===1){for(let x=0;x<W;x++)a[oy+(x/step|0)]+=(row[x>>3]>>(7-(x&7))&1)?0:255}
+   else if(bpp===2){for(let x=0;x<W;x++)a[oy+(x/step|0)]+=row[x*2]}
+   else for(let x=0;x<W;x++)a[oy+(x/step|0)]+=row[x]};
+ if(comp===0){need(p+rowBytes*H*use);for(let c=0;c<use;c++)for(let y=0;y<H;y++){row.set(u8.subarray(p,p+rowBytes));p+=rowBytes;put(c,y)}}
+ else if(comp===1){const cw=psb?4:2,tbl=p;p+=nch*H*cw;
+   for(let c=0;c<use;c++)for(let y=0;y<H;y++){const k=c*H+y,n=cw===4?dv.getUint32(tbl+k*4):dv.getUint16(tbl+k*2);need(p+n);
+     let i=p,o=0;const e=p+n;while(i<e&&o<rowBytes){const h=(u8[i++]<<24)>>24;if(h>=0){const m=Math.min(h+1,rowBytes-o);row.set(u8.subarray(i,i+m),o);o+=m;i+=h+1}else if(h!==-128){const m=Math.min(1-h,rowBytes-o);row.fill(u8[i++],o,o+m);o+=m}}
+     if(o<rowBytes)row.fill(0,o);p=e;put(c,y)}}
+ else if(comp===2||comp===3){if(typeof DecompressionStream==='undefined')return fallback('المتصفح ده مش بيفك ضغط ZIP');
+   const raw=new Uint8Array(await new Response(new Blob([u8.subarray(p)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+   const pl=rowBytes*H;if(raw.length<pl*use)return fallback('الصورة المجمّعة ناقصة');
+   for(let c=0;c<use;c++)for(let y=0;y<H;y++){row.set(raw.subarray(c*pl+y*rowBytes,c*pl+(y+1)*rowBytes));
+     if(comp===3){if(bpp===2){for(let x=1;x<W;x++){const v=((row[x*2]<<8|row[x*2+1])+(row[x*2-2]<<8|row[x*2-1]))&0xffff;row[x*2]=v>>8;row[x*2+1]=v&255}}else for(let x=1;x<W;x++)row[x]=(row[x]+row[x-1])&255}
+     put(c,y)}}
+ else return fallback('نوع ضغط '+comp+' مش مدعوم');
+ const rgba=new Uint8ClampedArray(ow*oh*4);let white=true;
+ for(let i=0;i<ow*oh;i++){const n=cnt[i]||1,v=c=>acc[c][i]/n;let r,g,b;
+   if(use===4){const k=v(3)/255;r=v(0)*k;g=v(1)*k;b=v(2)*k}          // CMYK في الفوتوشوب متخزن مقلوب: 255 = من غير حبر
+   else if(use===3){r=v(0);g=v(1);b=v(2)}else r=g=b=v(0);
+   rgba[i*4]=r;rgba[i*4+1]=g;rgba[i*4+2]=b;rgba[i*4+3]=255;if(white&&(r<250||g<250||b<250))white=false}
+ /* ملف بطبقات متحفظ من غير Maximize Compatibility: الصورة المجمّعة بتبقى بيضا */
+ if(white&&hasLayers&&thumb)return fallback('الملف متحفظ من غير «Maximize Compatibility»');
+ const notes=[];if(nch>use+(mode===3||mode===4?0:0)&&nch>use)notes.push('فيه '+(nch-use)+' قناة زيادة (سبوت/ألفا) مش ظاهرة في الصورة');
+ return{w:ow,h:oh,rgba,fullW:W,fullH:H,mode:MODES[mode],depth,note:notes.join(' — ')};
+}
+async function psdToImg(file){
+ toast('جاري قراية ملف الفوتوشوب...');
+ let d;try{d=await psdDecode(await file.arrayBuffer(),IMG_MAX_PX)}catch(e){throw Error((file.name||'الملف')+': '+e.message)}
+ const name=file.name||'ملف فوتوشوب';
+ if(d.thumb){const bmp=await createImageBitmap(new Blob([d.thumb],{type:'image/jpeg'}));const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
+   const x=c.getContext('2d');x.drawImage(bmp,0,0);
+   if(d.bgr){const im=x.getImageData(0,0,c.width,c.height),a=im.data;for(let i=0;i<a.length;i+=4){const t=a[i];a[i]=a[i+2];a[i+2]=t}x.putImageData(im,0,0)}
+   const blob=await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('تعذر تحويل ملف الفوتوشوب')),'image/jpeg',0.95));
+   alert('⚠ '+name+'\n'+d.note+'، فاتحطت الصورة المصغّرة اللي جوه الملف ('+c.width+'×'+c.height+') وهتطلع مش واضحة في الطباعة.\n\nعشان تطلع بجودة كاملة: افتح الملف في الفوتوشوب ← File ← Save As ← علّم على «Maximize Compatibility»، أو صدّره JPG/PDF.');
+   return{blob,w:c.width,h:c.height,name:name+' (مصغّرة)'}}
+ const c=document.createElement('canvas');c.width=d.w;c.height=d.h;c.getContext('2d').putImageData(new ImageData(d.rgba,d.w,d.h),0,0);
+ const blob=await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('تعذر تحويل ملف الفوتوشوب')),'image/jpeg',0.97));
+ if(d.note)toast(name+': '+d.note);
+ return{blob,w:d.w,h:d.h,name};
+}
 async function prepImg(file){
  if(isPdf(file))return pdfToImg(file);
- if(!file||!/^image\//.test(file.type||''))throw Error('الملف ده مش صورة. استخدم JPG أو PNG أو PDF أو AI');
+ if(isPsd(file))return psdToImg(file);
+ if(!file||!/^image\//.test(file.type||''))throw Error('الملف ده مش صورة. استخدم JPG أو PNG أو PDF أو AI أو PSD');
  let bmp;try{bmp=await createImageBitmap(file)}catch(e){throw Error('الصيغة دي مش مدعومة في المتصفح ('+(file.type||'?')+'). صدّر الصورة JPG أو PNG')}
  const w=bmp.width,h=bmp.height,name=file.name||'صورة ملصوقة';
  if(/^image\/(jpeg|png|webp|gif)$/.test(file.type)&&file.size<=IMG_MAX_BYTES&&Math.max(w,h)<=IMG_MAX_PX){bmp.close&&bmp.close();return{blob:file,w,h,name}}
@@ -3407,14 +3478,14 @@ async function prepImg(file){
  return{blob,w:c.width,h:c.height,name};
 }
 const IP={list:[],dirty:false,urls:[],rep:-1};
-const okFile=f=>f.type.startsWith('image/')||f.type==='application/pdf'||/\.(pdf|ai)$/i.test(f.name||'');
+const okFile=f=>f.type.startsWith('image/')||f.type==='application/pdf'||/\.(pdf|ai)$/i.test(f.name||'')||isPsd(f);
 function ipShowAll(){
  IP.urls.forEach(u=>URL.revokeObjectURL(u));IP.urls=[];
  const n=IP.list.length;
  let h=IP.list.map((v,i)=>{const u=URL.createObjectURL(v.blob);IP.urls.push(u);const dpi=picDpi(v.w,v.h,n,i);
   const q=dpi>=300?'<span class="ipOk">✓ ممتازة</span>':dpi>=200?'<span class="ipOk">✓ جيدة</span>':'<span class="ipWarn">⚠ صغيرة وممكن تطلع مبكسلة</span>';
   return `<div class="ipTile" data-n="${i}"><div class="ipPrev"><img src="${u}" alt=""><span class="ipNo">${i+1}</span></div><div class="ipMeta"><div class="nm" title="${esc(v.name||'')}">${esc(v.name||'')}</div><div><b>${v.w}×${v.h}</b> · ${fmtSize(v.blob.size)}</div><div>≈ <b>${dpi} DPI</b> ${q}</div></div><div class="ipAct"><button type="button" data-a="rep" title="تغيير الملف">تغيير</button>${i?'<button type="button" data-a="up" title="قدّمه خطوة في الترتيب">قدّم</button>':''}<button type="button" data-a="del" title="إزالة">✕</button></div></div>`}).join('');
- if(n<MAXPICS)h+=`<button type="button" class="ipAdd">+ ${n?'إضافة ملف تاني':'إرفاق صورة أو PDF أو AI'}<br><small>(${n} من ${MAXPICS})</small></button>`;
+ if(n<MAXPICS)h+=`<button type="button" class="ipAdd">+ ${n?'إضافة ملف تاني':'إرفاق صورة أو PDF أو AI أو PSD'}<br><small>(${n} من ${MAXPICS})</small></button>`;
  $('#ipTiles').innerHTML=h;
 }
 async function ipLoad(id){
@@ -3423,7 +3494,7 @@ async function ipLoad(id){
  const a=await imgList(id);if(editing===id){IP.list=a;ipShowAll()}
 }
 async function ipAddFiles(files,at=-1){
- files=files.filter(okFile);if(!files.length)return toast('اختار ملف صورة أو PDF أو AI');
+ files=files.filter(okFile);if(!files.length)return toast('اختار ملف صورة أو PDF أو AI أو PSD');
  for(const f of files){
   if(at<0&&IP.list.length>=MAXPICS){toast('الحد الأقصى '+MAXPICS+' ملفات للأمر');break}
   try{const v=await prepImg(f);if(at>=0){IP.list[at]=v;at=-1}else IP.list.push(v);IP.dirty=true;ipShowAll()}catch(e){toast(e.message)}
@@ -7613,7 +7684,11 @@ const BKX={
       await safe('الموظفين',()=>H('employees.xlsx'));
       await safe('الحضور',()=>H('reports/attendance.xlsx?from='+y+'-'+mm(m)+'-01&to='+BKX.day(),'الحضور الشهر ده'));
       await safe('الحضور الشهر اللي فات',()=>H('reports/attendance.xlsx?from='+py+'-'+mm(pm)+'-01&to='+py+'-'+mm(pm)+'-'+new Date(py,pm,0).getDate(),'الحضور الشهر اللي فات'));
-      await safe('المرتبات',()=>H('payroll.xlsx?year='+py+'&month='+pm,'مرتبات الشهر اللي فات'))}
+      await safe('المرتبات',()=>H('payroll.xlsx?year='+py+'&month='+pm,'مرتبات الشهر اللي فات'));
+      if(typeof HRX!=='undefined'){const srt=L=>L.slice().sort((x,z)=>String(x.d||x.m||'').localeCompare(String(z.d||z.m||'')));
+        await safe('مشاوير العربية',()=>add('مشاوير العربية','مشاوير العربية (كل الشهور)',[['التاريخ','العربية / السواق','البيان','المبلغ']].concat(srt(HRX.all('trip')).map(x=>[x.d,x.veh||'',x.nt||'',+x.amt||0]))));
+        await safe('بدل الانتقالات',()=>add('بدل الانتقالات','بدل الانتقالات (كل الشهور)',[['الموظف','التاريخ/الشهر','من','إلى','البيان','المبلغ']].concat(srt(HRX.all('tra')).map(x=>[x.emp,x.d||x.m||'',x.from||'',x.to||'',x.nt||'',+x.amt||0]))));
+        await safe('الإضافي',()=>add('الإضافي','الإضافي (كل الشهور)',[['الموظف','التاريخ/الشهر','النوع','السبب / ملاحظة','عدد الساعات','المضروب','إجمالي الساعات','المبلغ']].concat(srt(HRX.all('ot')).map(x=>[x.emp,x.d||x.m||'',x.k==='trip'?'مشوار':x.k==='nt'?'ملاحظة':'ساعات',x.rsn||'',x.k==='h'||!x.k?+x.h||0:'',x.k==='h'||!x.k?+x.mul||1:'',x.k==='h'||!x.k?Math.round((+x.h||0)*(+x.mul||1)*100)/100:'',x.k==='trip'?+x.amt||0:'']))))}}
     if(typeof hasST==='function'&&hasST()){const G=(p,q)=>ST.handle('GET',p,q||{},undefined,stUser());
       await safe('أرصدة المخزن',()=>{const tx=G('/api/transactions');const bal=ST.compute_balances(tx),out=[['الخامة','السمك','النوع','المقاس','الرصيد','الوحدة']];
         for(const [k,v] of bal){const [mat,th,pt,sk]=JSON.parse(k);out.push([mat,th,pt==='باقية'?'بواقي':'فرخ كامل',pt==='باقية'?'':sk,Math.round(v*1000)/1000,pt==='باقية'?'م²':'فرخ'])}
@@ -8083,7 +8158,7 @@ function openPlanCopyPicker(){
 }
 $('qCopyPlan').onclick=openPlanCopyPicker;
 /* ---- design image per row ---- */
-const imgPick=document.createElement('input');imgPick.type='file';imgPick.accept='image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai';imgPick.hidden=true;section.append(imgPick);
+const imgPick=document.createElement('input');imgPick.type='file';imgPick.accept='image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai,.psd,.psb,image/vnd.adobe.photoshop';imgPick.hidden=true;section.append(imgPick);
 let imgTarget=null;
 function imgKey(tr){return mode==='edit'?tr.dataset.id:tr.dataset.img}
 function rowCode(tr){return tr.querySelector('[data-k="c"]')?.value||''}
@@ -8100,7 +8175,7 @@ async function imgCell(tr){
 }
 async function attachFiles(tr,files,n){
  if(mode==='edit'&&!tr.dataset.id)return;
- files=files.filter(f=>f.type.startsWith('image/')||f.type==='application/pdf'||/\.(pdf|ai)$/i.test(f.name||''));if(!files.length)return alertMsg('اختار ملف صورة أو PDF أو AI',true);
+ files=files.filter(f=>f.type.startsWith('image/')||f.type==='application/pdf'||/\.(pdf|ai|psd|psb)$/i.test(f.name||''));if(!files.length)return alertMsg('اختار ملف صورة أو PDF أو AI أو PSD',true);
  let key=imgKey(tr);
  if(!key){key='draft_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);tr.dataset.img=key;if(mode==='new')saveDraft()}
  const MAX=api.img.max,list=await api.img.list(key);let cnt=0,last=null,full=false;
