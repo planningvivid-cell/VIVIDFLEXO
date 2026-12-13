@@ -7959,7 +7959,7 @@ const WAJ={
   splitAt(s){const m=/^(.*?)\s+(?:ف|في|فى|فـ)\s+(.+)$/.exec(String(s).trim());return m?{cl:m[1].trim(),at:m[2].trim()}:{cl:String(s).trim(),at:''}},
   /* ---- 2) تقسيم الرسايل لشغلانات ----
      الشغلانة بتقفل لما المرسل يكتب //// ، أو لما يبقى آخر حاجة كتبها اسم عميل وفات عليها IDLE من غير رسايل. */
-  segment(msgs,opt){opt=opt||{};const IDLE=opt.idle||3*60e3,now=opt.now||Infinity,open=new Map(),jobs=[],used=new Set();
+  segment(msgs,opt){opt=opt||{};const IDLE=opt.idle||3*60e3,LOOSE=opt.loose===0?0:(opt.loose||15*60e3),now=opt.now||Infinity,open=new Map(),jobs=[],used=new Set();
     const close=(s,ended)=>{const B=open.get(s);open.delete(s);if(!B||!B.length)return;
       /* ممكن يبقى فيه كذا شغلانة في نفس البلوك: كل «اسم عميل» بعده حاجات تانية = نهاية شغلانة */
       let part=[];const parts=[];B.forEach((m,i)=>{part.push(m);const more=B.slice(i+1).some(n=>n.kind==='img'||n.kind==='doc'||(n.x&&this.SPECW.test(n.x)&&!this.isClientLine(n)));
@@ -7967,19 +7967,21 @@ const WAJ={
       for(const P of parts){const j=this.build(P,ended,opt);if(j){let n=1;const b=j.id;while(used.has(j.id))j.id=b+'_'+(++n);used.add(j.id);jobs.push(j)}}};
     const sorted=[...msgs].sort((a,b)=>a.ts-b.ts);
     for(const m of sorted){
-      for(const [s,B] of [...open])if(m.ts-B[B.length-1].ts>IDLE&&this.isClientLine(B[B.length-1]))close(s,'idle');
+      for(const [s,B] of [...open]){const gap=m.ts-B[B.length-1].ts;if(gap>IDLE&&this.isClientLine(B[B.length-1]))close(s,'idle');else if(LOOSE&&gap>LOOSE)close(s,'loose')}
       if(this.NOISE.test(m.x||'')&&!m.kind)continue;
       if(!m.kind&&this.SEP.test(m.x||'')){close(m.s,'sep');continue}
       if(!open.has(m.s))open.set(m.s,[]);open.get(m.s).push(m)}
-    for(const [s,B] of [...open])if(now-B[B.length-1].ts>IDLE&&this.isClientLine(B[B.length-1]))close(s,'idle');
+    for(const [s,B] of [...open]){const gap=now-B[B.length-1].ts;if(gap>IDLE&&this.isClientLine(B[B.length-1]))close(s,'idle');else if(LOOSE&&gap>LOOSE)close(s,'loose')}
     return{jobs,pending:[...open.values()].flat()}},
   build(P,ended,opt){let ci=-1;for(let i=P.length-1;i>=0;i--)if(this.isClientLine(P[i])){ci=i;break}
     /* لو آخر سطر شكله اسم بس مش عميل معروف، وفيه قبله سطر لعميل معروف → ده العميل */
     if(ci>=0&&opt&&opt.known&&opt.known.length){const nm=i=>{const L=P[i].x.split('\n').map(s=>s.trim()).filter(Boolean);return this.splitAt(L[L.length-1]).cl};
       if(this.resolve(nm(ci),opt.known,opt.alias).how==='new')for(let i=ci-1;i>=0;i--)if(this.isClientLine(P[i])&&this.resolve(nm(i),opt.known,opt.alias).how!=='new'){ci=i;break}}
     const hasWork=P.some(m=>m.kind==='img'||m.kind==='doc')||P.some(m=>m.x&&/سلندر|سليف|cylinder|عكس|سطح|reverse|surface|دستور|لون|colou?r|سيلا|ديبون|1\.14|1\.7|2\.54|3\.94/i.test(this.DIG(m.x)));
-    if(ci<0||!hasWork)return null;
-    const cm=P[ci],lines=cm.x.split('\n').map(s=>s.trim()).filter(Boolean),raw=lines[lines.length-1],{cl,at}=this.splitAt(raw);
+    if(!hasWork)return null;
+    if(ci<0&&ended!=='loose'&&ended!=='sep')return null;
+    /* من غير سطر اسم عميل (اتقفلت بـ //// أو فات عليها وقت): بتظهر برضه بس «مفيش اسم عميل» */
+    const cm=ci>=0?P[ci]:null,lines=cm?cm.x.split('\n').map(s=>s.trim()).filter(Boolean):[],raw=cm?lines[lines.length-1]:'',{cl,at}=cm?this.splitAt(raw):{cl:'',at:''};
     const texts=P.filter(m=>m.x).map(m=>m===cm?lines.slice(0,-1).join('\n'):m.x).filter(Boolean);
     const spec=this.spec(texts.join('\n'));
     const files=P.filter(m=>m.kind==='doc'&&m.fn).map(m=>m.fn),imgs=P.filter(m=>m.kind==='img').length,aud=P.filter(m=>m.kind==='aud').length;
@@ -8032,7 +8034,8 @@ const WAIN={
   setCfg(p){O.waCfg=Object.assign({},O.waCfg||{},p);save()},
   can(){return !ME||canPlan()||isMgr()},
   all(){return Object.entries(O.files||{}).filter(([k,v])=>v&&v.kind==='waj').map(([k,v])=>Object.assign({id:k},v))},
-  open_(){return this.all().filter(j=>j.st==='new')},
+  open_(){return this.all().filter(j=>j.st==='new'&&j.cl)},
+  inTab(j,t){return t==='new'?j.st==='new'&&!!j.cl:t==='nocl'?j.st==='new'&&!j.cl:j.st===t},
   known(){const s=new Set();try{clientList().forEach(c=>{const n=c.name||(c.names&&[...c.names.keys()][0]);if(n)s.add(String(n).trim())})}catch(e){}
     ROWS.forEach(r=>{if(r.cl)s.add(String(r.cl).trim())});Object.values(O.clients||{}).forEach(p=>{if(p&&p.name)s.add(String(p.name).trim())});return[...s]},
   /* شغلانات جديدة → الصندوق (اللي موجود أو اتقفل قبل كده مش بيتكرر) */
@@ -8103,7 +8106,7 @@ const WAIN={
   TAB:'new',
   async show(){let d=document.getElementById('wainDlg');if(!d){d=document.createElement('dialog');d.id='wainDlg';d.className='wainDlg';document.body.appendChild(d)}
     this.prune();await this.draw(d);if(!d.open)d.showModal()},
-  async draw(d){const A=this.all(),C=this.cfg(),L=A.filter(j=>j.st===this.TAB).sort((a,b)=>this.TAB==='new'?a.t<b.t?1:-1:(a.done||'')<(b.done||'')?1:-1),cnt=s=>A.filter(j=>j.st===s).length,X=this.extState();
+  async draw(d){const A=this.all(),C=this.cfg(),L=A.filter(j=>this.inTab(j,this.TAB)).sort((a,b)=>this.TAB==='new'||this.TAB==='nocl'?a.t<b.t?1:-1:(a.done||'')<(b.done||'')?1:-1),cnt=s=>A.filter(j=>this.inTab(j,s)).length,X=this.extState();
     const reps=[...new Set([...document.querySelectorAll('#dlReps option')].map(o=>o.value).filter(Boolean))];
     const chips=S=>{const n={th:'سمك',pt:'',cir:'سلندر',cmp:'دستورشن',rw:'في العرض',rh:'في المحيط',sw:'عرض',col:'لون',scr:'شبكية',mt:''},o=[];
       if(S.op)o.push('<b>'+esc(S.op)+'</b>');for(const k of ['th','pt','cir','cmp','rw','rh','sw','col','scr','mt'])if(S[k])o.push(k==='rw'||k==='rh'||k==='col'?esc(S[k])+' '+n[k]:(n[k]?n[k]+' ':'')+esc(S[k]));
@@ -8120,12 +8123,13 @@ const WAIN={
         <div class="wjAct">${j.st==='new'?`<button class="btn sm pri" data-k="wo">🔩 أمر حفر</button><button class="btn sm" data-k="ds">📝 أمر تصميم</button><button class="btn sm ghost" data-k="skip">✖ مش شغل</button>`
           :`<span class="hint">${j.st==='done'?'✓ اتعمل أمر'+(j.oid&&BYID.get(isNaN(j.oid)?j.oid:+j.oid)?' '+esc(BYID.get(isNaN(j.oid)?j.oid:+j.oid).c||''):''):'✖ اتعلّم مش شغل'} — ${esc(j.by||'')} ${esc(this.fmt(j.done))}</span>${j.st==='skip'?'<button class="btn sm ghost" data-k="undo">↩ رجّعه</button>':''}`}</div></div>`};
     d.innerHTML=`<div class="wainHead"><h3>📥 شغل جروب واتساب <small>«${esc(C.group)}»</small></h3><button class="btn" type="button" data-x>إغلاق</button></div>
-      <div class="wainBar"><div class="seg">${[['new','جديد'],['done','اتعمل'],['skip','مش شغل']].map(([k,n])=>`<button type="button" class="${this.TAB===k?'on':''}" data-tab="${k}">${n} (${cnt(k)})</button>`).join('')}</div>
+      <div class="wainBar"><div class="seg">${[['new','جديد'],['nocl','من غير اسم عميل'],['done','اتعمل'],['skip','مش شغل']].map(([k,n])=>`<button type="button" class="${this.TAB===k?'on':''}" data-tab="${k}">${n} (${cnt(k)})</button>`).join('')}</div>
         <span class="wainExt ${X.on?'on':''}" title="إضافة كروم على جهاز واتساب ويب">${X.on?'🟢 الإضافة شغالة على الجهاز ده':X.t?'⚪ آخر رسالة من الإضافة '+esc(this.fmt(X.t)):'⚪ الإضافة مش متركبة على الجهاز ده'}</span>
         <label class="btn sm">📂 استيراد تصدير المحادثة<input type="file" accept=".txt,.zip,text/plain,application/zip" hidden id="wainImp"></label>
         <select id="wainDays" title="استورد شغل آخر…"><option value="2">آخر يومين</option><option value="7" selected>آخر أسبوع</option><option value="30">آخر شهر</option></select>
         ${isMgr()||!ME?'<button type="button" class="btn sm ghost" id="wainSet">⚙ الإعدادات</button>':''}</div>
-      <div class="wainList">${L.map(card).join('')||`<div class="empty2">${this.TAB==='new'?'مفيش شغل جديد. أول ما رسالة شغل تنزل في الجروب وتتقفل بـ //// هتظهر هنا.':'مفيش حاجة هنا.'}</div>`}</div>
+      <div class="hint" style="padding:0 16px" id="wainStat"></div>
+      <div class="wainList">${L.map(card).join('')||`<div class="empty2">${this.TAB==='new'?'مفيش شغل جديد. أول ما رسالة شغل تنزل في الجروب وتتقفل بـ //// هتظهر هنا.':this.TAB==='nocl'?'مفيش. هنا بيظهر الشغل اللي اتبعت من غير اسم عميل في سطر لوحده في الآخر — بيظهر بعد //// أو بعد ربع ساعة من آخر رسالة.':'مفيش حاجة هنا.'}</div>`}</div>
       <p class="hint">الشغلانة بتتقفل لما المندوب يكتب //// بعد اسم العميل، أو بعد 3 دقايق من آخر سطر لو كان اسم عميل. اللي بيتقفل بيتمسح من هنا بعد 14 يوم (الأمر نفسه فيه كلام الرسالة في الملاحظات).</p>
       <datalist id="dlCl">${this.known().slice(0,3000).map(c=>'<option value="'+esc(c)+'">').join('')}</datalist>`;
     d.querySelector('[data-x]').onclick=()=>d.close();
@@ -8134,6 +8138,8 @@ const WAIN={
     const st=d.querySelector('#wainSet');if(st)st.onclick=()=>this.settings(()=>this.draw(d));
     d.querySelectorAll('.wjCard').forEach(c=>{const id=c.dataset.j;c.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
       if(k==='wo'||k==='ds')this.convert(id,k==='wo'?'wo':'ds');else if(k==='skip'){this.skip(id);this.draw(d)}else if(k==='undo'){this.skip(id,1);this.draw(d)}})});
+    try{const v=await IMGIDB.get(this.BUF),B=(v&&v.list)||[],td=new Date().toDateString(),n=B.filter(m=>new Date(m.ts).toDateString()===td).length;const st=d.querySelector('#wainStat');
+      if(st&&(B.length||X.t))st.textContent='على الجهاز ده: '+n+' رسالة من الجروب وصلت النهارده'+(B.length?' · آخر رسالة '+this.fmt(B[B.length-1].ts)+' من '+B[B.length-1].s:'')+'. الرسايل اللي من غير صور/ملفات/مواصفات (زي «تمام») مش بتبقى شغلانة.'}catch(e){}
     /* الصور اللي على الجهاز ده */
     for(const j of L){const box=d.querySelector('[data-th="'+CSS.escape(j.id)+'"]');if(!box||!(j.imgIds||[]).length)continue;
       for(const iid of j.imgIds.slice(0,6)){try{const v=await IMGIDB.get('wa:'+iid);if(v&&v.blob){const u=URL.createObjectURL(v.blob);box.insertAdjacentHTML('beforeend','<a href="'+u+'" target="_blank"><img src="'+u+'" alt=""></a>')}}catch(e){}}}},
