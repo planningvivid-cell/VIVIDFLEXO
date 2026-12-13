@@ -7959,7 +7959,7 @@ const WAJ={
   splitAt(s){const m=/^(.*?)\s+(?:ف|في|فى|فـ)\s+(.+)$/.exec(String(s).trim());return m?{cl:m[1].trim(),at:m[2].trim()}:{cl:String(s).trim(),at:''}},
   /* ---- 2) تقسيم الرسايل لشغلانات ----
      الشغلانة بتقفل لما المرسل يكتب //// ، أو لما يبقى آخر حاجة كتبها اسم عميل وفات عليها IDLE من غير رسايل. */
-  segment(msgs,opt){opt=opt||{};const IDLE=opt.idle||20*60e3,now=opt.now||Infinity,open=new Map(),jobs=[],used=new Set();
+  segment(msgs,opt){opt=opt||{};const IDLE=opt.idle||3*60e3,now=opt.now||Infinity,open=new Map(),jobs=[],used=new Set();
     const close=(s,ended)=>{const B=open.get(s);open.delete(s);if(!B||!B.length)return;
       /* ممكن يبقى فيه كذا شغلانة في نفس البلوك: كل «اسم عميل» بعده حاجات تانية = نهاية شغلانة */
       let part=[];const parts=[];B.forEach((m,i)=>{part.push(m);const more=B.slice(i+1).some(n=>n.kind==='img'||n.kind==='doc'||(n.x&&this.SPECW.test(n.x)&&!this.isClientLine(n)));
@@ -8126,7 +8126,7 @@ const WAIN={
         <select id="wainDays" title="استورد شغل آخر…"><option value="2">آخر يومين</option><option value="7" selected>آخر أسبوع</option><option value="30">آخر شهر</option></select>
         ${isMgr()||!ME?'<button type="button" class="btn sm ghost" id="wainSet">⚙ الإعدادات</button>':''}</div>
       <div class="wainList">${L.map(card).join('')||`<div class="empty2">${this.TAB==='new'?'مفيش شغل جديد. أول ما رسالة شغل تنزل في الجروب وتتقفل بـ //// هتظهر هنا.':'مفيش حاجة هنا.'}</div>`}</div>
-      <p class="hint">الشغلانة بتتقفل لما المندوب يكتب //// بعد اسم العميل، أو بعد 20 دقيقة من آخر سطر لو كان اسم عميل. اللي بيتقفل بيتمسح من هنا بعد 14 يوم (الأمر نفسه فيه كلام الرسالة في الملاحظات).</p>
+      <p class="hint">الشغلانة بتتقفل لما المندوب يكتب //// بعد اسم العميل، أو بعد 3 دقايق من آخر سطر لو كان اسم عميل. اللي بيتقفل بيتمسح من هنا بعد 14 يوم (الأمر نفسه فيه كلام الرسالة في الملاحظات).</p>
       <datalist id="dlCl">${this.known().slice(0,3000).map(c=>'<option value="'+esc(c)+'">').join('')}</datalist>`;
     d.querySelector('[data-x]').onclick=()=>d.close();
     d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.TAB=b.dataset.tab;this.draw(d)});
