@@ -5381,7 +5381,7 @@ function flatState(){
   for(const r of O.add)f['add|'+r.id]=JSON.stringify(r,strip);
   for(const [k,v] of HRS.str)f[k]=v;
   for(const [k,v] of STS.str)f[k]=v;
-  f['cfg|holdReasons']=JSON.stringify(O.holdReasons);f['cfg|stuck']=JSON.stringify(O.stuck);f['cfg|assignMode']=JSON.stringify(O.assignMode||'lead');if(O.targets)f['cfg|targets']=JSON.stringify(O.targets);if(O.prices)f['cfg|prices']=JSON.stringify(O.prices);if(O.qtCo)f['cfg|qtCo']=JSON.stringify(O.qtCo);if(O.salesLeads)f['cfg|salesLeads']=JSON.stringify(O.salesLeads);if(O.capDay)f['cfg|capDay']=JSON.stringify(O.capDay);if(O.chkItems!==undefined)f['cfg|chkItems']=JSON.stringify(O.chkItems);if(O.chkOn!==undefined)f['cfg|chkOn']=JSON.stringify(O.chkOn);
+  f['cfg|holdReasons']=JSON.stringify(O.holdReasons);f['cfg|stuck']=JSON.stringify(O.stuck);f['cfg|assignMode']=JSON.stringify(O.assignMode||'lead');if(O.targets)f['cfg|targets']=JSON.stringify(O.targets);if(O.prices)f['cfg|prices']=JSON.stringify(O.prices);if(O.qtCo)f['cfg|qtCo']=JSON.stringify(O.qtCo);if(O.salesLeads)f['cfg|salesLeads']=JSON.stringify(O.salesLeads);if(O.waCfg)f['cfg|waCfg']=JSON.stringify(O.waCfg);if(O.capDay)f['cfg|capDay']=JSON.stringify(O.capDay);if(O.chkItems!==undefined)f['cfg|chkItems']=JSON.stringify(O.chkItems);if(O.chkOn!==undefined)f['cfg|chkOn']=JSON.stringify(O.chkOn);
   return f;
 }
 function applyKey(key,val){
@@ -5748,9 +5748,9 @@ function plBindEntry(){
 }
 const OCR={
   async shrink(f){let img;try{img=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('الصورة مش مفهومة'));i.src=URL.createObjectURL(f)})}
-    const k=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const k=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);{const x=c.getContext('2d');try{x.filter='contrast(1.3) brightness(1.06) saturate(1.25)'}catch(e){}x.drawImage(img,0,0,c.width,c.height)}
     const u=c.toDataURL('image/jpeg',.86);return{mime:'image/jpeg',b64:u.split(',')[1],url:u}},
-  hint(){const cl=[...new Set(ROWS.slice(-1500).map(r=>r.cl).filter(Boolean))],reps=[...new Set(ROWS.slice(-800).map(r=>r.rep).filter(Boolean))];return{clients:cl.slice(-300),reps:reps.slice(0,40),th:PL_TH,br:PL_BR}},
+  hint(){const cl=[...new Set(ROWS.slice(-1500).map(r=>r.cl).filter(Boolean))],reps=[...new Set(ROWS.slice(-800).map(r=>r.rep).filter(Boolean))];return{clients:cl.slice(-300),reps:reps.slice(0,40),th:PL_TH,br:PL_BR,rules:OCR.RULES}},
   async key(){if(!hasRole('manager')){alert('قراءة الأذون بالصور لسه متفعّلتش — المدير لازم يدخّل مفتاح Gemini المجاني مرة واحدة.');return false}
     const k=prompt('تفعيل قراءة الأذون بالصور (مجاني):\n1) افتح aistudio.google.com/apikey بحساب جوجل بتاع الشركة\n2) دوس Create API key وانسخ المفتاح\n3) الصقه هنا:');if(!k||!k.trim())return false;
     try{await SYNC.call('aiKey',{key:k.trim()});toast('✓ اتفعّلت — جرب تصوّر الأذون دلوقتي');return true}catch(e){alert(String(e.message||e));return false}},
@@ -5781,6 +5781,7 @@ const OCR={
     const has=new Set(rows.map(r=>r.img));if(rows.some(r=>r.img))imgs.forEach((_,i)=>{if(!has.has(i+1))rows.push({img:i+1,c:'',cl:'',op:'',th:'',br:'',L:'',W:'',n:1,nt:'',rep:'',doubt:'مالقيتش أسطر في الصورة دي — اكتبها بإيدك'})});
     rows.sort((a,b)=>(a.img||999)-(b.img||999));
     if(skip)warn.push(nf(skip)+' صورة مقدرتش أفتحها');if(fails.length)warn.push('مقدرتش أقرا: '+fails.join(' | ')+' — تقدر تصوّرهم تاني بعدين');
+    try{rows=OCR.post(rows)}catch(e){console.error(e)}
     this.rows=rows;this.warn=warn.join(' — ');this.model=model;this.draw()},
   /* هيكل الكلمة من غير نقط: خط الإيد بيضيّع النقط فبنقارن الشكل */
   skel(x){return String(x||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[بتثنيىئ]/g,'ب').replace(/[جحخ]/g,'ح').replace(/[دذ]/g,'د').replace(/[رز]/g,'ر').replace(/[سش]/g,'س').replace(/[صض]/g,'ص').replace(/[طظ]/g,'ط').replace(/[عغ]/g,'ع').replace(/[فقڤ]/g,'ف').replace(/[كکگ]/g,'ك').replace(/[ةه]/g,'ه').replace(/[ؤو]/g,'و').replace(/[^\p{L}\p{N}]/gu,'')},
@@ -7899,6 +7900,288 @@ const PO={F:{st:'open',q:''},
     $('#poRepBox').scrollIntoView({behavior:'smooth'})}
 };
 window.PO=PO;
+
+
+/* ---------- قراءة الأذون: تكملة اللي الذكاء الاصطناعي سابه فاضي جوه نفس الإذن ----------
+   الإذن الواحد (صورة واحدة): رقم الإذن والعميل والتاريخ مكتوبين مرة واحدة فوق، والبيان والسمك بيتكتبوا مرة في أول سطر
+   من كل مجموعة والسطور اللي تحتها بتكمّل عليهم. فبنكمّل الفاضي من اللي فوقه، ونعلّم أي حاجة غريبة. */
+OCR.RULES='شكل الإذن: «إذن صرف بضاعة» مطبوع عليه رقم أحمر فوق (رقم الإذن c) واسم العميل والتاريخ بخط الإيد. الجدول أعمدته من اليمين: م، بيان (اسم العملية op، ممكن يتكتب على سطرين أو تلاتة)، السمك (th: 1.14 أو 1.7 أو 2.54 أو 3.94 أو 4 أو 80 = نايلون برنت)، طول L، عرض W، الكمية n. البيان والسمك بيتكتبوا مرة واحدة في أول سطر من المجموعة والسطور اللي تحته تابعة ليه لحد الخط الأفقي اللي بيفصل المجموعات — كرّرهم في كل سطر. كل سطر فيه طول وعرض = اكلاشيه (سطر في النتيجة). الكمية لو مكتوبة زي «3 X» أو «X 3» يبقى n=3، ولو فاضية n=1. الأرقام بالهندي (٠١٢٣٤٥٦٧٨٩) — خد بالك من ٢ و٣ و٦. الخط المتعرّج الكبير في آخر الجدول معناه «خلاص» مش رقم. رجّع كل الأسطر حتى لو مش متأكد واكتب السبب في doubt.';
+OCR.post=function(rows){const by=new Map();rows.forEach(r=>{const k=r.img||0;if(!by.has(k))by.set(k,[]);by.get(k).push(r)});
+  const top=(L,k)=>{const c=new Map();L.forEach(r=>{const v=String(r[k]??'').trim();if(v)c.set(v,(c.get(v)||0)+1)});return[...c.entries()].sort((a,b)=>b[1]-a[1])[0]};
+  for(const L of by.values()){
+    /* اللي مكتوب مرة للإذن كله */
+    for(const k of ['c','cl','date','rep']){const t=top(L,k);if(!t)continue;L.forEach(r=>{const v=String(r[k]??'').trim();if(!v){r[k]=t[0];(r._auto=r._auto||[]).push(k)}
+        else if(k!=='rep'&&v!==t[0]&&t[1]>=2)r.doubt=[r.doubt,'«'+v+'» مختلف عن باقي الإذن ('+t[0]+')'].filter(Boolean).join(' — ')})}
+    /* البيان والسمك والسيريل: من السطر اللي فوقه */
+    let prev=null;for(const r of L){if(prev)for(const k of ['op','th','br'])if(!String(r[k]??'').trim()&&String(prev[k]??'').trim()){r[k]=prev[k];(r._auto=r._auto||[]).push(k)}prev=r}
+    for(const r of L){if(!r.br&&r.cl)try{r.br=plLastBr(r.cl)||''}catch(e){}
+      if(!(+r.n>0)){r.n=1}
+      const z=[];for(const k of ['L','W']){const v=+r[k];if(v&&(v<3||v>160))z.push((k==='L'?'الطول ':'العرض ')+v+' غريب')}
+      if(z.length)r.doubt=[r.doubt,z.join('، ')].filter(Boolean).join(' — ');
+      if(!r.c)r.doubt=[r.doubt,'رقم الإذن مش باين في الصورة — اكتبه'].filter(Boolean).join(' — ')}}
+  return rows};
+{const _dr=OCR.draw;OCR.draw=function(){const r=_dr.apply(this,arguments);try{(this.rows||[]).forEach((row,i)=>{(row._auto||[]).forEach(k=>{const inp=document.querySelector('#ocrDlg .ocT tr[data-i="'+i+'"] input[data-k="'+k+'"]');if(inp){inp.style.background='rgba(34,197,94,.12)';inp.title='اتكمّلت من باقي الإذن'}})})}catch(e){}return r}}
+
+/* ---------- شغل جروب واتساب → أوامر مقترحة ----------
+   الجروب ماشي على نظام ثابت: كل مندوب بيبعت صور/ملفات الشغل والمواصفات، وبعدين اسم العميل في سطر لوحده، وبعدين //// .
+   الكود ده بيقسّم الرسايل لـ«شغلانات»، ويطلّع من كل شغلانة: العميل، والمكان (لو مكتوب «X ف Y»)، والمواصفات، وأسماء الملفات.
+   نفس الكود بيشتغل على الرسايل اللي إضافة كروم بتلقطها، وعلى ملف «تصدير المحادثة». */
+const WAJ={
+  SEP:/^\s*(?:[\/\\]{2,}|[_*=~.\-]{2,}|[|]{2,})\s*$/,
+  DIG:s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/(\d)\s*[،,]\s*(\d)/g,'$1.$2'),
+  N:s=>String(s||'').toLowerCase().replace(/[ً-ٰٟـ]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\p{L}\p{N}&]+/gu,' ').trim(),
+  /* كلمات معناها إن السطر مواصفات أو كلام شغل، مش اسم عميل */
+  SPECW:/سلندر|سليف|سلند|cylinder|sleeve|عرض|width|عكس|سطح|reverse|surface|لون|الوان|ألوان|colou?r|سمك|ملي|مل\b|مم\b|mm|cm|سم\b|دستور|انضغاط|dis\b|distortion|بروف|فصل|مونتاج|شبك|lpi|باركود|ابيض|أبيض|white|سيلا|ديبون|dupont|نايلون|استرونج|فلنت|flint|كود|اعاده|إعادة|اعادة|تعديل|نفس|زي|بدل|بدون|مع|تمام|حاضر|شكرا|ضروري|ضرورى|النهارده|النهاردة|بكره|بكرة|محتاج|محتاجه|محتاجة|عاوز|عاوزه|عاوزة|ياريت|لو سمحت|مننساش|التاني|الاول|الأول|صح|ok|done|\?|؟|@|\d/i,
+  NOISE:/^(?:this message was deleted|you deleted this message|تم حذف هذه الرسالة|null|<media omitted>|<album message>|<unknown message>|<[^>]{3,30}>)$/i,
+  NOTCL:/^(?:نفذ|نفز|تنفيذ|نفذه|اه|آه|ايوه|أيوه|لا|لأ|done|ok|okay|تم|خلاص|معتمد|اعتمد|ازدجر\S*|اضافة|إضافة|ملاحظ\S*|ميكرو\s*دوت|خط\S*\s*قص|خط قص|طقم.*|هن\S+.*|مطلوب.*|الشغلان.*|دا .*|دي .*|ده .*|المسار.*|.*شفاف.*|.*ماجين?تا.*|.*سيان.*|.*اسود.*|.*الاسود.*|.*اصفر.*|.*طول.*|.*بروفه.*|.*فصل.*|داخلي|داخلى|خارجي|خارجى|توكل.*|ان شاء الله.*|انشاء الله.*|تست|test|شحن.*|توصيل.*|بس .*|اه .*|.*colou?rs?|العميل.*|مين .*|غير .*|وننفذ|دقيقه.*|قلبي.*|ختم .*|فى كل .*|في كل .*|عشان .*|اهم .*|غالبا .*|طب .*|ظبط .*|اتصرفت.*|لوجو .*|اللوجو .*|الكلام .*|.*مستعجل.*)$/i,
+  /* ---- 1) قراية ملف «تصدير المحادثة» (txt) ---- */
+  parseExport(text){const out=[];let cur=null;
+    const re=/^‎?\[(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?\]\s+([^:]+?):\s?([\s\S]*)$/i;
+    const re2=/^‎?(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?\s+-\s+([^:]+?):\s?([\s\S]*)$/i;
+    for(const line of String(text).replace(/\r/g,'').split('\n')){const m=re.exec(line)||re2.exec(line);
+      if(m){let [,a,b,y,h,mi,se,ap,s,x]=m;y=+y<100?2000+ +y:+y;h=+h;if(ap){ap=ap.toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0}
+        /* الترتيب شهر/يوم (أمريكي) لو اللي في الأول أكبر من 12 يبقى يوم/شهر */
+        let mo=+a,d=+b;if(mo>12){mo=+b;d=+a}
+        cur={ts:new Date(y,mo-1,d,h,+mi,+(se||0)).getTime(),s:s.replace(/^‎|‪|‬/g,'').trim(),x};out.push(cur)}
+      else if(cur)cur.x+='\n'+line}
+    out.forEach((m,i)=>Object.assign(m,this.media(m.x),{id:'x'+m.ts+'_'+i}));
+    return out.filter(m=>m.s&&!/^-?\s*\[?system/i.test(m.s))},
+  /* نوع الرسالة: صورة/ملف/صوت + اسم الملف + هل هي Forwarded */
+  media(x){x=String(x||'').replace(/‎/g,'');let fw=false;const f=/^\[Forwarded(?: many times)?\]\s*/i.exec(x);if(f){fw=true;x=x.slice(f[0].length)}
+    let kind=null,fn='',cap='';const m=/<(image|document|audio|video|sticker|GIF) omitted>\s*([\s\S]*)$/i.exec(x)||/^(IMG|VID|AUD|PTT|DOC)-\S+\s+\(file attached\)\s*([\s\S]*)$/i.exec(x);
+    if(m){kind={image:'img',document:'doc',audio:'aud',video:'vid',sticker:'stk',gif:'img',img:'img',vid:'vid',aud:'aud',ptt:'aud',doc:'doc'}[m[1].toLowerCase()];const rest=(m[2]||'').trim();
+      if(kind==='doc'){const fm=/^(.+?\.[A-Za-z0-9]{1,5})(?:\s|$)([\s\S]*)$/.exec(rest);if(fm){fn=fm[1].trim();cap=(fm[2]||'').trim()}else fn=rest}else cap=rest;x=cap}
+    return{fw,kind,fn,x:x.trim()}},
+  isClientLine(m){if(m.kind||!m.x)return false;const L=m.x.split('\n').map(s=>s.trim()).filter(Boolean);if(!L.length)return false;const last=L[L.length-1];
+    if(last.length>45||last.split(/\s+/).length>7)return false;if(this.SEP.test(last)||this.NOISE.test(last))return false;
+    const sp=this.splitAt(last),head=this.DIG(sp.cl);if(!sp.at&&head.split(/\s+/).length>4)return false;if((head.match(/[\p{L}\p{N}]/gu)||[]).length<2||!/\p{L}/u.test(head))return false;if(sp.at&&this.SPECW.test(this.DIG(sp.at)))return false;if(this.NOTCL.test(this.N(head)))return false;
+    if(this.SPECW.test(head.replace(/&/g,''))&&!/^(?=.*[a-z])[a-z0-9&.\s]{1,12}$/i.test(head))return false;return true},
+  splitAt(s){const m=/^(.*?)\s+(?:ف|في|فى|فـ)\s+(.+)$/.exec(String(s).trim());return m?{cl:m[1].trim(),at:m[2].trim()}:{cl:String(s).trim(),at:''}},
+  /* ---- 2) تقسيم الرسايل لشغلانات ----
+     الشغلانة بتقفل لما المرسل يكتب //// ، أو لما يبقى آخر حاجة كتبها اسم عميل وفات عليها IDLE من غير رسايل. */
+  segment(msgs,opt){opt=opt||{};const IDLE=opt.idle||20*60e3,now=opt.now||Infinity,open=new Map(),jobs=[],used=new Set();
+    const close=(s,ended)=>{const B=open.get(s);open.delete(s);if(!B||!B.length)return;
+      /* ممكن يبقى فيه كذا شغلانة في نفس البلوك: كل «اسم عميل» بعده حاجات تانية = نهاية شغلانة */
+      let part=[];const parts=[];B.forEach((m,i)=>{part.push(m);const more=B.slice(i+1).some(n=>n.kind==='img'||n.kind==='doc'||(n.x&&this.SPECW.test(n.x)&&!this.isClientLine(n)));
+        if(this.isClientLine(m)&&more&&part.some(n=>n.kind||(n.x&&this.SPECW.test(n.x)))){parts.push(part);part=[]}});if(part.length)parts.push(part);
+      for(const P of parts){const j=this.build(P,ended,opt);if(j){let n=1;const b=j.id;while(used.has(j.id))j.id=b+'_'+(++n);used.add(j.id);jobs.push(j)}}};
+    const sorted=[...msgs].sort((a,b)=>a.ts-b.ts);
+    for(const m of sorted){
+      for(const [s,B] of [...open])if(m.ts-B[B.length-1].ts>IDLE&&this.isClientLine(B[B.length-1]))close(s,'idle');
+      if(this.NOISE.test(m.x||'')&&!m.kind)continue;
+      if(!m.kind&&this.SEP.test(m.x||'')){close(m.s,'sep');continue}
+      if(!open.has(m.s))open.set(m.s,[]);open.get(m.s).push(m)}
+    for(const [s,B] of [...open])if(now-B[B.length-1].ts>IDLE&&this.isClientLine(B[B.length-1]))close(s,'idle');
+    return{jobs,pending:[...open.values()].flat()}},
+  build(P,ended,opt){let ci=-1;for(let i=P.length-1;i>=0;i--)if(this.isClientLine(P[i])){ci=i;break}
+    /* لو آخر سطر شكله اسم بس مش عميل معروف، وفيه قبله سطر لعميل معروف → ده العميل */
+    if(ci>=0&&opt&&opt.known&&opt.known.length){const nm=i=>{const L=P[i].x.split('\n').map(s=>s.trim()).filter(Boolean);return this.splitAt(L[L.length-1]).cl};
+      if(this.resolve(nm(ci),opt.known,opt.alias).how==='new')for(let i=ci-1;i>=0;i--)if(this.isClientLine(P[i])&&this.resolve(nm(i),opt.known,opt.alias).how!=='new'){ci=i;break}}
+    const hasWork=P.some(m=>m.kind==='img'||m.kind==='doc')||P.some(m=>m.x&&/سلندر|سليف|cylinder|عكس|سطح|reverse|surface|دستور|لون|colou?r|سيلا|ديبون|1\.14|1\.7|2\.54|3\.94/i.test(this.DIG(m.x)));
+    if(ci<0||!hasWork)return null;
+    const cm=P[ci],lines=cm.x.split('\n').map(s=>s.trim()).filter(Boolean),raw=lines[lines.length-1],{cl,at}=this.splitAt(raw);
+    const texts=P.filter(m=>m.x).map(m=>m===cm?lines.slice(0,-1).join('\n'):m.x).filter(Boolean);
+    const spec=this.spec(texts.join('\n'));
+    const files=P.filter(m=>m.kind==='doc'&&m.fn).map(m=>m.fn),imgs=P.filter(m=>m.kind==='img').length,aud=P.filter(m=>m.kind==='aud').length;
+    if(!spec.op&&files.length){const f=files.find(n=>/\.(pdf|ai|psd|eps|jpe?g|png|tiff?)$/i.test(n));if(f)spec.op=f.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*(final|approved|اعتماد|نهائي)\b.*$/i,'').trim()}
+    return{id:this.jid(P[0],raw),s:P[0].s,imgIds:P.filter(m=>m.kind==='img').map(m=>m.id),from:P[0].ts,to:P[P.length-1].ts,ended,clRaw:raw,cl,at,text:texts.join('\n'),spec,files,imgs,aud,ids:P.map(m=>m.id)}},
+  /* ---- 4) ربط اسم العميل المكتوب بعميل معروف في السيستم ----
+     known: أسماء العملاء الموجودة، alias: أسماء اتصححت قبل كده {اسم مكتوب (normalized) → الاسم الصح} */
+  lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;const d=[...Array(b.length+1).keys()];
+    for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]},
+  K:s=>WAJ.N(WAJ.DIG(s)).replace(/\b(شركه|شركة|مصنع|ا|م|مكتب)\b/g,' ').replace(/\s+/g,''),
+  resolve(name,known,alias){const k=this.K(name);if(!k)return{cl:name,how:'none'};if(alias&&alias[k])return{cl:alias[k],how:'alias'};
+    let best=null,bd=9;for(const c of known){const ck=this.K(c);if(!ck)continue;if(ck===k)return{cl:c,how:'exact'};
+      const d=this.lev(k,ck),lim=k.length>=8?2:k.length>=4?1:0;if(d<=lim&&d<bd){bd=d;best=c}
+      else if(k.length>=4&&ck.length>=4&&(ck.startsWith(k)||k.startsWith(ck))&&bd>1){bd=1.5;best=c}}
+    return best?{cl:best,how:'near'}:{cl:name.trim(),how:'new'}},
+  /* رقم ثابت للشغلانة: نفس الشغلانة لو جت من الإضافة أو من ملف التصدير تاخد نفس الرقم فمتتكررش */
+  jid(m,cl){const k=this.N(m.s)+'|'+Math.floor(m.ts/60000)+'|'+(m.kind||'')+'|'+this.N(m.fn||m.x||'').slice(0,24)+'|'+this.N(cl||'');let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return'waj_'+Math.floor(m.ts/60000).toString(36)+h.toString(36)},
+  /* ---- 3) المواصفات من الكلام ---- */
+  spec(t){const T=this.DIG(t),P={},f=(re)=>{const m=re.exec(T);return m?m[1]:''};
+    const th2=f(/(?:سمك|سيريل|سريل|اكلاشيه|اكلشيه|الكليشه|كليشه|الكليشة|كليشة|thickness)\s*[:=]?\s*(\d(?:\.\d+)?)/i);P.th=th2||(/(?:^|[^\d])(1\.14|1\.7|2\.54|3\.94|3\.18)(?![\d])/.exec(T)||[])[1]||'';
+    if(!P.th){const m=/(?:تنفيذ|سمك)\s*(\d(?:\.\d+)?)\s*(?:مل|ملي|ملى|مم|mm)/i.exec(T);if(m)P.th=m[1]}
+    if(/عكس|reverse|داخلي|داخلى/i.test(T))P.pt='عكسي';else if(/سطح|surface|خارجي|خارجى/i.test(T))P.pt='سطحي';
+    P.cir=f(/(?:سلندر|سليف|سلند|cylinder|sleeve)\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)/i);if(P.cir&&+P.cir>200)P.cir=String(+P.cir/10);
+    P.cmp=f(/(?:دي?ستور\S*|دي?ستر\S*|انضغاط\S*(?:\s*طباعي)?|ضغط|dis(?:tortion)?)\s*[:=]?\s*(\d+(?:\.\d+)?)/i);if(P.cmp&&+P.cmp<2&&+P.cmp>0)P.cmp=String(Math.round(+P.cmp*100)/10); /* 0.6 سم = 6 مم */
+    const BAND='(?:\\s*(?:بندات|بند|باندات|باندا|باند|band\\S*|وحدات|وحده|وحدة|تكرار))?';
+    P.rw=f(/تكرار\s*(?:في\s*|ف\s*)?(?:ال)?عرض\s*[:=]?\s*(\d+)/i)||f(new RegExp('(\\d+)'+BAND+'\\s*(?:في|ف|فى)\\s*العرض','i'))||f(/عدد\s*(\d+)\s*(?:في|ف|فى)\s*العرض/i);
+    P.rh=f(/تكرار\s*(?:في\s*|ف\s*)?(?:ال)?(?:طول|محيط)\s*[:=]?\s*(\d+)/i)||f(new RegExp('(\\d+)'+BAND+'\\s*(?:في|ف|فى)\\s*(?:المحيط|الطول|السلندر|السليف)','i'))||f(/عدد\s*(\d+)\s*(?:في|ف|فى)\s*(?:المحيط|الطول|السلندر)/i);
+    P.sw=f(/(?:^|\s)(?:عرض|width)\s*[:=]?\s*(\d{1,3}(?:\.\d+)?)\s*(?:سم|cm)/i);
+    {const m=/(\d+(?:\s*\+\s*\d+)*)\s*(?:لون|ألوان|الوان|colou?rs?)/i.exec(T);if(m)P.col=m[1].replace(/\s/g,'')}
+    P.scr=f(/(?:شبك\S*|lpi)\s*[:=]?\s*(\d{2,3})/i)||f(/(\d{2,3})\s*lpi/i);
+    const mt=/سيلا|ديبون|dupont|نايلون برنت|نايون برنت|استرونج|فلنت|flint|جيم فليكس|لاكي/i.exec(T);if(mt)P.mt=mt[0].replace(/نايون/,'نايلون').replace(/dupont/i,'ديبون').replace(/flint/i,'فلنت');
+    if(/بدون\s*(?:ال)?[اأ]بيض|من غير\s*(?:ال)?[اأ]بيض|no white/i.test(T))P.noW=1;
+    if(/بروف|نبعت الفصل|ابعت الفصل|ارسال الفصل|للاعتماد|للإعتماد|للأعتماد|اعتماد قبل/i.test(T))P.proof=1;
+    if(/ضرور|مستعجل|النهارد|حالا|حالًا|urgent|🚨/i.test(T))P.urg=1;
+    for(const k of Object.keys(P))if(P[k]===''||P[k]==null)delete P[k];
+    return P}
+};
+
+
+/* ===================== 📥 شغل جروب واتساب ← أوامر مقترحة =====================
+   مصدرين للرسايل:
+   1) إضافة كروم «VIVID واتساب» على الكمبيوتر اللي فاتح واتساب ويب: بتبعت كل رسالة جديدة في الجروب للسيستم أول بأول.
+   2) «تصدير المحادثة» من الموبايل (txt أو zip): بديل لو الإضافة مش شغالة.
+   الرسايل بتتقسم لشغلانات (WAJ)، وكل شغلانة بتبقى «أمر مقترح» في الصندوق عند التخطيط والمديرين على كل الأجهزة.
+   الشغلانة بتتخزن في O.files (نوع waj) عشان تتزامن من غير تعديل في السيرفر، والقديم اللي اتقفل بيتمسح بعد 14 يوم.
+   الصور بتفضل على الجهاز اللي لقطها لحد ما تتحوّل لأمر (ساعتها بتترفع مع الأمر مرة واحدة). */
+const WAIN={
+  KEEP:14*864e5,
+  cfg(){const c=O.waCfg||{};return{group:c.group||'Approved vivid',reps:Object.assign({'Bassant Vivid Flexo':'بسنت','احمد سعيد مبيعات':'احمد سعيد','Radwa Farrag Vivid Flexo':'رضوي','Sameh Diap Inciflexo':'سامح'},c.reps||{}),alias:c.alias||{},mute:c.mute||[]}},
+  setCfg(p){O.waCfg=Object.assign({},O.waCfg||{},p);save()},
+  can(){return !ME||canPlan()||isMgr()},
+  all(){return Object.entries(O.files||{}).filter(([k,v])=>v&&v.kind==='waj').map(([k,v])=>Object.assign({id:k},v))},
+  open_(){return this.all().filter(j=>j.st==='new')},
+  known(){const s=new Set();try{clientList().forEach(c=>{const n=c.name||(c.names&&[...c.names.keys()][0]);if(n)s.add(String(n).trim())})}catch(e){}
+    ROWS.forEach(r=>{if(r.cl)s.add(String(r.cl).trim())});Object.values(O.clients||{}).forEach(p=>{if(p&&p.name)s.add(String(p.name).trim())});return[...s]},
+  /* شغلانات جديدة → الصندوق (اللي موجود أو اتقفل قبل كده مش بيتكرر) */
+  add(jobs,src){const tomb=this.tomb(),known=this.known(),C=this.cfg();let n=0;const added=[];
+    for(const j of jobs){if((O.files||{})[j.id]||tomb.has(j.id))continue;if(C.mute.includes(j.s))continue;
+      const r=WAJ.resolve(j.cl,known,C.alias);
+      O.files[j.id]={kind:'waj',st:'new',src,s:j.s,t:new Date(j.from).toISOString(),t2:new Date(j.to).toISOString(),raw:j.clRaw,cl:r.cl,how:r.how,at:j.at||'',
+        spec:j.spec,text:String(j.text||'').slice(0,3000),files:(j.files||[]).slice(0,12),imgs:j.imgs||0,aud:j.aud||0,imgIds:(j.imgIds||[]).slice(0,8),dev:src==='ext'?this.dev():''};
+      n++;added.push(j.id)}
+    if(n){save();try{rerender()}catch(e){}}return{n,added}},
+  dev(){let d=localStorage.getItem('vivid_dev_id');if(!d){d=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vivid_dev_id',d)}catch(e){}}return d},
+  /* الشغلانات اللي اتمسحت بعد ما اتقفلت: بنفتكر أرقامها على الجهاز عشان استيراد قديم مايرجّعهاش */
+  tomb(){try{return new Set(JSON.parse(localStorage.getItem('vivid_waj_tomb')||'[]'))}catch(e){return new Set()}},
+  prune(){const now=Date.now(),T=this.tomb();let ch=0;for(const j of this.all()){if(j.st!=='new'&&now-new Date(j.done||j.t).getTime()>this.KEEP){O.files[j.id]=null;delete O.files[j.id];T.add(j.id);ch++}}
+    if(ch){try{localStorage.setItem('vivid_waj_tomb',JSON.stringify([...T].slice(-5000)))}catch(e){}save()}},
+  /* ---- من الإضافة ---- */
+  BUF:'wa:buf',
+  async ingest(list){if(!list||!list.length)return;let buf=[];try{const v=await IMGIDB.get(this.BUF);if(v&&v.list)buf=v.list}catch(e){}
+    const have=new Set(buf.map(m=>m.id));
+    for(const m of list){if(!m||!m.id||have.has(m.id))continue;have.add(m.id);
+      if(m.img){try{const b=await (await fetch(m.img)).blob();await IMGIDB.put('wa:'+m.id,{blob:b,w:m.w||1,h:m.h||1,name:(m.fn||'واتساب')+'.jpg',at:Date.now()})}catch(e){console.warn('WA img',e)}}
+      const x=Object.assign({},m);delete x.img;buf.push(x)}
+    const cut=Date.now()-4*864e5;buf=buf.filter(m=>m.ts>cut).sort((a,b)=>a.ts-b.ts);
+    try{await IMGIDB.put(this.BUF,{list:buf,at:Date.now()})}catch(e){}
+    this.last=Date.now();try{localStorage.setItem('vivid_wa_last',String(this.last))}catch(e){}
+    return this.run(buf)},
+  async run(buf){if(!buf){try{const v=await IMGIDB.get(this.BUF);buf=v&&v.list||[]}catch(e){buf=[]}}if(!buf.length)return{n:0};
+    const r=WAJ.segment(buf,{now:Date.now(),known:this.known(),alias:this.cfg().alias});return this.add(r.jobs,'ext')},
+  /* ---- من ملف التصدير ---- */
+  async readExport(file){const u8=new Uint8Array(await file.arrayBuffer());
+    if(u8[0]===0x50&&u8[1]===0x4b){const dv=new DataView(u8.buffer);let e=u8.length-22;while(e>0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<=0)throw Error('ملف zip بايظ');
+      let p=dv.getUint32(e+16,true);const cnt=dv.getUint16(e+10,true);const td=new TextDecoder();let best=null;
+      for(let i=0;i<cnt;i++){const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+        const name=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!/\.txt$/i.test(name))continue;
+        const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true),raw=u8.subarray(lo+30+ln+lx,lo+30+ln+lx+cs);
+        const data=meth===8?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):raw;
+        const t=td.decode(data);if(!best||/chat/i.test(name))best=t}
+      if(!best)throw Error('مفيش ملف محادثة (txt) جوه الـ zip');return best}
+    return new TextDecoder().decode(u8)},
+  async importFile(file,days){const txt=await this.readExport(file);const msgs=WAJ.parseExport(txt);if(!msgs.length)throw Error('الملف ده مش تصدير محادثة واتساب');
+    const r=WAJ.segment(msgs,{now:Date.now(),known:this.known(),alias:this.cfg().alias}),from=days?Date.now()-days*864e5:0,jobs=r.jobs.filter(j=>j.to>=from);
+    const res=this.add(jobs,'imp');return{all:jobs.length,n:res.n,msgs:msgs.length}},
+  /* ---- تحويل لأمر ---- */
+  PEND:null,
+  async convert(id,kind){const j=(O.files||{})[id];if(!j)return;const C=this.cfg();
+    const box=document.querySelector('#wainDlg [data-j="'+CSS.escape(id)+'"]');const inp=box&&box.querySelector('.wjCl');const cl=(inp&&inp.value.trim())||j.cl;
+    if(cl&&(WAJ.K(cl)!==WAJ.K(j.cl)||j.how==='new'||j.how==='near')){const al=Object.assign({},C.alias);al[WAJ.K(j.raw.split(/\s+(?:ف|في|فى)\s+/)[0])]=cl;this.setCfg({alias:al})}
+    const files=[];for(const iid of j.imgIds||[]){try{const v=await IMGIDB.get('wa:'+iid);if(v&&v.blob)files.push(new File([v.blob],v.name||'واتساب.jpg',{type:v.blob.type||'image/jpeg'}))}catch(e){}}
+    const S=j.spec||{},lines=[];lines.push('📲 جروب واتساب — '+j.s+' — '+this.fmt(j.t));if(j.at)lines.push('📍 '+j.at);
+    if(S.noW)lines.push('⚪ بدون أبيض');if(S.proof)lines.push('📤 ابعت البروفة/الفصل للاعتماد قبل التنفيذ');if(S.urg)lines.push('🚨 مستعجل');
+    if(j.files&&j.files.length)lines.push('📎 ملفات في الجروب (نزّلها من واتساب): '+j.files.join(' ، '));
+    if(j.imgs>files.length)lines.push('🖼 '+(j.imgs-files.length)+' صورة في الجروب مش على الجهاز ده');
+    const dl=document.getElementById('wainDlg');if(dl&&dl.open)dl.close();
+    shNewOrder(kind,lines.join('\n')+'\n'+j.text,files);if(!dlg.open)return;
+    const put=(k,v)=>{const e=el(k);if(!e||v==null||v==='')return;if(e.tagName==='SELECT'){const o=[...e.options].find(o=>o.value===String(v)||o.text===String(v)||norm(o.text)===norm(String(v)));if(!o)return;e.value=o.value}else e.value=v;e.classList.add('shFill')};
+    put('cl',cl);try{el('cl').dispatchEvent(new Event('input',{bubbles:true}));el('cl').dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}
+    for(const k of ['op','th','pt','cir','cmp','rw','rh','sw','col','scr','mt'])put(k,S[k]);
+    const rep=C.reps[j.s]||clientRep(cl);if(rep)put('rep',rep);try{updateCalc()}catch(e){}
+    const b=$('#shBanner'),nf=document.querySelectorAll('#frm .shFill').length;
+    if(b)b.innerHTML='📥 <b>من جروب واتساب</b> — '+esc(j.s)+' · '+esc(this.fmt(j.t))+' — '+(nf?'اتملت '+nf+' خانة (باللون الأخضر)، راجعها قبل الحفظ.':'املا الخانات.')+' كلام الرسالة كله في الملاحظات'+(files.length?'، و'+files.length+' صورة هتتعلّق على الأمر بعد الحفظ.':'.')+(j.files&&j.files.length?' <b>الملفات ('+j.files.length+') لسه في واتساب — نزّلها وحطها في الأمر.</b>':'');
+    this.PEND=id},
+  done(id,oid){const j=(O.files||{})[id];if(!j)return;O.files[id]=Object.assign({},j,{st:'done',oid:oid==null?'':String(oid),by:meName(),done:new Date().toISOString()});save()},
+  skip(id,undo){const j=(O.files||{})[id];if(!j)return;O.files[id]=Object.assign({},j,undo?{st:'new',by:'',done:''}:{st:'skip',by:meName(),done:new Date().toISOString()});save()},
+  fmt(t){const d=new Date(t);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0'),td=new Date();const same=d.toDateString()===td.toDateString();
+    return (same?'النهارده':p(d.getDate())+'/'+p(d.getMonth()+1))+' '+(d.getHours()%12||12)+':'+p(d.getMinutes())+(d.getHours()<12?' ص':' م')},
+  extState(){const t=+(localStorage.getItem('vivid_wa_last')||0),hb=+(localStorage.getItem('vivid_wa_hb')||0);return{t,hb,on:Date.now()-hb<90e3}},
+  /* ---- الشاشة ---- */
+  TAB:'new',
+  async show(){let d=document.getElementById('wainDlg');if(!d){d=document.createElement('dialog');d.id='wainDlg';d.className='wainDlg';document.body.appendChild(d)}
+    this.prune();await this.draw(d);if(!d.open)d.showModal()},
+  async draw(d){const A=this.all(),C=this.cfg(),L=A.filter(j=>j.st===this.TAB).sort((a,b)=>this.TAB==='new'?a.t<b.t?1:-1:(a.done||'')<(b.done||'')?1:-1),cnt=s=>A.filter(j=>j.st===s).length,X=this.extState();
+    const reps=[...new Set([...document.querySelectorAll('#dlReps option')].map(o=>o.value).filter(Boolean))];
+    const chips=S=>{const n={th:'سمك',pt:'',cir:'سلندر',cmp:'دستورشن',rw:'في العرض',rh:'في المحيط',sw:'عرض',col:'لون',scr:'شبكية',mt:''},o=[];
+      if(S.op)o.push('<b>'+esc(S.op)+'</b>');for(const k of ['th','pt','cir','cmp','rw','rh','sw','col','scr','mt'])if(S[k])o.push(k==='rw'||k==='rh'||k==='col'?esc(S[k])+' '+n[k]:(n[k]?n[k]+' ':'')+esc(S[k]));
+      if(S.noW)o.push('بدون أبيض');if(S.proof)o.push('📤 بروفة قبل التنفيذ');if(S.urg)o.push('🚨 مستعجل');return o.map(x=>'<span class="wjChip">'+x+'</span>').join('')};
+    const howB={exact:['✓ عميل معروف','ok'],alias:['✓ اتصحح قبل كده','ok'],near:['≈ قريب من اسم في السيستم — اتأكد','near'],new:['🆕 مش في السيستم — اتأكد من الاسم','new'],none:['؟ مفيش اسم عميل','new']};
+    const card=j=>{const hb=howB[j.how]||howB.new,local=j.dev&&j.dev===this.dev();
+      return`<div class="wjCard${j.spec&&j.spec.urg?' urg':''}" data-j="${esc(j.id)}">
+        <div class="wjTop"><span class="wjWho">${esc(j.s)}${C.reps[j.s]?' <small>('+esc(C.reps[j.s])+')</small>':''}</span><span class="wjT">${esc(this.fmt(j.t))}</span></div>
+        <div class="wjClRow"><input class="wjCl" list="dlCl" value="${esc(j.cl)}" ${j.st!=='new'?'disabled':''}><span class="wjHow ${hb[1]}">${hb[0]}</span>${j.at?'<span class="wjAt">📍 '+esc(j.at)+'</span>':''}${j.raw&&j.raw!==j.cl?'<span class="wjRaw">مكتوب: «'+esc(j.raw)+'»</span>':''}</div>
+        <div class="wjChips">${chips(j.spec||{})||'<span class="hint">مفيش مواصفات واضحة — راجع الكلام</span>'}</div>
+        ${j.text?`<details class="wjTx"><summary>الكلام (${j.text.split('\n').length} سطر)</summary><pre>${esc(j.text)}</pre></details>`:''}
+        <div class="wjMedia">${j.imgs?'<span>🖼 '+j.imgs+' صورة'+(j.imgIds&&j.imgIds.length&&local?'':' (في الجروب)')+'</span>':''}${(j.files||[]).map(f=>'<span>📎 '+esc(f)+'</span>').join('')}${j.aud?'<span>🎤 '+j.aud+' فويس — اسمعه في واتساب</span>':''}</div>
+        <div class="wjThumbs" data-th="${esc(j.id)}"></div>
+        <div class="wjAct">${j.st==='new'?`<button class="btn sm pri" data-k="wo">🔩 أمر حفر</button><button class="btn sm" data-k="ds">📝 أمر تصميم</button><button class="btn sm ghost" data-k="skip">✖ مش شغل</button>`
+          :`<span class="hint">${j.st==='done'?'✓ اتعمل أمر'+(j.oid&&BYID.get(isNaN(j.oid)?j.oid:+j.oid)?' '+esc(BYID.get(isNaN(j.oid)?j.oid:+j.oid).c||''):''):'✖ اتعلّم مش شغل'} — ${esc(j.by||'')} ${esc(this.fmt(j.done))}</span>${j.st==='skip'?'<button class="btn sm ghost" data-k="undo">↩ رجّعه</button>':''}`}</div></div>`};
+    d.innerHTML=`<div class="wainHead"><h3>📥 شغل جروب واتساب <small>«${esc(C.group)}»</small></h3><button class="btn" type="button" data-x>إغلاق</button></div>
+      <div class="wainBar"><div class="seg">${[['new','جديد'],['done','اتعمل'],['skip','مش شغل']].map(([k,n])=>`<button type="button" class="${this.TAB===k?'on':''}" data-tab="${k}">${n} (${cnt(k)})</button>`).join('')}</div>
+        <span class="wainExt ${X.on?'on':''}" title="إضافة كروم على جهاز واتساب ويب">${X.on?'🟢 الإضافة شغالة على الجهاز ده':X.t?'⚪ آخر رسالة من الإضافة '+esc(this.fmt(X.t)):'⚪ الإضافة مش متركبة على الجهاز ده'}</span>
+        <label class="btn sm">📂 استيراد تصدير المحادثة<input type="file" accept=".txt,.zip,text/plain,application/zip" hidden id="wainImp"></label>
+        <select id="wainDays" title="استورد شغل آخر…"><option value="2">آخر يومين</option><option value="7" selected>آخر أسبوع</option><option value="30">آخر شهر</option></select>
+        ${isMgr()||!ME?'<button type="button" class="btn sm ghost" id="wainSet">⚙ الإعدادات</button>':''}</div>
+      <div class="wainList">${L.map(card).join('')||`<div class="empty2">${this.TAB==='new'?'مفيش شغل جديد. أول ما رسالة شغل تنزل في الجروب وتتقفل بـ //// هتظهر هنا.':'مفيش حاجة هنا.'}</div>`}</div>
+      <p class="hint">الشغلانة بتتقفل لما المندوب يكتب //// بعد اسم العميل، أو بعد 20 دقيقة من آخر سطر لو كان اسم عميل. اللي بيتقفل بيتمسح من هنا بعد 14 يوم (الأمر نفسه فيه كلام الرسالة في الملاحظات).</p>
+      <datalist id="dlCl">${this.known().slice(0,3000).map(c=>'<option value="'+esc(c)+'">').join('')}</datalist>`;
+    d.querySelector('[data-x]').onclick=()=>d.close();
+    d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{this.TAB=b.dataset.tab;this.draw(d)});
+    d.querySelector('#wainImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=await this.importFile(f,+d.querySelector('#wainDays').value);toast('اتقرت '+r.msgs+' رسالة — '+r.all+' شغلانة في الفترة دي، منهم '+r.n+' جديدة');this.TAB='new';this.draw(d)}catch(er){alert('تعذر الاستيراد: '+er.message)}};
+    const st=d.querySelector('#wainSet');if(st)st.onclick=()=>this.settings(()=>this.draw(d));
+    d.querySelectorAll('.wjCard').forEach(c=>{const id=c.dataset.j;c.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+      if(k==='wo'||k==='ds')this.convert(id,k==='wo'?'wo':'ds');else if(k==='skip'){this.skip(id);this.draw(d)}else if(k==='undo'){this.skip(id,1);this.draw(d)}})});
+    /* الصور اللي على الجهاز ده */
+    for(const j of L){const box=d.querySelector('[data-th="'+CSS.escape(j.id)+'"]');if(!box||!(j.imgIds||[]).length)continue;
+      for(const iid of j.imgIds.slice(0,6)){try{const v=await IMGIDB.get('wa:'+iid);if(v&&v.blob){const u=URL.createObjectURL(v.blob);box.insertAdjacentHTML('beforeend','<a href="'+u+'" target="_blank"><img src="'+u+'" alt=""></a>')}}catch(e){}}}},
+  settings(cb){const C=this.cfg(),q=document.createElement('dialog');q.className='hrPermDlg';
+    const senders=[...new Set(this.all().map(j=>j.s).concat(Object.keys(C.reps)))].sort();
+    const reps=[...new Set([...document.querySelectorAll('#dlReps option')].map(o=>o.value).filter(Boolean))];
+    q.innerHTML=`<h3>⚙ إعدادات جروب واتساب</h3><label>اسم الجروب (زي ما هو مكتوب في واتساب بالظبط)<input id="wsG" value="${esc(C.group)}"></label>
+      <h4>مين بيبعت شغل لمين من المبيعات</h4><table class="t"><thead><tr><th>اللي بيبعت في الجروب</th><th>المندوب في السيستم</th><th>تجاهل رسايله</th></tr></thead><tbody>
+      ${senders.map(s=>`<tr><td>${esc(s)}</td><td><input data-s="${esc(s)}" list="dlRepsW" value="${esc(C.reps[s]||'')}" placeholder="من ملف العميل"></td><td style="text-align:center"><input type="checkbox" data-m="${esc(s)}" ${C.mute.includes(s)?'checked':''}></td></tr>`).join('')}</tbody></table>
+      <datalist id="dlRepsW">${reps.map(r=>'<option value="'+esc(r)+'">').join('')}</datalist>
+      <p class="hint">أسماء العملاء اللي اتصححت (${Object.keys(C.alias).length}) بتتحفظ لوحدها لما تعدّل اسم العميل قبل ما تعمل الأمر.</p>
+      <div class="row"><button class="btn pri" id="ok">حفظ</button><button class="btn" id="cx">إلغاء</button></div>`;
+    document.body.appendChild(q);q.showModal();q.querySelector('#cx').onclick=()=>q.remove();
+    q.querySelector('#ok').onclick=()=>{const R={};q.querySelectorAll('[data-s]').forEach(i=>{if(i.value.trim())R[i.dataset.s]=i.value.trim()});
+      const M=[...q.querySelectorAll('[data-m]:checked')].map(i=>i.dataset.m);this.setCfg({group:q.querySelector('#wsG').value.trim()||'Approved vivid',reps:R,mute:M});q.remove();toast('اتحفظت إعدادات الجروب');if(cb)cb()}}
+};
+window.WAIN=WAIN;
+/* بعد حفظ أمر جاي من الصندوق: نعلّم الشغلانة إنها اتعملت */
+{const _cmW=commit;commit=function(){const P=WAIN.PEND;const id=_cmW.apply(this,arguments);if(id!=null&&P){WAIN.PEND=null;WAIN.done(P,id)}return id}}
+{const _ofW=openForm;openForm=function(){WAIN.PEND=null;return _ofW.apply(this,arguments)}}
+/* الإضافة ↔ السيستم */
+addEventListener('message',e=>{if(e.source!==window||!e.data||!e.data.vividWA)return;const D=e.data;
+  try{localStorage.setItem('vivid_wa_hb',String(Date.now()))}catch(_){}
+  if(D.vividWA==='hello'){window.postMessage({vividWAready:1,group:WAIN.cfg().group,ok:!!ME&&WAIN.can()},'*');return}
+  if(D.vividWA==='msgs'){if(!ME||!SYNC.on){window.postMessage({vividWAwait:1},'*');return}
+    WAIN.ingest(D.list||[]).then(r=>{window.postMessage({vividWAack:(D.list||[]).map(m=>m.id)},'*');if(r&&r.n)toast('📥 '+r.n+' شغلانة جديدة من جروب واتساب')}).catch(er=>console.error('WAIN',er))}});
+setInterval(()=>{try{if(ME&&SYNC.on&&WAIN.extState().on)WAIN.run().then(r=>{if(r&&r.n)toast('📥 '+r.n+' شغلانة جديدة من جروب واتساب')})}catch(e){}},60e3);
+/* كارت في الرئيسية */
+{const _rhW=renderHome;renderHome=function(){const r=_rhW.apply(this,arguments);try{if(ME&&WAIN.can()){const box=$('#homeBox');if(box&&!box.querySelector('.wainHome')){const N=WAIN.open_(),X=WAIN.extState();
+  const h=`<div class="card wainHome${N.length?' has':''}"><div class="wainHomeIn"><b>📥 شغل جروب واتساب</b><span>${N.length?N.length+' شغلانة مستنية أمر':'مفيش شغل جديد'}</span>${N.slice(0,3).map(j=>'<small>'+esc(j.cl)+' · '+esc(WAIN.fmt(j.t))+'</small>').join('')}<button type="button" class="btn sm${N.length?' pri':''}">افتح</button></div></div>`;
+  const A=box.querySelector('.apps');if(A)A.insertAdjacentHTML('afterend',h);else box.insertAdjacentHTML('afterbegin',h);box.querySelector('.wainHome button').onclick=()=>WAIN.show()}}}catch(e){console.error(e)}return r}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.wainDlg{width:min(980px,97vw);max-height:94vh;padding:0;border-radius:14px}
+.wainHead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line,#334);position:sticky;top:0;background:var(--surface,#111827);z-index:2}.wainHead h3{margin:0}.wainHead small{opacity:.7;font-weight:400}
+.wainBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}.wainBar .seg{display:flex;border:1px solid var(--line,#334);border-radius:10px;overflow:hidden}.wainBar .seg button{background:none;border:0;padding:6px 12px;color:inherit;cursor:pointer}.wainBar .seg button.on{background:var(--acc,#2563eb);color:#fff}
+.wainExt{font-size:12px;opacity:.85;margin-inline-start:auto}.wainExt.on{color:#22c55e;opacity:1}
+.wainList{padding:4px 16px 8px;display:grid;gap:10px}
+.wjCard{border:1px solid var(--line,#334);border-radius:12px;padding:10px 12px;display:grid;gap:7px}.wjCard.urg{border-color:#ef4444}
+.wjTop{display:flex;justify-content:space-between;font-size:12.5px;opacity:.85}.wjWho small{opacity:.8}
+.wjClRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wjCl{font-size:16px;font-weight:700;min-width:200px;flex:0 1 280px}
+.wjHow{font-size:11.5px;border-radius:20px;padding:2px 8px}.wjHow.ok{background:#16a34a22;color:#22c55e}.wjHow.near{background:#d9770622;color:#f59e0b}.wjHow.new{background:#dc262622;color:#f87171}
+.wjAt,.wjRaw{font-size:12px;opacity:.8}
+.wjChips{display:flex;flex-wrap:wrap;gap:5px}.wjChip{background:var(--chip,#1f2937);border:1px solid var(--line,#334);border-radius:8px;padding:2px 8px;font-size:12.5px}
+.wjTx pre{white-space:pre-wrap;margin:6px 0 0;font:inherit;font-size:12.5px;max-height:220px;overflow:auto;background:var(--chip,#0b1220);padding:8px;border-radius:8px}
+.wjMedia{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;opacity:.9}.wjThumbs{display:flex;gap:6px;flex-wrap:wrap}.wjThumbs:empty{display:none}.wjThumbs img{height:90px;border-radius:8px;border:1px solid var(--line,#334)}
+.wjAct{display:flex;gap:6px;flex-wrap:wrap}
+.wainHome .wainHomeIn{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.wainHome.has{border-color:#22c55e}.wainHome small{opacity:.75}.wainHome button{margin-inline-start:auto}
+</style>`);
 
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
