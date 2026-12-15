@@ -7819,7 +7819,7 @@ setInterval(()=>{try{BKX.auto()}catch(e){}},60000);setTimeout(()=>{try{BKX.auto(
 
 /* ===== طلبات الشراء: المخازن والمدير — جديد ← اتطلب من المورد ← اتستلم (أو اتلغى) ===== */
 const PO_ST=['جديد','اتطلب من المورد','اتستلم جزئي','اتستلم','ملغي'],PO_OPEN=['جديد','اتطلب من المورد','اتستلم جزئي'];
-const PO_UNITS=['فرخ','م²','قطعة','كيلو','لتر','علبة','رول','كرتونة'];
+const PO_UNITS=['فرخ','م²','قطعة','كيلو','لتر','برميل','علبة','رول','كرتونة'];
 const PO={F:{st:'open',q:''},
   canEdit:()=>!ME||hasAny(['manager','store']),mgr:()=>!ME||hasRole('manager'),
   list(){return Object.entries(O.po||{}).filter(([,p])=>p&&!p.del).map(([id,p])=>Object.assign({id},p)).sort((a,b)=>String(a.t).localeCompare(String(b.t))||String(a.id).localeCompare(String(b.id)))},
