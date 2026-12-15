@@ -8453,6 +8453,28 @@ const STX_INJ="<style>header.o-navbar .o-nav-brand,#tabs,.header-date,.o-cp{disp
 window.VIVID_ST={canPO:()=>typeof PO!=='undefined'&&(!ME||hasAny(['manager','store']))&&tabAllowed('po'),
   po(items){showTab('po');setTimeout(()=>{try{PO.form(null,items)}catch(e){console.error(e)}},300)},
   open(){try{return PO.list().filter(p=>PO_OPEN.includes(p.st)).length}catch(e){return 0}},goPO(){showTab('po')}};
+/* v55: البواقي المتاحة بالمقاس (طول × عرض) + فلتر «محتاج قطعة قد إيه» */
+offcutsDlg=function(){if(typeof STS==='undefined'||!STS.loaded)return toast('بيانات المخازن لسه بتتحمّل');
+  const TX=STS.all('st_tx').map(r=>r.data).filter(Boolean),B=ST.compute_balances(TX),r1=x=>Math.round((+x||0)*10)/10;
+  const G=new Map();/* خامة|سمك → {area, pcs:Map(L×W → count)} */
+  for(const [k,v] of B){const [m,th,pt]=JSON.parse(k);if(pt==='باقية'&&v>0.0005)G.set(m+'|'+th,{m,th:+th,area:v,pcs:new Map()})}
+  for(const t of TX){if(t.paperType!=='باقية')continue;const g=G.get(t.material+'|'+(+t.thickness));if(!g)continue;
+    let L=r1(t.finalLength),W=r1(t.finalWidth);if(!(L>0&&W>0))continue;if(W>L)[L,W]=[W,L];const key=L+'×'+W,n=Math.trunc(+t.count||0)||1,mv=t.movementType;
+    const s=mv==='صرف'?-n:(mv==='إضافة'||mv==='رصيد أول المدة')?n:0;g.pcs.set(key,(g.pcs.get(key)||0)+s)}
+  const L=[...G.values()].map(g=>{const pcs=[...g.pcs].filter(([,n])=>n>0).map(([k,n])=>{const [a,b]=k.split('×').map(Number);return{L:a,W:b,n,ar:a*b*n/1e4}}).sort((x,y)=>y.L*y.W-x.L*x.W);
+    const pa=pcs.reduce((s,p)=>s+p.ar,0);return Object.assign(g,{list:pcs,rest:Math.max(0,g.area-pa)})}).sort((a,b)=>String(a.m).localeCompare(String(b.m),'ar')||a.th-b.th);
+  const d=document.createElement('dialog');d.className='hrPermDlg ocDlg';d.innerHTML=`<h3>البواقي المتاحة في المخزن</h3><p class="hint">قبل ما تفتح فرخ جديد، شوف لو فيه باقية من نفس الخامة والسمك تكفي الشغلانة. المقاسات بالسنتي.</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="ocQ" placeholder="فلتر بالخامة أو السمك" style="flex:1 1 180px"><span class="hint">محتاج قطعة:</span><input id="ocL" type="number" min="0" step="0.5" placeholder="طول" style="width:80px"><span>×</span><input id="ocW" type="number" min="0" step="0.5" placeholder="عرض" style="width:80px"></div>
+   <div id="ocB"></div><div class="row" style="margin-top:10px"><button class="btn" id="ocX">قفل</button></div>`;
+  document.body.appendChild(d);d.showModal();
+  const draw=()=>{const q=norm(d.querySelector('#ocQ').value||''),nl=+d.querySelector('#ocL').value||0,nw=+d.querySelector('#ocW').value||0,need=nl>0&&nw>0;
+    const fits=p=>!need||(p.L>=Math.max(nl,nw)&&p.W>=Math.min(nl,nw));
+    const R=L.filter(g=>!q||norm(g.m+' '+g.th).includes(q)).map(g=>Object.assign({},g,{show:g.list.filter(fits)})).filter(g=>!need||g.show.length);
+    d.querySelector('#ocB').innerHTML=R.length?R.map(g=>`<div class="ocG"><div class="ocH"><b>${esc(g.m)} ${g.th}</b><span class="hint">إجمالي البواقي ${fm2(g.area)} م²</span></div>
+      ${g.show.length?`<div class="ocP">${g.show.map(p=>`<span class="ocC${need?' fit':''}"><b>${p.L} × ${p.W}</b>${p.n>1?` <small>(${p.n} قطع)</small>`:''}</span>`).join('')}</div>`:''}
+      ${!need&&g.rest>0.005?`<div class="hint">${fm2(g.rest)} م² مسجلة بالمساحة بس (من غير طول وعرض)</div>`:''}</div>`).join(''):`<div class="hint" style="padding:14px 0">${need?'مفيش باقية تكفي المقاس ده — هتحتاج فرخ جديد':'مفيش بواقي'}</div>`};
+  draw();['#ocQ','#ocL','#ocW'].forEach(s=>d.querySelector(s).oninput=draw);d.querySelector('#ocX').onclick=()=>d.remove()};
+document.head.insertAdjacentHTML('beforeend','<style>.ocDlg{width:min(720px,96vw)}.ocG{border:1px solid var(--line,#334);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;gap:6px}.ocH{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ocP{display:flex;flex-wrap:wrap;gap:6px}.ocC{border:1px solid var(--line,#334);border-radius:8px;padding:3px 10px;font-size:14px}.ocC small{opacity:.75}.ocC.fit{border-color:#22c55e;background:#16a34a22}</style>');
 
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
