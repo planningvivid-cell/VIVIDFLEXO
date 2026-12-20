@@ -8561,6 +8561,27 @@ const PLS={q:'',cl:'',th:'',from:'',to:'',
 };
 document.head.insertAdjacentHTML('beforeend','<style>.plsK{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.plsK div{border:1px solid var(--line,#334);border-radius:10px;padding:8px 10px;display:grid}.plsK b{font-size:20px}.plsK span{font-size:12.5px;opacity:.75}.plsG{border:1px solid var(--line,#334);border-radius:10px;padding:8px 10px;margin-bottom:8px}.plsH{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.plsT{width:100%;font-size:13px}.plsT td,.plsT th{padding:4px 6px}.plsRp td{background:#dc262614}#plsOut{overflow-x:auto}</style>');
 
+/* v64: كاش محلي لبيانات المخازن — بدل ما تتنزل كلها من السيرفر مع كل فتح/تحديث، بيتجاب الجديد بس */
+const STC={tried:false,t:null,full:0,
+  key(){try{return JSON.stringify([ME.u,!!hasRole('manager'),!!hasRole('store'),ME.stPerms||null])}catch(e){return ''}},
+  async restore(){if(STS.loaded||STS.ts||!hasST()||!SYNC.ts)return false;let c=null;try{c=await IDB.get('stc')}catch(e){}
+    if(!c||!c.ts||!Array.isArray(c.rows)||c.k!==this.key()||!c.full||Date.now()-c.full>7*864e5)return false;
+    if(STS.loaded||STS.ts)return false;
+    for(const [k,v] of c.rows){STS.apply(k,v);SYNC.base[k]=v}
+    STS.ts=c.ts;STS.loaded=true;STS.srv='ok';this.full=c.full;return true},
+  save(){clearTimeout(this.t);this.t=setTimeout(()=>{if(!STS.loaded||!STS.ts||!hasST())return;
+    try{IDB.set('stc',{k:this.key(),ts:STS.ts,full:this.full||Date.now(),at:Date.now(),rows:[...STS.str]}).catch(()=>{})}catch(e){}},3000)},
+  drop(){try{IDB.set('stc',null).catch(()=>{})}catch(e){}}};
+{const _sp=SYNC.pull.bind(SYNC);
+ SYNC.pull=async function(){
+   if(!STC.tried&&ME&&SYNC.on){STC.tried=true;try{if(await STC.restore()&&typeof curTab==='function'&&curTab()==='store')STUI.open()}catch(e){console.warn('stc',e)}}
+   const b=STS.ts;const r=await _sp.apply(this,arguments);
+   if(STS.loaded&&STS.ts&&STS.ts!==b){if(!b&&!STC.full)STC.full=Date.now();STC.save()}
+   else if(!STS.loaded&&b&&!STS.ts){STC.full=0}
+   return r};
+ const _lo=SYNC.logoutLocal.bind(SYNC);SYNC.logoutLocal=function(){STC.tried=false;STC.full=0;return _lo.apply(this,arguments)};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&STS.loaded)STC.save()});}
+
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
 /* ==========================================================================
