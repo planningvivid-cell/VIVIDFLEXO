@@ -8613,6 +8613,78 @@ const OFFC={tried:false,
       const b=document.querySelector('#ocrDlg .ocB');if(b)b.prepend(w)}}catch(e){}
   return r}}
 
+/* v69: تصدير الاكلاشيهات المنفذة من تاريخ لتاريخ لإكسيل → تعديل → رفعه تاني (بيحدّث نفس السطور بالمعرّف، من غير تكرار) */
+try{(function(){
+  const H=['التاريخ','رقم الاذن','العميل','العملية','السمك','نوع السريل المستخدم','الطول','العرض','العدد','الاجمالي بالمتر','المبيعات','ملاحظات','إعادة','سبب الإعادة','المسؤول','حذف','المعرّف'];
+  const yes=v=>/^(نعم|اه|أيوه|ايوه|إعادة|اعادة|حذف|امسح|x|✓|✔|1|yes|y|true)$/i.test(String(v??'').trim());
+  const R6=v=>Math.round((+v||0)*1e6)/1e6;
+  /* التصدير: نفس الشاشة (من/إلى/الإعادات/البحث) بس الملف بقى بنفس أعمدة الاستيراد + عمود المعرّف */
+  const _ex=plExportDlg;
+  plExportDlg=function(){_ex.apply(this,arguments);
+    const d=[...document.querySelectorAll('dialog.hrPermDlg')].pop();if(!d||!d.querySelector('#xOk'))return;
+    const hint=document.createElement('div');hint.className='hint';hint.style.marginTop='6px';
+    hint.innerHTML='الملف بيطلع بنفس أعمدة الاستيراد. عدّل فيه براحتك وارفعه تاني من «⤓ استيراد من إكسيل التخطيط»:<br>• السطور اللي ليها «المعرّف» بتتحدّث مكانها — متغيّرش عمود المعرّف.<br>• سطر جديد: سيب «المعرّف» فاضي.<br>• عاوز تمسح سطر: اكتب «حذف» في عمود حذف (أو خلّي العدد 0). مسح السطر من الإكسيل بس مش بيمسحه من السيستم.';
+    d.querySelector('#xN').after(hint);
+    d.querySelector('#xOk').onclick=()=>{
+      const F=d.querySelector('#xF').value,T=d.querySelector('#xT').value,rp=d.querySelector('#xRp').checked,q=norm(d.querySelector('#xQ').value||'');
+      if(!F||!T||F>T){toast('اختار من تاريخ لتاريخ صح');return}
+      const L=plRange(F,T).filter(x=>(rp||!x.rp)&&(!q||norm((x.cl||'')+' '+(x.rep||'')+' '+(x.c||'')).includes(q)))
+        .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:String(a.c).localeCompare(String(b.c),undefined,{numeric:true}));
+      if(!L.length){toast('مفيش سطور');return}
+      const rows=[H].concat(L.map(x=>[fmtDate(x.d),x.c,x.cl,x.op,plTh(x.th),x.br,x.L,x.W,x.n,R6(x.bill),x.rep,x.nt,x.rp?'إعادة':'',x.rp?(x.rsn||plRsnOf(x.nt)):'',x.who,'',x.uid]));
+      csv('الاكلاشيهات_المنفذة_'+F+(T!==F?'_'+T:''),rows,{title:'الاكلاشيهات المنفذة',sub:(F===T?'يوم '+fmtDate(F):'من '+fmtDate(F)+' إلى '+fmtDate(T))+' — '+nf(L.length)+' سطر — للتعديل وإعادة الرفع',sheet:'الاكلاشيهات المنفذة'});
+      d.remove()}};
+  /* الاستيراد: لو الملف فيه عمود «المعرّف» يبقى ملف تعديل؛ غير كده الاستيراد القديم زي ما هو */
+  const _im=plImport;
+  plImport=async function(file){
+    let sheets;try{sheets=await readXlsx(await file.arrayBuffer())}catch(e){return _im.apply(this,arguments)}
+    let sh=null,hi=-1,HD=null;
+    for(const s of sheets){for(let i=0;i<Math.min(s.rows.length,15);i++){const v=s.rows[i].v.map(x=>String(x??'').trim());if(v.includes('المعرّف')&&v.includes('الطول')&&v.includes('العرض')){sh=s;hi=i;HD=v;break}}if(sh)break}
+    if(!sh)return _im.apply(this,arguments);
+    if(typeof canPlates==='function'&&!canPlates()){alert('معندكش صلاحية تعديل الاكلاشيهات المنفذة');return}
+    const col=(...ns)=>{for(const n of ns){const i=HD.indexOf(n);if(i>-1)return i}return -1};
+    const C={d:col('التاريخ'),c:col('رقم الاذن','رقم الإذن'),cl:col('العميل'),op:col('العملية'),th:col('السمك'),br:col('نوع السريل المستخدم','نوع السيريل المستخدم','نوع السريل'),L:col('الطول'),W:col('العرض'),n:col('العدد'),bill:col('الاجمالي بالمتر'),rep:col('المبيعات','المندوب'),nt:col('ملاحظات'),rp:col('إعادة','إعادة؟'),rsn:col('سبب الإعادة'),who:col('المسؤول','سجّلها'),del:col('حذف'),uid:col('المعرّف')};
+    /* كل السطور الموجودة بالمعرّف */
+    const IDX=new Map();for(const [k,arr] of Object.entries(O.plates||{})){const dd=k.slice(0,10);for(const a of arr||[])IDX.set(String(a[0]),{d:dd,o:plObj(a,dd)})}
+    const DAYS=new Map(),day=x=>{if(!DAYS.has(x))DAYS.set(x,plDay(x));return DAYS.get(x)};
+    let up=0,same=0,add=0,del=0,miss=0,bad=0,n0=0;const seen=new Set(),errs=[];
+    for(const [ri,r] of sh.rows.slice(hi+1).entries()){const g=k=>C[k]<0?null:r.v[C[k]];
+      const uid=String(g('uid')??'').trim(),L=Number(g('L')),W=Number(g('W')),n=Number(g('n'));
+      if(/^(الإجمالي|الاجمالي|إجمالي)/.test(String(r.v[0]??'').trim())&&!uid)continue;
+      const blank=[g('c'),g('cl'),g('L'),g('W'),g('n')].every(v=>v==null||String(v).trim()==='');if(blank&&!uid)continue;
+      const old=uid?IDX.get(uid):null;
+      if(uid&&!old){miss++;continue}
+      if(uid&&seen.has(uid)){errs.push('صف '+(hi+ri+2)+': المعرّف متكرر');continue}if(uid)seen.add(uid);
+      if(old&&(yes(g('del'))||(C.n>-1&&String(g('n')??'').trim()!==''&&n===0))){const A=day(old.d),i=A.findIndex(x=>x.uid===uid);if(i>-1){A.splice(i,1);del++}continue}
+      const dv=g('d');let dd=null;if(dv instanceof Date)dd=dv.toISOString().slice(0,10);else if(dv!=null&&String(dv).trim()!=='')dd=toIso(dv);
+      if(!dd)dd=old?old.d:null;
+      if(!(L>0&&W>0&&n>0)||!dd){bad++;errs.push('صف '+(hi+ri+2)+': '+(!dd?'التاريخ':'المقاس أو العدد')+' مش مظبوط');continue}
+      const s=k=>{const v=g(k);return v==null?'':String(v).trim()};
+      const base=old?Object.assign({},old.o):{uid:plUid()+(n0++),src:'e'};
+      const nt=C.nt>-1?s('nt'):(base.nt||'');
+      const rp=C.rp>-1?yes(g('rp')):(old?!!old.o.rp:plIsRp(nt));
+      const o=Object.assign(base,{c:C.c>-1?s('c'):base.c,cl:C.cl>-1?s('cl'):base.cl,op:C.op>-1?s('op'):base.op,th:C.th>-1?plTh(g('th')):base.th,br:C.br>-1?s('br'):base.br,L,W,n,rep:C.rep>-1?s('rep'):(base.rep||''),nt,rp,
+        rsn:rp?((C.rsn>-1?s('rsn'):base.rsn)||plRsnOf(nt)):'',who:C.who>-1?s('who'):(base.who||'')});
+      const m=L*W*n/1e4,b=g('bill');let bill=(b!=null&&String(b).trim()!==''&&!isNaN(+b))?+b:(rp?0:m);
+      if(old){const dimCh=old.o.L!==L||old.o.W!==W||old.o.n!==n,rpCh=!!old.o.rp!==rp;if((dimCh||rpCh)&&Math.abs(bill-(+old.o.bill||0))<1e-6)bill=rp?0:m}
+      o.bill=bill;delete o.d;delete o.m;delete o.sb;
+      if(old){const before=JSON.stringify(plArr(old.o))+old.d,after=JSON.stringify(plArr(o))+dd;if(before===after){same++;continue}
+        const A=day(old.d),i=A.findIndex(x=>x.uid===uid);if(i>-1)A.splice(i,1);day(dd).push(o);up++}
+      else{day(dd).push(o);add++}
+    }
+    if(!up&&!add&&!del){alert('مفيش أي تغيير في الملف ('+nf(same)+' سطر زي ما هو).'+(miss?'\n'+nf(miss)+' سطر معرّفه مش موجود في السيستم (يمكن اتمسح).':'')+(errs.length?'\n\n'+errs.slice(0,8).join('\n'):''));return}
+    const msg='ملف تعديل الاكلاشيهات المنفذة:\n'+
+      '• هيتعدّل: '+nf(up)+' سطر\n• هيتضاف: '+nf(add)+' سطر جديد\n• هيتمسح: '+nf(del)+' سطر\n• زي ما هو: '+nf(same)+' سطر'+
+      (miss?'\n• متجاهل (المعرّف مش موجود): '+nf(miss):'')+(bad?'\n• متجاهل (بيانات ناقصة): '+nf(bad):'')+
+      (errs.length?'\n\n'+errs.slice(0,8).join('\n')+(errs.length>8?'\n…':''):'')+'\n\nمتابعة؟';
+    if(!confirm(msg))return;
+    DAYS.forEach((arr,dd)=>plSetDay(dd,arr));
+    try{if(typeof ACT!=='undefined'&&ACT.log)ACT.log('','plates','تعديل الاكلاشيهات المنفذة من إكسيل: '+up+' تعديل، '+add+' إضافة، '+del+' مسح')}catch(e){}
+    try{save()}catch(e){}
+    toast('اتحدّث '+nf(up)+' • اتضاف '+nf(add)+' • اتمسح '+nf(del));
+    const ds=[...DAYS.keys()].sort();if(ds.length){PLV='dash';PLF.from=ds[0];PLF.to=ds[ds.length-1]}renderPlates()};
+})()}catch(e){console.error('plrt',e)}
+
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
 /* ==========================================================================
