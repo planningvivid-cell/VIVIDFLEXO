@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>بوابة الموظفين — فيفيد فلكسو</title><meta name="theme-color" content="#0B1120"><link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#0B1120;--card:#111827;--ink:#E5E7EB;--mut:#94A3B8;--line:#253047;--acc:#F2643C;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--info:#38bdf8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header img{height:30px}header .t{flex:1}header b{display:block}header small{color:var(--mut)}
+main{padding:12px;max-width:720px;margin:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px}button,.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
+button.g{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.5}
+input,select,textarea{width:100%;background:#0f172a;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;font:inherit}
+label{display:block;margin:8px 0;color:var(--mut);font-size:13px}label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kp div{background:#0f172a;border-radius:10px;padding:8px;text-align:center}.kp b{display:block;font-size:20px}.kp span{font-size:12px;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal div{border-radius:8px;padding:4px 2px;text-align:center;font-size:12px;min-height:46px;background:#0f172a}.cal .h{background:none;color:var(--mut);min-height:0}
+.present{background:#14532d!important}.absent{background:#7f1d1d!important}.leave{background:#164e63!important}.off,.holiday{background:#1e293b!important;color:var(--mut)}.future,.n\/a{opacity:.45}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--mut);font-weight:600}
+.tabs{display:flex;gap:6px;overflow:auto;margin-bottom:10px}.tabs button{background:#0f172a;border:1px solid var(--line);white-space:nowrap;padding:8px 12px}.tabs button.on{background:var(--acc);border-color:var(--acc)}
+.pill{padding:1px 9px;border-radius:10px;font-size:12px;background:#1e293b}.pill.pending{background:#78350f}.pill.approved,.pill.paid,.pill.closed{background:#14532d}.pill.rejected{background:#7f1d1d}
+.msg{padding:10px;border-radius:10px;margin:8px 0}.msg.err{background:#7f1d1d}.msg.ok{background:#14532d}.hint{color:var(--mut);font-size:13px}
+.login{max-width:380px;margin:40px auto}.login img{display:block;margin:0 auto 16px;height:56px}
+</style></head><body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script>
+const HR=(()=>{
+const AR_MONTHS=["يناير","فبراير","مارس","ابريل","مايو","يونيو","يوليو","اغسطس","سبتمبر","اكتوبر","نوفمبر","ديسمبر"];
+class HrError extends Error{constructor(message,status=400,code=null,extra=null){super(message);this.message=message;this.status=status;this.code=code;this.extra=extra||{}}}
+const AR_MAP={"أ":"ا","إ":"ا","آ":"ا","ة":"ه","ى":"ي","ؤ":"و","ئ":"ي"};
+const norm_name=s=>String(s??'').replace(/[ً-ْـ]/g,'').toLowerCase().replace(/[أإآةىؤئ]/g,c=>AR_MAP[c]).replace(/[\s.\-_,،/\\]+/g,'');
+const clean_name=s=>String(s??'').replace(/ /g,' ').replace(/\s+/g,' ').trim();
+const LEAVE_TYPES=[["annual","الإجازات الاعتيادية"],["casual","الإجازات العارضة"],["sick","الإجازات المرضي"],["official","الإجازات الرسمية"],["unpaid","إجازة بدون مرتب"]];
+const LEAVE_KEYS=LEAVE_TYPES.map(x=>x[0]);
+const LEDGERS={bonuses:"hr_bonuses",advances:"hr_advances",penalties:"hr_penalties"};
+const LEDGER_AR={bonuses:"مكافأة",advances:"سلفة",penalties:"جزاء"};
+const DOC_SUGGEST=["بطاقة الرقم القومي","صحيفة الحالة الجنائية","شهادة الميلاد","المؤهل الدراسي","عقد العمل","شهادة التأمينات","الشهادة الصحية","صورة شخصية"];
+const TAX_2026=[{from:0,rate:0},{from:40000,rate:10},{from:55000,rate:15},{from:70000,rate:20},{from:200000,rate:22.5},{from:400000,rate:25},{from:1200000,rate:27.5}];
+const J=x=>JSON.parse(JSON.stringify(x));
+const DEFAULT_SETTINGS={company:"فيفيد فلكسو",currency:"ج.م",std_hours:8.0,ot_mult:1.5,late_mult:1.0,ot_mode:"monthly",grace_minutes:0,absence_method:"workdays",weekly_off:[4],holidays:[],shift_start:"09:00",arrival_grace:15,tax_enabled:false,annual_exemption:20000.0,tax_brackets:J(TAX_2026),tax_base:"gross",tax_method:"cumulative",high_income_rule:true,high_income_steps:[600000,700000,800000,900000,1200000],martyrs_rate:0.05,ins_enabled:false,ins_mode:"percent",ins_emp_rate:11.0,ins_er_rate:18.75,ins_min:2700.0,ins_max:16700.0,late_rule_enabled:false,late_rule_every:3,late_rule_days:0.25,advance_max_pct:50.0,leave_entitlements:{annual:21,casual:6,sick:0,official:0,unpaid:0},payslip_note:""};
+const LEGACY_DEFAULTS={tax_base:"basic",tax_method:"monthly",high_income_rule:false,martyrs_rate:0.0,ins_mode:"fixed",annual_exemption:0.0};
+const RECOMMENDED_2026={annual_exemption:20000.0,tax_brackets:J(TAX_2026),tax_base:"gross",tax_method:"cumulative",high_income_rule:true,high_income_steps:[600000,700000,800000,900000,1200000],martyrs_rate:0.05,ins_emp_rate:11.0,ins_er_rate:18.75,ins_min:2700.0,ins_max:16700.0};
+let DB=null;   // store
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+/* ---------- أدوات التاريخ (تواريخ ISO بدون مناطق زمنية) ---------- */
+const pad=(n,w=2)=>String(n).padStart(w,'0');
+const isoOf=dt=>dt.getUTCFullYear()+'-'+pad(dt.getUTCMonth()+1)+'-'+pad(dt.getUTCDate());
+const dOf=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+const pyWd=iso=>(dOf(iso).getUTCDay()+6)%7;           // الاثنين=0 … الأحد=6 زي بايثون
+const addD=(iso,n)=>isoOf(new Date(dOf(iso).getTime()+n*864e5));
+const dDiff=(a,b)=>Math.round((dOf(b)-dOf(a))/864e5); // b-a بالأيام
+const mdays=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+function validIso(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split('-').map(Number);return m>=1&&m<=12&&d>=1&&d<=mdays(y,m)&&y>=1}
+const today=()=>DB.today();
+const nowS=()=>DB.now();
+const castInt=c=>{const m=String(c??'').trim().match(/^[+-]?\d+/);return m?parseInt(m[0],10):0};
+const byCode=(a,b)=>castInt(a.code)-castInt(b.code)||(String(a.code)<String(b.code)?-1:String(a.code)>String(b.code)?1:0);
+const isDigits=s=>/^[0-9]+$/.test(String(s));
+/* تقريب زي بايثون */
+const r2=x=>+((+x+1e-9).toFixed(2));
+const rnd=(x,n)=>{const v=+(+x).toFixed(n);return Object.is(v,-0)?0:v};
+const fmtG=x=>{const v=+x;return Number.isInteger(v)?String(v):String(+v.toPrecision(6))};
+/* ---------- السياق والصلاحيات ---------- */
+class Ctx{constructor(user){this.user=user;this.name=user.username;this.admin=user.role==="admin";const p=user.perms||{};this.actions=new Set(p.actions||[]);this.hide=new Set(p.hide||[]);const sc=((p.scope||{}).employees)||{};this.emp_mode=!this.admin?(sc.mode||"all"):"all";this.emp_ids=new Set(!this.admin?(sc.ids||[]).map(Number):[])}
+  can(a){return this.admin||this.actions.has(a)}
+  need(a,msg="مش مسموحلك بالعملية دي"){if(!this.can(a))throw new HrError(msg,403)}
+  get money(){return this.admin||((this.can("hr_payroll_view")||this.can("hr_fin_edit"))&&!this.hide.has("hr_salary"))}
+  get payroll(){return this.admin||(this.can("hr_payroll_view")&&!this.hide.has("hr_salary"))}
+  need_money(){if(!this.money)throw new HrError("مش مسموحلك تشوف المبالغ المالية",403)}
+  need_payroll(){if(!this.payroll)throw new HrError("مش مسموحلك بشاشة المرتبات",403)}
+  emp_ok(eid){if(this.emp_mode==="all")return true;eid=Number(eid);return this.emp_mode==="only"?this.emp_ids.has(eid):!this.emp_ids.has(eid)}
+  need_emp(eid){if(!this.emp_ok(parseInt(eid)))throw new HrError("الموظف ده برّه نطاق صلاحياتك",403)}}
+/* ---------- إعدادات ---------- */
+function kvGet(k){const r=DB.get('hr_kv',k);return r?r.value:null}
+function kvSet(k,v){DB.put('hr_kv',{key:k,value:v})}
+function get_settings(){const S=J(DEFAULT_SETTINGS);const raw=kvGet('settings');
+  if(raw!=null){let saved;try{saved=JSON.parse(raw)}catch(e){saved={}}if(!saved||typeof saved!=='object')saved={};
+    for(const [k,v] of Object.entries(LEGACY_DEFAULTS))if(!has(saved,k))S[k]=v;
+    if(!has(saved,'ins_enabled'))S.ins_enabled=!!saved.tax_enabled;
+    for(const [k,v] of Object.entries(saved)){if(k==='leave_entitlements'&&v&&typeof v==='object'&&!Array.isArray(v)){for(const [a,b] of Object.entries(v))if(LEAVE_KEYS.includes(a))S[k][a]=b}else if(has(S,k))S[k]=v}}
+  S._legacy=raw!=null&&(S.tax_base!=="gross"||S.tax_method!=="cumulative"||JSON.stringify((S.tax_brackets||[]).map(b=>b.from))!==JSON.stringify(TAX_2026.map(b=>b.from)));
+  return S}
+function _fnum(v,name,lo=0,hi=1e9){let x;if(typeof v==='boolean')x=+v;else if(v===null||v===undefined||(typeof v==='string'&&v.trim()===''))x=NaN;else x=Number(typeof v==='string'?v.trim():v);
+  if(typeof v==='object'&&v!==null)x=NaN;if(x!==x||x<lo||x>hi)throw new HrError("قيمة غير صحيحة: "+name);return x}
+function _date(v,name="التاريخ",required=true){const s=clean_name(v);if(!s&&!required)return"";if(!validIso(s))throw new HrError(name+" غير صحيح");return s}
+const _TIME_RE=/^([01]?\d|2[0-3]):([0-5]\d)$/;
+function _time(v,name,required=false){const s=clean_name(v);if(!s){if(required)throw new HrError("اكتب "+name);return""}const m=s.match(_TIME_RE);if(!m)throw new HrError(name+" غير صحيح (مثال 09:30)");return pad(parseInt(m[1],10))+":"+m[2]}
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function clean_settings(raw){if(!isObj(raw))throw new HrError("بيانات غير صحيحة");const S={},g=(k,d)=>has(raw,k)?raw[k]:d;
+  S.company=clean_name(raw.company).slice(0,120)||DEFAULT_SETTINGS.company;
+  S.currency=clean_name(raw.currency).slice(0,12)||DEFAULT_SETTINGS.currency;
+  S.std_hours=_fnum(g('std_hours',8),"ساعات العمل اليومية",0.5,24);
+  S.ot_mult=_fnum(g('ot_mult',1.5),"معامل الإضافي",0,10);
+  S.late_mult=_fnum(g('late_mult',1),"معامل التأخير",0,10);
+  S.ot_mode=["monthly","daily"].includes(raw.ot_mode)?raw.ot_mode:"monthly";
+  S.grace_minutes=Math.trunc(_fnum(g('grace_minutes',0),"السماح",0,240));
+  S.absence_method=["workdays","excel"].includes(raw.absence_method)?raw.absence_method:"workdays";
+  const off=[];for(let d of Array.isArray(raw.weekly_off)?raw.weekly_off:[]){d=parseInt(d,10);if(isNaN(d))continue;if(d>=0&&d<=6&&!off.includes(d))off.push(d)}S.weekly_off=off.sort((a,b)=>a-b);
+  const hol=[],seen=new Set();for(const h of Array.isArray(raw.holidays)?raw.holidays:[]){if(!isObj(h))continue;const d=_date(h.date,"تاريخ العطلة");if(!seen.has(d)){seen.add(d);hol.push({date:d,name:clean_name(h.name).slice(0,80)})}}
+  S.holidays=hol.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).slice(0,800);
+  S.shift_start=_time(g('shift_start',"09:00"),"بداية الدوام")||"09:00";
+  S.arrival_grace=Math.trunc(_fnum(g('arrival_grace',15),"سماح الحضور",0,240));
+  S.tax_enabled=!!raw.tax_enabled;S.ins_enabled=!!raw.ins_enabled;
+  S.annual_exemption=_fnum(g('annual_exemption',0),"الإعفاء السنوي",0,1e9);
+  S.tax_base=["gross","basic"].includes(raw.tax_base)?raw.tax_base:"gross";
+  S.tax_method=["cumulative","monthly"].includes(raw.tax_method)?raw.tax_method:"cumulative";
+  S.high_income_rule=!!raw.high_income_rule;
+  const hs=g('high_income_steps',DEFAULT_SETTINGS.high_income_steps),steps=[];for(const x of Array.isArray(has(raw,'high_income_steps')?raw.high_income_steps:[])?hs:[])steps.push(_fnum(x,"حدود الدخل المرتفع",0,1e10));
+  S.high_income_steps=steps.sort((a,b)=>a-b).slice(0,10);if(!S.high_income_steps.length)S.high_income_steps=[...DEFAULT_SETTINGS.high_income_steps];
+  S.martyrs_rate=_fnum(g('martyrs_rate',0),"نسبة صندوق الشهداء",0,5);
+  S.ins_mode=["percent","fixed"].includes(raw.ins_mode)?raw.ins_mode:"percent";
+  S.ins_emp_rate=_fnum(g('ins_emp_rate',11),"نسبة تأمينات العامل",0,50);
+  S.ins_er_rate=_fnum(g('ins_er_rate',18.75),"نسبة تأمينات صاحب العمل",0,60);
+  S.ins_min=_fnum(g('ins_min',0),"الحد الأدنى للأجر التأميني",0,1e7);
+  S.ins_max=_fnum(g('ins_max',0),"الحد الأقصى للأجر التأميني",0,1e7);
+  if(S.ins_max&&S.ins_min>S.ins_max)throw new HrError("الحد الأدنى للأجر التأميني أكبر من الأقصى");
+  S.late_rule_enabled=!!raw.late_rule_enabled;
+  S.late_rule_every=Math.trunc(_fnum(g('late_rule_every',3),"عدد مرات التأخير",1,31));
+  S.late_rule_days=_fnum(g('late_rule_days',0.25),"أيام جزاء التأخير",0,10);
+  S.advance_max_pct=_fnum(g('advance_max_pct',50),"حد قسط السلفة",0,100);
+  let br=[];for(const b of Array.isArray(raw.tax_brackets)?raw.tax_brackets:[])if(isObj(b))br.push({from:_fnum(b.from,"شريحة الضريبة",0,1e10),rate:_fnum(b.rate,"نسبة الضريبة",0,100)});
+  br.sort((a,b)=>a.from-b.from);if(!br.length||br[0].from!==0)br.unshift({from:0,rate:0});S.tax_brackets=br.slice(0,12);
+  const le=isObj(raw.leave_entitlements)?raw.leave_entitlements:{};S.leave_entitlements={};for(const k of LEAVE_KEYS)S.leave_entitlements[k]=Math.trunc(_fnum(has(le,k)?le[k]:DEFAULT_SETTINGS.leave_entitlements[k],"رصيد الإجازات",0,366));
+  S.payslip_note=clean_name(raw.payslip_note).slice(0,300);return S}
+function save_settings(raw,ctx){const S=clean_settings(raw);kvSet('settings',JSON.stringify(S));audit(ctx,"settings","settings","","تعديل إعدادات الموارد البشرية");return S}
+function audit(ctx,action,entity,eid,summary){DB.put('hr_audit',{id:DB.nextId('hr_audit'),at:nowS(),user:(ctx&&ctx.name)||"",action,entity,entity_id:String(eid),summary:String(summary).slice(0,400)})}
+/* ---------- أدوات ---------- */
+function calc_minutes(t_in,t_out){if(!t_in||!t_out)return null;const a=parseInt(t_in.slice(0,2))*60+parseInt(t_in.slice(3,5));let b=parseInt(t_out.slice(0,2))*60+parseInt(t_out.slice(3,5));if(b<a)b+=1440;return b-a}
+function month_days(y,m){const n=mdays(y,m),o=[];for(let d=1;d<=n;d++)o.push(y+'-'+pad(m)+'-'+pad(d));return o}
+const ym_of=iso=>parseInt(iso.slice(0,4))*12+parseInt(iso.slice(5,7))-1;
+const _ym_str=idx=>pad(Math.floor(idx/12),4)+'-'+pad(idx%12+1);
+const _month_range=(y,m)=>[pad(y,4)+'-'+pad(m)+'-01',pad(y,4)+'-'+pad(m)+'-'+pad(mdays(y,m))];
+function closed_run(y,m){const r=DB.get('hr_runs',y+'-'+pad(m));return r?r.status:null}
+function guard_period(date_iso,what="الحركة"){const y=parseInt(date_iso.slice(0,4)),m=parseInt(date_iso.slice(5,7));if(closed_run(y,m))throw new HrError(`شهر ${AR_MONTHS[m-1]} ${y} مقفول (${what} مش هتتعدّل). افتح الشهر من «المرتبات» لو محتاج تعدّل.`,409,"period_closed")}
+/* ---------- الموظفين ---------- */
+function _emp(r,money=true){let docs;try{docs=JSON.parse(r.docs||'[]')}catch(e){docs=[]}
+  const d={id:r.id,code:r.code,name:r.name,phone:r.phone,job:r.job,department:r.department,address:r.address,nationalId:r.national_id,insuranceNo:r.insurance_no,hireDate:r.hire_date,endDate:r.end_date,status:r.status,salary:r.salary,workDays:r.work_days,dailyHours:r.daily_hours,insEmployee:r.ins_employee,insEmployer:r.ins_employer,shiftStart:r.shift_start,docs,notes:r.notes,createdAt:r.created_at,insWage:r.ins_wage,shiftId:r.shift_id??null,restDays:parseInt(r.rest_days)||1,deviceId:r.device_id,vividUser:r.vivid_user,bankAccount:r.bank_account};
+  if(!money)for(const k of["salary","insEmployee","insEmployer","insWage","bankAccount"])d[k]=null;return d}
+const EMPS=()=>DB.all('hr_employees').slice().sort(byCode);
+const like=(s,q)=>String(s??'').toLowerCase().includes(q.toLowerCase());
+function list_employees(q,ctx){let L=EMPS().filter(e=>ctx.emp_ok(e.id));
+  if(["active","inactive"].includes(q.status))L=L.filter(e=>e.status===q.status);
+  if(q.job)L=L.filter(e=>e.job===q.job);if(q.department)L=L.filter(e=>e.department===q.department);
+  if(q.search){const s=String(q.search).replace(/[%_]/g,'');L=L.filter(e=>[e.name,e.code,e.phone,e.job,e.national_id].some(v=>like(v,s)))}
+  return L.map(e=>_emp(e,ctx.money))}
+function get_employee(eid,ctx){const r=DB.get('hr_employees',parseInt(eid));if(!r)throw new HrError("الموظف غير موجود",404);ctx.need_emp(r.id);return _emp(r,ctx.money)}
+function _clean_docs(raw){const out=[];for(const d of Array.isArray(raw)?raw:[]){if(!isObj(d))continue;const name=clean_name(d.name).slice(0,80);if(!name)continue;let exp=clean_name(d.expiry);if(exp)exp=_date(exp,"تاريخ انتهاء المستند");out.push({name,number:clean_name(d.number).slice(0,60),expiry:exp,have:!!(has(d,'have')?d.have:true)})}return out.slice(0,40)}
+function _next_code(){let top=0;for(const e of DB.all('hr_employees'))if(isDigits(e.code))top=Math.max(top,parseInt(e.code,10));return String(top+1)}
+function save_employee(p,ctx){ctx.need("hr_emp_edit");if(!isObj(p))throw new HrError("بيانات غير صحيحة");const name=clean_name(p.name);if(!name)throw new HrError("اسم الموظف مطلوب");if(name.length>120)throw new HrError("الاسم طويل جداً");
+  const S=get_settings();let eid=parseInt(p.id||0)||0,old=null,oldRow=null;
+  if(eid){oldRow=DB.get('hr_employees',eid);if(!oldRow)throw new HrError("الموظف غير موجود",404);ctx.need_emp(eid);old=_emp(oldRow,true)}
+  const hire=_date(p.hireDate,"تاريخ التعيين",false);let end=_date(p.endDate,"تاريخ انتهاء الخدمة",false);
+  if(hire&&end&&end<hire)throw new HrError("تاريخ انتهاء الخدمة قبل التعيين");
+  let status=p.status==="inactive"?"inactive":"active";
+  if(status==="inactive"&&!end)end=today();
+  if(status==="active"&&old&&old.status==="inactive")end="";
+  if(status==="active"&&end&&end<today())status="inactive";
+  let salary,ins_e,ins_r,ins_w,bank;
+  if(ctx.money){salary=_fnum(has(p,'salary')?p.salary:0,"الراتب",0,1e8);ins_e=_fnum(has(p,'insEmployee')?p.insEmployee:0,"تأمينات العامل",0,1e8);ins_r=_fnum(has(p,'insEmployer')?p.insEmployer:0,"تأمينات صاحب العمل",0,1e8);ins_w=_fnum(p.insWage||0,"الأجر التأميني",0,1e8);bank=clean_name(p.bankAccount).slice(0,40)}
+  else{[salary,ins_e,ins_r]=old?[old.salary,old.insEmployee,old.insEmployer]:[0,0,0];[ins_w,bank]=old?[old.insWage,old.bankAccount]:[0,""]}
+  const shift_id=parseInt(p.shiftId||0)||null;if(shift_id&&!DB.get('hr_shifts',shift_id))throw new HrError("الوردية غير موجودة");
+  const work_days=Math.trunc(_fnum(has(p,'workDays')?p.workDays:26,"أيام العمل",1,31));
+  const hours=_fnum(has(p,'dailyHours')?p.dailyHours:S.std_hours,"ساعات العمل اليومية",0.5,24);
+  const code=clean_name(p.code).slice(0,20)||(old?old.code:_next_code());const now=nowS();
+  const f={code,name,norm:norm_name(name),phone:clean_name(p.phone).slice(0,40),job:clean_name(p.job).slice(0,80),department:clean_name(p.department).slice(0,80),address:clean_name(p.address).slice(0,250),national_id:clean_name(p.nationalId).slice(0,30),insurance_no:clean_name(p.insuranceNo).slice(0,30),hire_date:hire,end_date:end,status,salary,work_days,daily_hours:hours,ins_employee:ins_e,ins_employer:ins_r,shift_start:_time(p.shiftStart,"بداية الدوام"),docs:JSON.stringify(_clean_docs(p.docs)),notes:clean_name(p.notes).slice(0,500),updated_at:now,ins_wage:ins_w,shift_id,rest_days:has(p,'restDays')?(parseInt(p.restDays)===2?2:1):((oldRow&&oldRow.rest_days)||1),device_id:clean_name(p.deviceId).slice(0,30),vivid_user:clean_name(p.vividUser).slice(0,60),bank_account:bank};
+  for(const e of DB.all('hr_employees'))if(e.id!==eid&&(e.code===f.code||e.norm===f.norm))throw new HrError("الاسم أو الكود ده موجود بالفعل",409);
+  if(old){DB.put('hr_employees',Object.assign({},oldRow,f,{id:eid}));const ch=[];if(ctx.money&&old.salary!==salary)ch.push(`الراتب ${fmtG(old.salary)} ← ${fmtG(salary)}`);if(old.status!==status)ch.push("الحالة ← "+status);if(old.job!==f.job)ch.push("الوظيفة ← "+f.job);audit(ctx,"employee-edit","employee",eid,"تعديل "+name+(ch.length?" ("+ch.join("، ")+")":""))}
+  else{eid=DB.nextId('hr_employees');DB.put('hr_employees',Object.assign({id:eid,created_at:now},f));audit(ctx,"employee-add","employee",eid,`إضافة موظف ${name} (كود ${code})`)}
+  return get_employee(eid,ctx)}
+function delete_employee(eid,ctx){ctx.need("hr_delete");const e=get_employee(eid,ctx);let n=0;for(const t of["hr_attendance","hr_leaves","hr_bonuses","hr_advances","hr_penalties"])n+=DB.all(t).filter(r=>r.employee_id===e.id).length;
+  if(n)throw new HrError(`«${e.name}» عليه ${n} حركة. بدل الحذف خليه «غير نشط» عشان البيانات تفضل محفوظة.`,409);DB.del('hr_employees',DB.get('hr_employees',e.id));audit(ctx,"employee-delete","employee",e.id,"حذف الموظف "+e.name);return{ok:true}}
+/* ---------- الحضور ---------- */
+const empMap=()=>{const m=new Map();for(const e of DB.all('hr_employees'))m.set(e.id,e);return m};
+function _att_row(a,e){return{id:a.id,employeeId:a.employee_id,date:a.date,in:a.in_time,out:a.out_time,minutes:a.minutes??null,note:a.note,createdBy:a.created_by,employee:e?e.name:'',code:e?e.code:''}}
+function _common(q,ctx,L,dcol="date"){if(q.from)L=L.filter(r=>r[dcol]>=q.from);if(q.to)L=L.filter(r=>r[dcol]<=q.to);if(q.employee){const id=parseInt(q.employee);L=L.filter(r=>r.employee_id===id)}return L.filter(r=>ctx.emp_ok(r.employee_id))}
+const cmpS=(a,b)=>a<b?-1:a>b?1:0;
+function list_attendance(q,ctx){const E=empMap();let L=_common(q,ctx,DB.all('hr_attendance').filter(a=>E.has(a.employee_id)));
+  if(q.search){const s=String(q.search).replace(/[%_]/g,'');L=L.filter(a=>like(E.get(a.employee_id).name,s)||like(a.note,s))}
+  if(q.flag==="incomplete")L=L.filter(a=>a.out_time==='');
+  const limit=Math.min(Math.max(parseInt(q.limit||1000)||1000,1),5000);
+  L.sort((a,b)=>cmpS(b.date,a.date)||cmpS(E.get(a.employee_id).name,E.get(b.employee_id).name));
+  return L.slice(0,limit).map(a=>_att_row(a,E.get(a.employee_id)))}
+function attendance_day(date_iso,ctx){date_iso=_date(date_iso);const S=get_settings();
+  const emps=EMPS().filter(e=>e.status==='active'&&(e.hire_date===''||e.hire_date<=date_iso)&&(e.end_date===''||e.end_date>=date_iso)&&ctx.emp_ok(e.id));
+  const att=new Map(DB.all('hr_attendance').filter(a=>a.date===date_iso).map(a=>[a.employee_id,a]));
+  const leaves=new Map(DB.all('hr_leaves').filter(l=>l.date===date_iso).map(l=>[l.employee_id,l.type]));
+  const off=S.weekly_off.includes(pyWd(date_iso));const h=S.holidays.find(h=>h.date===date_iso);const hol=h?(h.name||"عطلة رسمية"):"";
+  return{date:date_iso,weeklyOff:off,holiday:hol,rows:emps.map(e=>{const r=att.get(e.id);return{employeeId:e.id,code:e.code,name:e.name,job:e.job,in:r?r.in_time:"",out:r?r.out_time:"",minutes:r?(r.minutes??null):null,note:r?r.note:"",leave:leaves.get(e.id)||"",saved:!!r}})}}
+function _save_att(ctx,eid,date_iso,t_in,t_out,note){ctx.need_emp(eid);const m=calc_minutes(t_in,t_out);const ex=DB.find('hr_attendance',a=>a.employee_id===eid&&a.date===date_iso);
+  if(ex){DB.nextId('hr_attendance');DB.put('hr_attendance',Object.assign({},ex,{in_time:t_in,out_time:t_out,minutes:m,note}))}
+  else DB.put('hr_attendance',{id:DB.nextId('hr_attendance'),employee_id:eid,date:date_iso,in_time:t_in,out_time:t_out,minutes:m,note,created_by:ctx.name,created_at:nowS()})}
+function save_attendance(p,ctx){ctx.need("hr_att_edit");p=isObj(p)?p:{};const eid=parseInt(p.employeeId||0)||0;if(!DB.get('hr_employees',eid))throw new HrError("اختار الموظف");
+  const d=_date(p.date);guard_period(d,"الحضور");const t_in=_time(p.in,"وقت الحضور",true),t_out=_time(p.out,"وقت الانصراف");if(t_out&&t_out===t_in)throw new HrError("الحضور والانصراف في نفس الوقت");
+  _save_att(ctx,eid,d,t_in,t_out,clean_name(p.note).slice(0,200));audit(ctx,"att","attendance",eid,`حضور ${d} ${t_in}→${t_out||'؟'}`);return{ok:true}}
+function save_attendance_bulk(p,ctx){ctx.need("hr_att_edit");p=isObj(p)?p:{};const d=_date(p.date);guard_period(d,"الحضور");const rows=p.rows;if(!Array.isArray(rows)||rows.length>500)throw new HrError("بيانات غير صحيحة");
+  const clean=[];rows.forEach((r,i0)=>{const i=i0+1;r=isObj(r)?r:{};const eid=parseInt(r.employeeId||0)||0;let t_in,t_out;try{t_in=_time(r.in,"وقت الحضور");t_out=_time(r.out,"وقت الانصراف")}catch(e){throw new HrError(`صف ${i}: ${e.message}`)}
+    if(t_out&&!t_in)throw new HrError(`صف ${i}: اكتب وقت الحضور`);if(t_in&&t_out&&t_in===t_out)throw new HrError(`صف ${i}: الحضور والانصراف في نفس الوقت`);if(!DB.get('hr_employees',eid))throw new HrError(`صف ${i}: موظف غير موجود`);ctx.need_emp(eid);clean.push([eid,t_in,t_out,clean_name(r.note).slice(0,200)])});
+  let saved=0,removed=0;for(const [eid,t_in,t_out,note] of clean){if(!t_in){const ex=DB.find('hr_attendance',a=>a.employee_id===eid&&a.date===d);if(!ctx.can("hr_delete")&&ex)continue;if(ex){DB.del('hr_attendance',ex);removed++}}else{_save_att(ctx,eid,d,t_in,t_out,note);saved++}}
+  audit(ctx,"att-bulk","attendance",d,`تسجيل جماعي ${d}: ${saved} صف`+(removed?`، حذف ${removed}`:""));return{ok:true,saved,removed}}
+function employee_month_grid(eid,y,m,ctx){const e=get_employee(eid,ctx),S=get_settings(),[first,last]=_month_range(y,m);
+  const att=new Map(DB.all('hr_attendance').filter(a=>a.employee_id===e.id&&a.date>=first&&a.date<=last).map(a=>[a.date,a]));
+  const lv=new Map(DB.all('hr_leaves').filter(l=>l.employee_id===e.id&&l.date>=first&&l.date<=last).map(l=>[l.date,l.type]));
+  const hol=new Map(S.holidays.map(h=>[h.date,h.name]));const td=today(),_rs=rest_index(first,last)(DB.get('hr_employees',e.id));
+  const days=month_days(y,m).map(iso=>{let st=iso>td?"future":"absent";const wd=pyWd(iso),off=S.weekly_off.includes(wd);
+    if((e.hireDate&&iso<e.hireDate)||(e.endDate&&iso>e.endDate))st="n/a";else if(att.has(iso))st="present";else if(lv.has(iso))st="leave";else if(hol.has(iso))st="holiday";else if(off||_rs.has(iso))st="off";
+    const a=att.get(iso);return{date:iso,weekday:wd,status:st,leave:lv.get(iso)||"",holiday:hol.get(iso)||"",in:a?a.in_time:"",out:a?a.out_time:"",minutes:a?(a.minutes??null):null,note:a?a.note:""}});
+  return{employee:{id:e.id,name:e.name,code:e.code,job:e.job},days}}
+/* ---------- الإجازات ---------- */
+const fmtN2=x=>(+x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const LT=Object.fromEntries(LEAVE_TYPES);
+function list_leaves(q,ctx){const E=empMap();let L=_common(q,ctx,DB.all('hr_leaves').filter(l=>E.has(l.employee_id)));if(LEAVE_KEYS.includes(q.type))L=L.filter(l=>l.type===q.type);
+  const limit=Math.min(Math.max(parseInt(q.limit||1000)||1000,1),5000);L.sort((a,b)=>cmpS(b.date,a.date)||cmpS(E.get(a.employee_id).name,E.get(b.employee_id).name));
+  return L.slice(0,limit).map(l=>{const e=E.get(l.employee_id);return{id:l.id,employeeId:l.employee_id,date:l.date,type:l.type,note:l.note,createdBy:l.created_by,employee:e.name,code:e.code}})}
+function leave_balances(year,ctx){const S=get_settings(),ent=S.leave_entitlements;const emps=EMPS().filter(e=>ctx.emp_ok(e.id));const used={};
+  for(const l of DB.all('hr_leaves'))if(l.date>=year+'-01-01'&&l.date<=year+'-12-31'){(used[l.employee_id]=used[l.employee_id]||{});used[l.employee_id][l.type]=(used[l.employee_id][l.type]||0)+1}
+  return{year,entitlements:ent,rows:emps.map(e=>{const u=used[e.id]||{},row={employeeId:e.id,code:e.code,name:e.name,job:e.job,status:e.status,types:{}};for(const k of LEAVE_KEYS)row.types[k]={used:u[k]||0,entitled:ent[k],left:ent[k]?(ent[k]-(u[k]||0)):null};return row})}}
+function save_leave(p,ctx){ctx.need("hr_leave_edit");p=isObj(p)?p:{};const eid=parseInt(p.employeeId||0)||0;const e=DB.get('hr_employees',eid);if(!e)throw new HrError("اختار الموظف");ctx.need_emp(eid);
+  const t=p.type;if(!LEAVE_KEYS.includes(t))throw new HrError("اختار نوع الإجازة");
+  const d1=_date(p.from||p.date,"من تاريخ"),d2=_date(p.to||p.from||p.date,"إلى تاريخ");if(d2<d1)throw new HrError("تاريخ النهاية قبل البداية");if(dDiff(d1,d2)>90)throw new HrError("الفترة أطول من 90 يوم");
+  const S=get_settings(),skip_off=has(p,'skipOff')?p.skipOff:true,hol=new Set(S.holidays.map(h=>h.date)),note=clean_name(p.note).slice(0,200);
+  const reasons={off:0,exists:0,attended:0},dates=[];
+  for(let iso=d1;iso<=d2;iso=addD(iso,1)){guard_period(iso,"الإجازة");
+    if(skip_off&&d1!==d2&&(S.weekly_off.includes(pyWd(iso))||hol.has(iso)))reasons.off++;
+    else if(DB.find('hr_leaves',l=>l.employee_id===eid&&l.date===iso))reasons.exists++;
+    else if(DB.find('hr_attendance',a=>a.employee_id===eid&&a.date===iso))reasons.attended++;
+    else dates.push(iso)}
+  const now=nowS();for(const iso of dates)DB.put('hr_leaves',{id:DB.nextId('hr_leaves'),employee_id:eid,date:iso,type:t,note,created_by:ctx.name,created_at:now});
+  audit(ctx,"leave","leave",eid,`إجازة ${LT[t]} لـ ${e.name}: ${dates.length} يوم (${d1}→${d2})`);
+  const warnings=[],ent=S.leave_entitlements[t]||0;if(ent){const yr=parseInt(d1.slice(0,4));const used=DB.all('hr_leaves').filter(l=>l.employee_id===eid&&l.type===t&&l.date>=yr+'-01-01'&&l.date<=yr+'-12-31').length;if(used>ent)warnings.push(`تعدّى رصيد ${LT[t]}: استهلك ${used} من ${ent} يوم في ${yr}`)}
+  return{ok:true,added:dates.length,skipped:reasons.off+reasons.exists+reasons.attended,reasons,warnings}}
+/* ---------- المكافآت والسلف والجزاءات ---------- */
+function list_ledger(kind,q,ctx){ctx.need_money();const t=LEDGERS[kind],E=empMap();let L=_common(q,ctx,DB.all(t).filter(x=>E.has(x.employee_id)));
+  if(q.search){const s=String(q.search).replace(/[%_]/g,'');L=L.filter(x=>like(E.get(x.employee_id).name,s)||like(x.note,s))}
+  const limit=Math.min(Math.max(parseInt(q.limit||1000)||1000,1),5000);L.sort((a,b)=>cmpS(b.date,a.date)||b.id-a.id);
+  return L.slice(0,limit).map(r=>{const e=E.get(r.employee_id),d={id:r.id,employeeId:r.employee_id,date:r.date,amount:r.amount,note:r.note,createdBy:r.created_by,employee:e.name,code:e.code};
+    if(kind==="advances"){d.installments=r.installments;d.deductFrom=r.deduct_from||r.date.slice(0,7);d.monthly=r2(r.amount/Math.max(r.installments,1))}return d})}
+function _adv_span(date_iso,installments,deduct_from){const s=ym_of((deduct_from||date_iso.slice(0,7))+"-01");return[s,s+Math.max(parseInt(installments),1)-1]}
+function save_ledger(kind,p,ctx){ctx.need("hr_fin_edit");ctx.need_money();p=isObj(p)?p:{};const t=LEDGERS[kind];const eid=parseInt(p.employeeId||0)||0;const e=DB.get('hr_employees',eid);if(!e)throw new HrError("اختار الموظف");ctx.need_emp(eid);
+  const d=_date(p.date);const amount=_fnum(p.amount,"المبلغ",0,1e8);if(amount<=0)throw new HrError("اكتب مبلغ أكبر من صفر");const note=clean_name(p.note).slice(0,300);let rid=parseInt(p.id||0)||0;let inst=1,dfrom="";
+  if(kind==="advances"){inst=Math.trunc(_fnum(has(p,'installments')?p.installments:1,"عدد الأقساط",1,60));dfrom=clean_name(p.deductFrom);if(dfrom&&!/^\d{4}-\d{2}$/.test(dfrom))throw new HrError("شهر بداية الخصم غير صحيح");
+    const [s,e2]=_adv_span(d,inst,dfrom);for(let idx=s;idx<=e2;idx++)guard_period(_ym_str(idx)+"-01",LEDGER_AR[kind]);
+    const S=get_settings(),sal=e.salary||0,each=amount/inst;if(S.advance_max_pct&&sal&&each>sal*S.advance_max_pct/100&&!p.force)throw new HrError(`القسط الشهري ${fmtN2(each)} أكبر من ${fmtG(S.advance_max_pct)}% من راتب ${e.name} (${fmtN2(sal)}). زوّد عدد الأقساط أو أكّد إنك عايز تكمل.`,409,"advance_high")}
+  else guard_period(d,LEDGER_AR[kind]);
+  const now=nowS();
+  if(rid){const old=DB.get(t,rid);if(!old)throw new HrError("السجل غير موجود",404);ctx.need_emp(old.employee_id);
+    if(kind==="advances"){const [s0,e0]=_adv_span(old.date,old.installments,old.deduct_from);for(let idx=s0;idx<=e0;idx++)guard_period(_ym_str(idx)+"-01",LEDGER_AR[kind])}else guard_period(old.date,LEDGER_AR[kind]);
+    const nr=Object.assign({},old,{employee_id:eid,date:d,amount,note});if(kind==="advances")Object.assign(nr,{installments:inst,deduct_from:dfrom});DB.put(t,nr);
+    audit(ctx,kind+"-edit",kind,rid,`تعديل ${LEDGER_AR[kind]} ${e.name}: ${fmtG(amount)}`)}
+  else{rid=DB.nextId(t);const nr={id:rid,employee_id:eid,date:d,amount,note,created_by:ctx.name,created_at:now};if(kind==="advances")Object.assign(nr,{installments:inst,deduct_from:dfrom});DB.put(t,nr);
+    audit(ctx,kind+"-add",kind,rid,`${LEDGER_AR[kind]} ${e.name}: ${fmtG(amount)}`+(inst>1?` على ${inst} قسط`:""))}
+  return{ok:true,id:rid}}
+function delete_record(kind,rid,ctx){ctx.need("hr_delete");const tables=Object.assign({attendance:"hr_attendance",leaves:"hr_leaves"},LEDGERS);const t=tables[kind];const r=DB.get(t,parseInt(rid));if(!r)throw new HrError("السجل غير موجود",404);ctx.need_emp(r.employee_id);
+  if(kind==="advances"){const [s,e]=_adv_span(r.date,r.installments,r.deduct_from);for(let idx=s;idx<=e;idx++)guard_period(_ym_str(idx)+"-01","السلفة")}else guard_period(r.date,"السجل");
+  DB.del(t,r);audit(ctx,kind+"-delete",kind,rid,`حذف سجل ${kind} بتاريخ ${r.date}`);return{ok:true}}
+/* ---------- حساب المرتبات ---------- */
+function annual_tax(x,brackets,S){if(x<=0||!brackets||!brackets.length)return 0;let br=brackets;
+  if(S&&S.high_income_rule){let j=(S.high_income_steps||[]).filter(t=>x>t).length;j=Math.min(j,brackets.length-1);if(j)br=[{from:0,rate:brackets[j].rate}].concat(brackets.slice(j+1))}
+  let tax=0;br.forEach((b,i)=>{const lo=b.from,hi=i+1<br.length?br[i+1].from:Infinity;if(x>lo)tax+=(Math.min(x,hi)-lo)*b.rate/100});return tax}
+function month_tax(taxable,S,carry){if(S.tax_method==="cumulative"){let [cum_t,cum_x,n]=carry||[0,0,0];n+=1;cum_t+=taxable;const annual=Math.max(0,cum_t*12/n-S.annual_exemption);const due=annual_tax(annual,S.tax_brackets,S)*n/12;const tax=r2(due-cum_x);return[tax,cum_t,cum_x+tax,n]}
+  const base=Math.max(0,taxable*12-S.annual_exemption);return[r2(annual_tax(base,S.tax_brackets,S)/12),0,0,0]}
+function insurance_of(e,S){if(!S.ins_enabled)return[0,0,0];if(S.ins_mode==="percent"){let base=e.insWage||e.salary||0;if(base<=0)return[0,0,0];if(S.ins_min)base=Math.max(base,S.ins_min);if(S.ins_max)base=Math.min(base,S.ins_max);return[r2(base*S.ins_emp_rate/100),r2(base*S.ins_er_rate/100),r2(base)]}
+  return[e.insEmployee||0,e.insEmployer||0,0]}
+function advance_due(adv,idx){const amount=adv.amount,n=Math.max(adv.installments,1),s=ym_of((adv.deduct_from||adv.date.slice(0,7))+"-01"),each=r2(amount/n);if(idx<s)return[0,amount];const k=idx-s;if(k>=n)return[0,0];
+  const due=k<n-1?each:r2(amount-each*(n-1)),paid=k<n-1?each*Math.min(k+1,n-1):amount;return[due,r2(amount-paid)]}
+/* الكشوف المقفولة: hr_runs (الحالة) + hr_run_rows (صف لكل موظف) */
+function get_run(y,m){const r=DB.get('hr_runs',y+'-'+pad(m));if(!r)return null;const rows=DB.all('hr_run_rows').filter(x=>x.run===r.key).sort((a,b)=>a.i-b.i).map(x=>{try{return JSON.parse(x.row)}catch(e){return null}}).filter(Boolean);
+  let st={};try{st=JSON.parse(r.settings||'{}')}catch(e){}return{year:r.year,month:r.month,status:r.status,closed_by:r.closed_by,closed_at:r.closed_at,paid_by:r.paid_by,paid_at:r.paid_at,snapshot:{rows,settings:st}}}
+function all_runs(){return DB.all('hr_runs').slice().sort((a,b)=>b.year-a.year||b.month-a.month)}
+function tax_carry(y,m,S){const carry={};if(!(S.tax_enabled&&S.tax_method==="cumulative"))return carry;
+  for(const run of DB.all('hr_runs').filter(r=>r.year===y&&r.month<m).sort((a,b)=>a.month-b.month)){const rows=get_run(run.year,run.month).snapshot.rows||[];
+    for(let r of rows){if(!has(r,'taxable')){if(!r.tax)continue;r=Object.assign({},r,{taxable:Math.max(0,(r.salaryEff||0)-(r.insEmployee||0))})}const [t0,x0,n0]=carry[r.id]||[0,0,0];carry[r.id]=[t0+(r.taxable||0),x0+(r.tax||0),n0+1]}}
+  return carry}
+function _shift_tables(first,last){const shifts={};for(const r of DB.all('hr_shifts'))shifts[r.id]={start:r.start,end:r.end_time,break:r.break_minutes||0,name:r.name};const assign={};for(const r of DB.all('hr_shift_assign'))if(r.date>=first&&r.date<=last)assign[r.employee_id+'|'+r.date]=r.shift_id;return[shifts,assign]}
+function shift_start_for(e,d,S,shifts,assign){const sid=assign[e.id+'|'+d]||e.shiftId;if(sid&&shifts[sid])return shifts[sid].start;return e.shiftStart||S.shift_start}
+const hm=t=>parseInt(t.slice(0,2))*60+parseInt(t.slice(3,5));
+function compute_month(y,m,S,only,carry,_no_carry,end_override){S=S||get_settings();if(carry==null&&!_no_carry)carry=tax_carry(y,m,S);carry=carry||{};
+  const days=month_days(y,m),first=days[0],last=days[days.length-1],off=new Set(S.weekly_off),hol=new Set(S.holidays.map(h=>h.date));
+  const sched=days.filter(d=>!off.has(pyWd(d))&&!hol.has(d)),idx=y*12+m-1,excel=S.absence_method==="excel",today_iso=today();const [shifts,assign]=_shift_tables(first,last);const RI=rest_index(first,last);
+  const att={},leaves={},bon={},pen={};
+  for(const a of DB.all('hr_attendance'))if(a.date>=first&&a.date<=last)(att[a.employee_id]=att[a.employee_id]||{})[a.date]=[a.in_time,a.out_time,a.minutes??null];
+  for(const l of DB.all('hr_leaves'))if(l.date>=first&&l.date<=last)(leaves[l.employee_id]=leaves[l.employee_id]||{})[l.date]=l.type;
+  for(const b of DB.all('hr_bonuses'))if(b.date>=first&&b.date<=last)bon[b.employee_id]=(bon[b.employee_id]||0)+b.amount;
+  for(const b of DB.all('hr_penalties'))if(b.date>=first&&b.date<=last)pen[b.employee_id]=(pen[b.employee_id]||0)+b.amount;
+  const advs={};for(const a of DB.all('hr_advances').slice().sort((p,q)=>p.id-q.id))(advs[a.employee_id]=advs[a.employee_id]||[]).push({id:a.id,date:a.date,amount:a.amount,installments:a.installments,deduct_from:a.deduct_from});
+  const rows=[];
+  for(const er of EMPS()){const e=_emp(er,true);if(only!=null&&!only.has(e.id))continue;if(end_override&&has(end_override,e.id))e.endDate=end_override[e.id];
+    const hire=e.hireDate,end=e.endDate;if((hire&&hire>last)||(end&&end<first))continue;if(e.status!=="active"&&!end)continue;
+    const esched=sched.filter(d=>(!hire||d>=hire)&&(!end||d<=end));let factor=1.0;if(!excel&&sched.length&&esched.length<sched.length)factor=esched.length/sched.length;
+    const e_att=att[e.id]||{},e_lv=leaves[e.id]||{},std=e.dailyHours||S.std_hours,salary=e.salary||0,daily=e.workDays?salary/e.workDays:0,hourly=std?daily/std:0;
+    const attended=Object.keys(e_att).length,complete=Object.entries(e_att).filter(([d,v])=>v[2]!=null).map(([d,v])=>[d,v[2]]);
+    const minutes=complete.reduce((s,x)=>s+x[1],0),h_actual=minutes/60,h_expected=std*complete.length,diff=h_actual-h_expected;let ot_h,late_h;
+    if(S.ot_mode==="daily"){ot_h=late_h=0;for(const [d,mins] of complete){const hrs=mins/60;if(hol.has(d)||off.has(pyWd(d)))ot_h+=hrs;else{const dd=hrs-std;ot_h+=Math.max(dd,0);late_h+=Math.max(-dd-S.grace_minutes/60,0)}}}
+    else{ot_h=Math.max(diff,0);late_h=Math.max(-diff,0)}
+    const counts={};for(const k of LEAVE_KEYS)counts[k]=0;for(const t of Object.values(e_lv))counts[t]=(counts[t]||0)+1;
+    const paid_leaves=Object.entries(counts).filter(([k])=>k!=="unpaid").reduce((s,[,v])=>s+v,0);let unpaid_days=0,absent,absent_days;
+    if(excel){absent=Math.max(0,days.length-attended-paid_leaves);absent_days=absent}
+    else{absent=0;const _rs=RI(er);for(const d of esched){if(d>today_iso||_rs.has(d))continue;if(has(e_att,d))continue;const t=e_lv[d];if(t==="unpaid")unpaid_days++;else if(!t)absent++}absent_days=absent+unpaid_days}
+    let arrivals_late=0;for(const [d,v] of Object.entries(e_att)){if(!v[0])continue;const ss=shift_start_for(e,d,S,shifts,assign),lim=hm(ss)+S.arrival_grace;let t_in=hm(v[0]);if(lim>=1440-120&&t_in<720)t_in+=1440;if(t_in>lim&&t_in-lim<720)arrivals_late++}
+    const salary_eff=salary*factor,ot_val=ot_h*hourly*S.ot_mult,late_val=late_h*hourly*S.late_mult,absent_val=absent_days*daily;let late_rule_val=0,late_rule_n=0;
+    if(S.late_rule_enabled&&S.late_rule_every){late_rule_n=Math.floor(arrivals_late/parseInt(S.late_rule_every));late_rule_val=late_rule_n*S.late_rule_days*daily}
+    const bonus=bon[e.id]||0,[ins,ins_er,ins_wage]=insurance_of(e,S),gross=salary_eff+bonus+ot_val-absent_val-late_val-late_rule_val;let taxable=0,tax=0;
+    if(S.tax_enabled&&salary_eff){taxable=Math.max(0,((S.tax_base||"gross")==="gross"?gross:salary_eff)-ins);[tax]=month_tax(taxable,S,carry[e.id])}
+    const martyrs=(S.tax_enabled&&S.martyrs_rate)?r2(Math.max(gross,0)*(S.martyrs_rate||0)/100):0;let adv_due=0,adv_left=0;
+    for(const a of advs[e.id]||[]){const [due,left]=advance_due(a,idx);adv_due+=due;if(ym_of(a.date.slice(0,7)+"-01")<=idx)adv_left+=left}
+    const penalty=pen[e.id]||0;
+    const row={id:e.id,code:e.code,name:e.name,job:e.job,department:e.department,salary:r2(salary),salaryEff:r2(salary_eff),factor:rnd(factor,4),workDays:e.workDays,dailyHours:std,dailyWage:r2(daily),hourly:rnd(hourly,4),attended,scheduled:excel?esched.length:esched.filter(d=>!RI(er).has(d)).length,hoursActual:rnd(h_actual,2),hoursExpected:rnd(h_expected,2),hoursDiff:rnd(diff,2),leaves:counts,bonuses:r2(bonus),otHours:rnd(ot_h,2),otValue:r2(ot_val),absentDays:absent_days,unpaidDays:unpaid_days,absentValue:r2(absent_val),lateHours:rnd(late_h,2),lateValue:r2(late_val),lateArrivals:arrivals_late,lateRuleCount:late_rule_n,lateRuleValue:r2(late_rule_val),insWage:ins_wage,insEmployee:r2(ins),insEmployer:r2(ins_er),taxable:r2(taxable),tax:r2(tax),martyrs,advances:r2(adv_due),advancesLeft:r2(adv_left),penalties:r2(penalty),phone:e.phone,bankAccount:e.bankAccount};
+    row.entitled=r2(row.salaryEff+row.bonuses+row.otValue);row.deductions=r2(row.penalties+row.advances+row.tax+row.martyrs+row.insEmployee+row.lateValue+row.absentValue+row.lateRuleValue);row.net=r2(row.entitled-row.deductions);
+    const flags=[];if(salary<=0)flags.push("no_salary");if(row.net<0){flags.push("negative_net");if(adv_due>0)flags.push("advance_over_net")}if(attended===0&&salary>0&&!Object.values(counts).reduce((s,v)=>s+v,0))flags.push("no_attendance");if(Object.values(e_att).some(v=>v[2]==null))flags.push("missing_checkout");if(row.tax<0)flags.push("tax_refund");row.flags=flags;rows.push(row)}
+  return rows}
+const SUM_KEYS=["salaryEff","bonuses","otValue","entitled","absentValue","lateValue","lateRuleValue","insEmployee","insEmployer","tax","martyrs","advances","penalties","deductions","net"];
+function totals_of(rows){const t={};for(const k of SUM_KEYS)t[k]=r2(rows.reduce((s,r)=>s+(r[k]||0),0));t.count=rows.length;return t}
+function payroll(y,m,ctx){ctx.need_payroll();if(!(y>=2000&&y<=2100&&m>=1&&m<=12))throw new HrError("شهر غير صحيح");const run=get_run(y,m),S=get_settings();let rows,status,meta;
+  if(run){rows=run.snapshot.rows;status=run.status;meta={closedBy:run.closed_by,closedAt:run.closed_at,paidBy:run.paid_by,paidAt:run.paid_at}}else{rows=compute_month(y,m,S);status="open";meta={}}
+  rows=rows.filter(r=>ctx.emp_ok(r.id));
+  return Object.assign({year:y,month:m,monthName:AR_MONTHS[m-1],status},meta,{rows,totals:totals_of(rows),settings:{company:S.company,currency:S.currency,payslipNote:S.payslip_note,taxEnabled:S.tax_enabled,insEnabled:S.ins_enabled,taxMethod:S.tax_method,absenceMethod:S.absence_method,otMode:S.ot_mode,legacy:S._legacy}})}
+function put_run(y,m,status,rows,settings,extra){const key=y+'-'+pad(m);for(const x of DB.all('hr_run_rows').filter(x=>x.run===key))DB.del('hr_run_rows',x);
+  DB.put('hr_runs',Object.assign({key,year:y,month:m,status,settings:JSON.stringify(settings||{}),closed_by:'',closed_at:'',paid_by:'',paid_at:''},extra||{}));
+  rows.forEach((r,i)=>DB.put('hr_run_rows',{key:key+'~'+r.id,run:key,emp:r.id,i,row:JSON.stringify(r)}))}
+function close_month(y,m,ctx){ctx.need("hr_payroll_close");ctx.need_payroll();if(ctx.emp_mode!=="all")throw new HrError("إقفال الشهر لازم يتم من حساب بصلاحية كل الموظفين",403);if(closed_run(y,m))throw new HrError("الشهر ده مقفول بالفعل",409);
+  if(_month_range(y,m)[1]>today())throw new HrError("مينفعش تقفل الشهر قبل ما يخلص (آخر يوم فيه لسه ماجاش)",409);const S=get_settings(),rows=compute_month(y,m,S);if(!rows.length)throw new HrError("مفيش موظفين في الشهر ده",409);
+  put_run(y,m,"closed",rows,{company:S.company,tax_enabled:S.tax_enabled,ins_enabled:S.ins_enabled,tax_method:S.tax_method,tax_base:S.tax_base,absence_method:S.absence_method,ot_mode:S.ot_mode,ot_mult:S.ot_mult,late_mult:S.late_mult},{closed_by:ctx.name,closed_at:nowS()});
+  audit(ctx,"payroll-close","payroll",`${y}-${pad(m)}`,`إقفال مرتبات ${AR_MONTHS[m-1]} ${y}: ${rows.length} موظف، صافي ${fmtN2(totals_of(rows).net)}`);return payroll(y,m,ctx)}
+function reopen_month(y,m,ctx){ctx.need("hr_payroll_close");const st=closed_run(y,m);if(!st)throw new HrError("الشهر ده مش مقفول",409);if(st==="paid"&&!ctx.admin)throw new HrError("الشهر ده اتصرف. المدير بس يقدر يفتحه.",403);
+  const key=y+'-'+pad(m);for(const x of DB.all('hr_run_rows').filter(x=>x.run===key))DB.del('hr_run_rows',x);DB.del('hr_runs',DB.get('hr_runs',key));audit(ctx,"payroll-reopen","payroll",key,`إعادة فتح مرتبات ${AR_MONTHS[m-1]} ${y}`);return payroll(y,m,ctx)}
+function pay_month(y,m,ctx){ctx.need("hr_payroll_close");const st=closed_run(y,m);if(st!=="closed")throw new HrError("لازم الشهر يكون مقفول وماتصرفش قبل كده",409);const r=DB.get('hr_runs',y+'-'+pad(m));DB.put('hr_runs',Object.assign({},r,{status:'paid',paid_by:ctx.name,paid_at:nowS()}));
+  audit(ctx,"payroll-paid","payroll",`${y}-${pad(m)}`,`تم صرف مرتبات ${AR_MONTHS[m-1]} ${y}`);return payroll(y,m,ctx)}
+/* ---------- ملف الموظف ---------- */
+const tY=()=>parseInt(today().slice(0,4)),tM=()=>parseInt(today().slice(5,7));
+function employee_profile(eid,ctx){const e=get_employee(eid,ctx),S=get_settings(),yr=tY(),out={employee:e};const bal=leave_balances(yr,ctx);out.leaveBalance=bal.rows.find(r=>r.employeeId===e.id)||null;out.leaveYear=yr;
+  out.attendance=list_attendance({employee:e.id,limit:40},ctx);out.leaves=list_leaves({employee:e.id,limit:40},ctx);
+  if(ctx.money){out.bonuses=list_ledger("bonuses",{employee:e.id,limit:30},ctx);out.advances=list_ledger("advances",{employee:e.id,limit:30},ctx);out.penalties=list_ledger("penalties",{employee:e.id,limit:30},ctx)}
+  if(ctx.payroll){const cur=compute_month(yr,tM(),S,new Set([e.id]));out.currentMonth=cur.length?cur[0]:null;const slips=[];for(const r of all_runs().slice(0,24)){for(const x of get_run(r.year,r.month).snapshot.rows)if(x.id===e.id)slips.push({year:r.year,month:r.month,status:r.status,net:x.net,entitled:x.entitled,deductions:x.deductions})}out.slips=slips}
+  return out}
+/* ---------- لوحة التحكم ---------- */
+function dashboard(ctx){const S=get_settings(),iso=today(),y=tY(),mo=tM(),[first,last]=_month_range(y,mo);
+  const emps=EMPS().filter(e=>e.status==='active'&&ctx.emp_ok(e.id)).sort((a,b)=>castInt(a.code)-castInt(b.code)).map(r=>_emp(r,true));const ids=new Set(emps.map(e=>e.id));
+  const active_today=emps.filter(e=>(!e.hireDate||e.hireDate<=iso)&&(!e.endDate||e.endDate>=iso));
+  const att_today=new Map(DB.all('hr_attendance').filter(a=>a.date===iso&&ids.has(a.employee_id)).map(a=>[a.employee_id,a]));
+  const lv_today=new Map(DB.all('hr_leaves').filter(l=>l.date===iso&&ids.has(l.employee_id)).map(l=>[l.employee_id,l.type]));
+  const is_off=S.weekly_off.includes(pyWd(iso))||S.holidays.some(h=>h.date===iso);
+  const present=active_today.filter(e=>att_today.has(e.id)).length,on_leave=active_today.filter(e=>!att_today.has(e.id)&&lv_today.has(e.id)).length,absent=is_off?0:(()=>{const RI=rest_index(iso,iso);return active_today.filter(e=>!att_today.has(e.id)&&!lv_today.has(e.id)&&!RI(DB.get('hr_employees',e.id)||e).has(iso)).length})();
+  const late_today=[];for(const e of active_today){const r=att_today.get(e.id);if(r&&r.in_time){const ss=e.shiftStart||S.shift_start;if(hm(r.in_time)>hm(ss)+S.arrival_grace)late_today.push({id:e.id,name:e.name,in:r.in_time})}}
+  const not_out=active_today.filter(e=>att_today.has(e.id)&&!att_today.get(e.id).out_time).map(e=>({id:e.id,name:e.name,in:att_today.get(e.id).in_time}));
+  const start=addD(iso,-13),cnt={};for(const a of DB.all('hr_attendance'))if(a.date>=start&&a.date<=iso&&(ctx.emp_mode==="all"||ids.has(a.employee_id)))cnt[a.date]=(cnt[a.date]||0)+1;
+  const trend=[];for(let i=0;i<14;i++){const d=addD(iso,-(13-i));trend.push({date:d,present:cnt[d]||0,off:S.weekly_off.includes(pyWd(d))})}
+  const by_job={};for(const e of emps){const k=e.job||"غير محدد";by_job[k]=(by_job[k]||0)+1}
+  const cur_rows=compute_month(y,mo,S,ids);const top_late=cur_rows.filter(r=>r.lateArrivals).sort((a,b)=>b.lateArrivals-a.lateArrivals).slice(0,5);
+  const out={headcount:emps.length,today:{date:iso,isOff:is_off,present,onLeave:on_leave,absent,late:late_today,notOut:not_out,expected:active_today.length},trend,byJob:Object.entries(by_job).sort((a,b)=>b[1]-a[1]),topLate:top_late.map(r=>({id:r.id,name:r.name,n:r.lateArrivals})),newThisMonth:emps.filter(e=>e.hireDate&&first<=e.hireDate&&e.hireDate<=last).length};
+  const alerts=[];for(const e of emps){for(const d of e.docs){if(d.expiry){const dl=dDiff(iso,d.expiry);if(dl<0)alerts.push({level:"danger",text:`مستند «${d.name}» لـ ${e.name} انتهى من ${-dl} يوم`,employeeId:e.id});else if(dl<=30)alerts.push({level:"warn",text:`مستند «${d.name}» لـ ${e.name} بينتهي بعد ${dl} يوم`,employeeId:e.id})}}
+    const missing=e.docs.filter(d=>!(has(d,'have')?d.have:true)).map(d=>d.name);if(missing.length)alerts.push({level:"info",text:`${e.name}: مستندات ناقصة (${missing.slice(0,3).join('، ')}${missing.length>3?'…':''})`,employeeId:e.id})}
+  if(ctx.money)for(const e of emps)if(!e.salary)alerts.push({level:"warn",text:`${e.name}: الراتب غير مسجّل`,employeeId:e.id});
+  for(const n of not_out.slice(0,5))alerts.push({level:"info",text:`${n.name}: سجّل حضور ${n.in} ومسجّلش انصراف`,employeeId:n.id});
+  if(ctx.payroll&&ctx.emp_mode==="all"){const pm=mo-1||12,py=mo>1?y:y-1;if(!closed_run(py,pm)&&DB.all('hr_employees').length)alerts.push({level:"warn",text:`مرتبات ${AR_MONTHS[pm-1]} ${py} لسه ماتقفلتش`,section:"payroll"})}
+  out.alerts=alerts.slice(0,25);
+  if(ctx.payroll){const trend_p=[];for(let i=5;i>=0;i--){const idx=y*12+mo-1-i,yy=Math.floor(idx/12),mm=idx%12+1,run=get_run(yy,mm);let rows=run?run.snapshot.rows:compute_month(yy,mm,S);rows=rows.filter(r=>ctx.emp_ok(r.id));const t=totals_of(rows);trend_p.push({year:yy,month:mm,label:AR_MONTHS[mm-1],net:t.net,entitled:t.entitled,deductions:t.deductions,status:run?run.status:"open"})}
+    out.payroll={trend:trend_p,current:totals_of(cur_rows),monthName:AR_MONTHS[mo-1],year:y}}
+  if(ctx.money){let left=0;const idx=y*12+mo-1;for(const a of DB.all('hr_advances'))if(ids.has(a.employee_id))left+=ym_of(a.date.slice(0,7)+"-01")<=idx?advance_due(a,idx)[1]:0;out.advancesLeft=r2(left)}
+  return out}
+/* ---------- تقارير ---------- */
+function attendance_report(q,ctx){const S=get_settings(),frm=_date(q.from),to=_date(q.to);if(to<frm)throw new HrError("تاريخ النهاية قبل البداية");if(dDiff(frm,to)>370)throw new HrError("الفترة أطول من سنة");
+  let emps=list_employees({status:q.status||"",job:q.job||""},ctx);if(q.employee)emps=emps.filter(e=>e.id===parseInt(q.employee));const hol=new Set(S.holidays.map(h=>h.date)),td=today(),att={},lv={};
+  for(const a of DB.all('hr_attendance'))if(a.date>=frm&&a.date<=to)(att[a.employee_id]=att[a.employee_id]||{})[a.date]=[a.in_time,a.out_time,a.minutes??null];
+  for(const l of DB.all('hr_leaves'))if(l.date>=frm&&l.date<=to)(lv[l.employee_id]=lv[l.employee_id]||{})[l.date]=l.type;
+  const days=[];for(let d=frm;d<=to;d=addD(d,1))days.push(d);
+  const RI=rest_index(frm,to);const rows=emps.map(e=>{const _rs=RI(DB.get('hr_employees',e.id)||e),a=att[e.id]||{},l=lv[e.id]||{},ss=e.shiftStart||S.shift_start,lim=hm(ss)+S.arrival_grace;let sched=0,absent=0;
+    for(const iso of days){if(iso>td||(e.hireDate&&iso<e.hireDate)||(e.endDate&&iso>e.endDate))continue;if(S.weekly_off.includes(pyWd(iso))||hol.has(iso)||_rs.has(iso))continue;sched++;if(!has(a,iso)&&!has(l,iso))absent++}
+    const av=Object.values(a),mins=av.filter(v=>v[2]!=null).reduce((s,v)=>s+v[2],0),done=av.filter(v=>v[2]!=null).length,late=av.filter(v=>v[0]&&hm(v[0])>lim).length;const counts={};for(const k of LEAVE_KEYS)counts[k]=0;for(const t of Object.values(l))counts[t]++;
+    return{id:e.id,code:e.code,name:e.name,job:e.job,scheduled:sched,present:av.length,absent,late,missingOut:av.length-done,hours:rnd(mins/60,2),avgHours:done?rnd(mins/60/done,2):0,leaves:counts,attendancePct:sched?rnd(av.length/sched*100,1):null}});
+  return{from:frm,to,rows}}
+
+/* ===== الراحة الأسبوعية المتغيرة (موظفين الإدارة: الجمعة + يوم يختاره كل أسبوع) =====
+   rest_days=2 ⇒ في كل أسبوع (من السبت للجمعة) أول يوم عمل غاب فيه الموظف من غير إجازة بيتحسب «راحة» مش غياب.
+   وأي يوم متعلّم «راحة» في جدول الورديات بيتحسب راحة لأي موظف، وبياخد من رصيد الأسبوع. */
+function rest_index(from,to){const _ri=_rest_index0(from,to),_X=exc_index(from,to).full;return e=>{const st=_ri(e);if(e&&_X.has(e.id))for(const d of _X.get(e.id))st.add(d);return st}}
+function _rest_index0(from,to){const S=get_settings(),off=new Set(S.weekly_off),hol=new Set(S.holidays.map(h=>h.date)),td=today();
+  const ws=d=>addD(d,-((((pyWd(d)-5)%7)+7)%7)),a0=ws(from),a1=addD(ws(to),6),att=new Set(),lv=new Set(),ex=new Set();
+  for(const a of DB.all('hr_attendance'))if(a.date>=a0&&a.date<=a1)att.add(a.employee_id+'|'+a.date);
+  for(const l of DB.all('hr_leaves'))if(l.date>=a0&&l.date<=a1)lv.add(l.employee_id+'|'+l.date);
+  for(const r of DB.all('hr_shift_assign'))if(r.rest&&r.date>=a0&&r.date<=a1)ex.add(r.employee_id+'|'+r.date);
+  const cache=new Map();
+  return e=>{if(!e)return new Set();if(cache.has(e.id))return cache.get(e.id);
+    const extra=Math.max(0,(parseInt(e.rest_days!=null?e.rest_days:e.restDays)||1)-1),hire=e.hire_date!=null?e.hire_date:e.hireDate,end=e.end_date!=null?e.end_date:e.endDate,set=new Set();
+    for(let w=a0;w<=a1;w=addD(w,7)){let q=extra;const wd=[];for(let i=0;i<7;i++)wd.push(addD(w,i));
+      for(const d of wd)if(ex.has(e.id+'|'+d)){set.add(d);if(!off.has(pyWd(d))&&!hol.has(d))q--}
+      for(const d of wd){if(q<=0)break;if(off.has(pyWd(d))||hol.has(d)||set.has(d)||d>td)continue;if((hire&&d<hire)||(end&&d>end))continue;
+        const k=e.id+'|'+d;if(att.has(k)||lv.has(k))continue;set.add(d);q--}}
+    cache.set(e.id,set);return set}}
+/* ===== تقرير نمط الغياب والتأخير ===== */
+const WD_AR=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
+function pattern_report(q,ctx){const S=get_settings(),frm=_date(q.from),to=_date(q.to);if(to<frm)throw new HrError("تاريخ النهاية قبل البداية");if(dDiff(frm,to)>370)throw new HrError("الفترة أطول من سنة");
+  let emps=list_employees({status:q.status||""},ctx);if(q.employee)emps=emps.filter(e=>e.id===parseInt(q.employee));
+  const off=new Set(S.weekly_off),hol=new Set(S.holidays.map(h=>h.date)),td=today(),a0=addD(frm,-1),a1=addD(to,1),att={},lv={};
+  for(const a of DB.all('hr_attendance'))if(a.date>=a0&&a.date<=a1)(att[a.employee_id]=att[a.employee_id]||{})[a.date]=a;
+  for(const l of DB.all('hr_leaves'))if(l.date>=a0&&l.date<=a1)(lv[l.employee_id]=lv[l.employee_id]||{})[l.date]=l.type;
+  const RI=rest_index(a0,a1),[shifts,assign]=_shift_tables(a0,a1);
+  const rows=emps.map(e=>{const raw=DB.get('hr_employees',e.id)||e,A=att[e.id]||{},L=lv[e.id]||{},R=RI(raw);
+    const inJob=d=>!((e.hireDate&&d<e.hireDate)||(e.endDate&&d>e.endDate));
+    const free=d=>off.has(pyWd(d))||hol.has(d)||R.has(d)||has(L,d);
+    const absD=[],adj=[],wdc={};let sched=0,late=0,lateMin=0,maxLate=0,noOut=0,run=0,maxRun=0;
+    for(let d=frm;d<=to;d=addD(d,1)){if(d>td||!inJob(d))continue;
+      const a=A[d];
+      if(a){run=0;if(!free(d))sched++;if(a.in_time){const ss=shift_start_for(e,d,S,shifts,assign),lim=hm(ss)+S.arrival_grace;let t=hm(a.in_time);if(lim>=1320&&t<720)t+=1440;if(t>lim&&t-lim<720){late++;const mn=t-hm(ss);lateMin+=mn;maxLate=Math.max(maxLate,mn)}}if(!a.out_time)noOut++;continue}
+      if(free(d))continue;sched++;
+      absD.push(d);wdc[pyWd(d)]=(wdc[pyWd(d)]||0)+1;run++;maxRun=Math.max(maxRun,run);
+      const p=addD(d,-1),n=addD(d,1);if(free(p)||free(n))adj.push(d)}
+    let top=null;for(const [k,v] of Object.entries(wdc))if(!top||v>top[1])top=[+k,v];
+    const flags=[];if(adj.length>=2)flags.push(`${adj.length} غياب ملزوق في إجازة`);if(top&&top[1]>=2&&top[1]*2>=absD.length)flags.push(`أغلب غيابه يوم ${WD_AR[top[0]]}`);
+    if(maxRun>=3)flags.push(`غاب ${maxRun} أيام ورا بعض`);if(late>=4)flags.push("تأخير متكرر");if(noOut>=3)flags.push("مش بيبصم انصراف");
+    return{id:e.id,code:e.code,name:e.name,job:e.job,restDays:parseInt(raw.rest_days)||1,scheduled:sched,absent:absD.length,absentDates:absD,adjacent:adj.length,adjDates:adj,
+      topDay:top&&top[1]>=2?WD_AR[top[0]]:"",topDayN:top?top[1]:0,maxRun,late,lateMin,avgLate:late?Math.round(lateMin/late):0,maxLate,noOut,flags,score:absD.length*3+adj.length*2+late+noOut}});
+  rows.sort((a,b)=>b.score-a.score||String(a.code).localeCompare(String(b.code)));return{from:frm,to,rows}}
+function pattern_xlsx(rep){const hdr=["الكود","الاسم","الوظيفة","أيام مطلوبة","غياب","تواريخ الغياب","غياب ملزوق في إجازة","أكتر يوم غياب","أطول غياب متصل","مرات التأخير","إجمالي دقائق التأخير","متوسط التأخير (دقيقة)","أكبر تأخير (دقيقة)","بدون انصراف","ملاحظات"];
+  return{xlsx:true,name:"absence-pattern",title:`نمط الغياب والتأخير من ${hr_dmy(rep.from)} إلى ${hr_dmy(rep.to)}`,sheet:"نمط الغياب",rows:[hdr].concat(rep.rows.map(r=>[r.code,r.name,r.job,r.scheduled,r.absent,r.absentDates.map(hr_dmy).join(" ، "),r.adjacent,r.topDay,r.maxRun,r.late,r.lateMin,r.avgLate,r.maxLate,r.noOut,r.flags.join(" — ")]))}}
+/* ===== إخلاء طرف ===== */
+function clearance(eid,ctx){const e=get_employee(eid,ctx),td=today(),idx=ym_of(td),cur=closed_run(parseInt(td.slice(0,4)),parseInt(td.slice(5,7)));
+  const assets=can_view(ctx,'assets')?DB.all('hr_assets').filter(r=>r.employee_id===e.id&&['assigned','lost'].includes(r.status)).sort((a,b)=>a.id-b.id).map(r=>({type:r.asset_type||'',serial:r.serial||'',issue:r.issue_date||'',status:r.status,value:ctx.money?(r.value==null?null:+r.value):null})):null;
+  let advances=null,advTotal=null;if(ctx.money){advances=[];for(const a of DB.all('hr_advances').filter(r=>r.employee_id===e.id).sort((x,y)=>x.id-y.id)){const [due,left]=advance_due(a,idx),rest=r2(left+(cur?0:due));if(rest>0)advances.push({date:a.date,amount:a.amount,installments:a.installments,left:rest})}advTotal=r2(advances.reduce((t,x)=>t+x.left,0))}
+  let lastAtt="";for(const a of DB.all('hr_attendance'))if(a.employee_id===e.id&&a.date>lastAtt)lastAtt=a.date;
+  return{employee:{id:e.id,code:e.code,name:e.name,job:e.job,department:e.department,hireDate:e.hireDate,endDate:e.endDate,status:e.status,nationalId:e.nationalId},assets,advances,advTotal,lastAtt,date:td}}
+/* ===== v72: إضافات شئون العاملين (زي Work In) =====
+   1) لايحة جزاءات: جزاء مقترح لكل مخالفة حسب تكرارها في الشهر — ومبيتخصمش غير لما المدير يعتمده
+   2) استثناءات الحضور: مأمورية / شغل من بره (اليوم بيتحسب حضور مش غياب) — إذن تأخير / إذن خروج (مبيتحسبش مخالفة)
+   3) طلبات الأوفر تايم ومطابقتها بالبصمة   4) طلب السلفة: طلب ← موافقة ← صرف (بيتسجل في السلف)
+   9) تخطيط العمالة ودوران العمالة   + دورة تقييم دوري + شاشة الحضور اللحظي */
+const PEN_TYPES=[["late","تأخير من غير إذن"],["absent","غياب من غير إذن"],["noout","مفيش بصمة انصراف"]];
+const PEN_DEFAULT={enabled:true,rules:{late:[{n:1,days:0,label:"إنذار شفهي"},{n:2,days:0,label:"إنذار كتابي"},{n:3,days:0.25,label:"خصم ربع يوم"},{n:4,days:0.5,label:"خصم نص يوم"},{n:5,days:1,label:"خصم يوم"}],
+  absent:[{n:1,days:0,label:"إنذار كتابي"},{n:2,days:1,label:"خصم يوم"},{n:3,days:2,label:"خصم يومين"}],
+  noout:[{n:1,days:0,label:"تنبيه"},{n:3,days:0.25,label:"خصم ربع يوم"}]}};
+function pen_rules(){const raw=kvGet('pen_rules');let o=null;if(raw){try{o=JSON.parse(raw)}catch(e){}}const R=J(PEN_DEFAULT);if(o&&isObj(o)){if(has(o,'enabled'))R.enabled=!!o.enabled;
+  for(const [t] of PEN_TYPES)if(Array.isArray((o.rules||{})[t]))R.rules[t]=o.rules[t].map(x=>({n:Math.max(1,Math.min(31,parseInt(x.n)||1)),days:Math.max(0,Math.min(30,+x.days||0)),label:clean_name(x.label).slice(0,60)})).sort((a,b)=>a.n-b.n)}return R}
+function save_pen_rules(p,ctx){ctx.need("hr_settings");const cur=pen_rules();p=isObj(p)?p:{};if(has(p,'enabled'))cur.enabled=!!p.enabled;
+  for(const [t] of PEN_TYPES)if(Array.isArray((p.rules||{})[t]))cur.rules[t]=p.rules[t].slice(0,10).map(x=>({n:Math.max(1,Math.min(31,parseInt(x.n)||1)),days:Math.max(0,Math.min(30,+x.days||0)),label:clean_name(x.label).slice(0,60)||'جزاء'})).sort((a,b)=>a.n-b.n);
+  kvSet('pen_rules',JSON.stringify(cur));audit(ctx,"pen-rules","settings","","تعديل لايحة الجزاءات");return cur}
+const rule_for=(R,t,n)=>{let r=null;for(const x of R.rules[t]||[])if(x.n<=n)r=x;return r};
+/* استثناءات الحضور المعتمدة: أيام كاملة (مأمورية/شغل بره) وأذونات */
+const EXC_FULL=new Set(["mission","remote"]);
+function exc_index(from,to){const full=new Map(),part=new Set();
+  for(const r of DB.all('hr_exceptions')){if(r.status!=="approved"||!r.employee_id||!r.date)continue;const d2=r.date_to&&r.date_to>=r.date?r.date_to:r.date;
+    for(let d=r.date;d<=d2&&d<=to;d=addD(d,1)){if(d<from)continue;if(EXC_FULL.has(r.type)){if(!full.has(r.employee_id))full.set(r.employee_id,new Set());full.get(r.employee_id).add(d)}else part.add(r.employee_id+'|'+d)}}
+  return{full,part}}
+const _shift_end_for=(e,d,S,shifts,assign)=>{const sid=assign[e.id+'|'+d]||e.shiftId;if(sid&&shifts[sid]&&shifts[sid].end)return shifts[sid].end;const st=e.shiftStart||S.shift_start,m=hm(st)+Math.round((+e.dailyHours||S.std_hours||8)*60);return pad(Math.floor(m/60)%24)+':'+pad(m%60)};
+/* المخالفات في الشهر لكل موظف */
+function pen_events(y,m,ctx){const S=get_settings(),first=y+'-'+pad(m)+'-01',last=y+'-'+pad(m)+'-'+pad(mdays(y,m)),td=today(),to=last<td?last:addD(td,-1);
+  const emps=list_employees({status:""},ctx),off=new Set(S.weekly_off),hol=new Set(S.holidays.map(h=>h.date)),att={},lv={};
+  for(const a of DB.all('hr_attendance'))if(a.date>=first&&a.date<=last)(att[a.employee_id]=att[a.employee_id]||{})[a.date]=a;
+  for(const l of DB.all('hr_leaves'))if(l.date>=first&&l.date<=last)(lv[l.employee_id]=lv[l.employee_id]||{})[l.date]=1;
+  const RI=rest_index(first,last),[shifts,assign]=_shift_tables(first,last),X=exc_index(first,last),out=[];
+  for(const e of emps){const raw=DB.get('hr_employees',e.id)||e,A=att[e.id]||{},L=lv[e.id]||{},R=RI(raw),ev={late:[],absent:[],noout:[]};
+    for(let d=first;d<=to;d=addD(d,1)){if((e.hireDate&&d<e.hireDate)||(e.endDate&&d>e.endDate))continue;const a=A[d],free=off.has(pyWd(d))||hol.has(d)||R.has(d)||has(L,d),ex=X.part.has(e.id+'|'+d);
+      if(a){if(a.in_time&&!ex){const ss=shift_start_for(e,d,S,shifts,assign),lim=hm(ss)+S.arrival_grace;let t=hm(a.in_time);if(lim>=1320&&t<720)t+=1440;if(t>lim&&t-lim<720)ev.late.push({date:d,min:t-hm(ss)})}
+        if(a.in_time&&!a.out_time&&d<td&&!ex)ev.noout.push({date:d});continue}
+      if(!free)ev.absent.push({date:d})}
+    if(ev.late.length||ev.absent.length||ev.noout.length)out.push({e,raw,ev})}
+  return{first,last,out}}
+function pen_suggest(q,ctx){const [y,m]=_ym(q),R=pen_rules(),{out}=pen_events(y,m,ctx),ym=y+'-'+pad(m),rows=[];
+  for(const {e,raw,ev} of out){const sal=+raw.salary||0,wd=+raw.work_days||26,daily=wd?sal/wd:0;
+    for(const [t,tl] of PEN_TYPES){const L=ev[t];L.forEach((x,i)=>{const n=i+1,r=rule_for(R,t,n);if(!r)return;const key=e.id+'|'+ym+'|'+t+'|'+n,dec=DB.get('hr_pen_dec',key);
+      rows.push({key,employeeId:e.id,code:e.code,name:e.name,job:e.job,type:t,typeLabel:tl,n,date:x.date,min:x.min||null,label:r.label,days:r.days,amount:ctx.money?r2(daily*r.days):null,
+        status:dec?dec.status:"suggested",penaltyId:dec?dec.penalty_id||null:null,decidedBy:dec?dec.by:"",decidedAt:dec?dec.at:""})})}}
+  rows.sort((a,b)=>String(a.code).localeCompare(String(b.code),undefined,{numeric:true})||a.type.localeCompare(b.type)||a.n-b.n);
+  return{year:y,month:m,enabled:R.enabled,rules:R,types:PEN_TYPES,rows,canDecide:ctx.can("hr_fin_edit")&&ctx.money}}
+function pen_decide(p,ctx){ctx.need("hr_fin_edit");ctx.need_money();p=isObj(p)?p:{};const key=String(p.key||''),act=p.action;const mm=key.match(/^(\d+)\|(\d{4})-(\d{2})\|(late|absent|noout)\|(\d+)$/);if(!mm)throw new HrError("جزاء غير معروف");
+  const eid=parseInt(mm[1]);ctx.need_emp(eid);const old=DB.get('hr_pen_dec',key);
+  if(act==="reset"){if(old&&old.penalty_id){const pr=DB.get('hr_penalties',old.penalty_id);if(pr){guard_period(pr.date,"جزاء");DB.del('hr_penalties',pr)}}if(old)DB.del('hr_pen_dec',old);audit(ctx,"pen-reset","penalty",eid,"إلغاء قرار جزاء "+key);return{ok:true}}
+  if(old&&old.status!=="suggested")throw new HrError("الجزاء ده اتاخد فيه قرار قبل كده — ألغي القرار الأول");
+  const S=pen_suggest({year:mm[2],month:mm[3]},ctx),row=S.rows.find(r=>r.key===key);if(!row)throw new HrError("الجزاء ده مبقاش موجود (يمكن الحضور اتعدل)");
+  const rec={id:key,employee_id:eid,ym:mm[2]+'-'+mm[3],type:row.type,n:row.n,date:row.date,label:row.label,days:row.days,status:act==="approve"?"approved":"dismissed",by:ctx.name,at:nowS(),penalty_id:null,amount:0};
+  if(act==="approve"){let amt=has(p,'amount')&&p.amount!==''&&p.amount!=null?_fnum(p.amount,"المبلغ",0,1e8):row.amount||0;rec.amount=amt;
+    if(amt>0){const r=save_ledger("penalties",{employeeId:eid,date:row.date,amount:amt,note:"لايحة الجزاءات: "+row.typeLabel+" — المرة "+row.n+" ("+row.label+")"},ctx);rec.penalty_id=r&&(r.id||r.ID)||null;
+      if(!rec.penalty_id){const L=DB.all('hr_penalties').filter(x=>x.employee_id===eid&&x.date===row.date&&+x.amount===+amt).sort((a,b)=>b.id-a.id);if(L[0])rec.penalty_id=L[0].id}}}
+  else if(act!=="dismiss")throw new HrError("عملية غير معروفة");
+  DB.put('hr_pen_dec',rec);audit(ctx,act==="approve"?"pen-approve":"pen-dismiss","penalty",eid,(act==="approve"?"اعتماد":"تجاهل")+" جزاء: "+row.typeLabel+" المرة "+row.n);return{ok:true,status:rec.status}}
+/* مطابقة الأوفر تايم بالبصمة */
+function ot_recon(q,ctx){const S=get_settings(),frm=_date(q.from),to=_date(q.to);const emps=new Map(list_employees({status:""},ctx).map(e=>[e.id,e]));const [shifts,assign]=_shift_tables(frm,to);
+  const att={};for(const a of DB.all('hr_attendance'))if(a.date>=frm&&a.date<=to)att[a.employee_id+'|'+a.date]=a;
+  const rows=DB.all('hr_ot_requests').filter(r=>r.date>=frm&&r.date<=to&&emps.has(r.employee_id)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id).map(r=>{const e=emps.get(r.employee_id),a=att[r.employee_id+'|'+r.date],end=_shift_end_for(e,r.date,S,shifts,assign);
+    let actual=null,outT=a&&a.out_time||"";if(outT){let o=hm(outT),en=hm(end);if(o<en-720)o+=1440;actual=Math.max(0,r2((o-en)/60))}
+    const req=+r.hours||0,app=r.status==="approved"?(r.approved_hours!=null&&r.approved_hours!==''?+r.approved_hours:req):0,pay=r.status==="approved"?(actual==null?0:Math.min(app,actual)):0;
+    let flag="";if(r.status==="approved"&&actual==null)flag="مفيش بصمة انصراف";else if(r.status==="approved"&&actual<app)flag="البصمة أقل من المعتمد";else if(r.status==="pending")flag="لسه متعتمدش";
+    return{id:r.id,date:r.date,employeeId:r.employee_id,code:e.code,name:e.name,reason:r.reason||"",status:r.status,requested:req,approved:app,shiftEnd:end,outTime:outT,actual,payable:r2(pay),flag}});
+  return{from:frm,to,rows,total:r2(rows.reduce((s,r)=>s+r.payable,0))}}
+/* تخطيط العمالة + دوران العمالة */
+function wf_report(ctx){const all=DB.all('hr_employees').filter(e=>ctx.emp_ok(e.id)),td=today(),act=all.filter(e=>e.status==="active"&&(!e.end_date||e.end_date>=td));
+  const cnt=(d,j)=>act.filter(e=>(!d||(e.department||"")===d)&&(!j||(e.job||"")===j)).length;
+  const plan=DB.all('hr_workforce').map(r=>{const have=cnt(r.department||"",r.job||""),need=+r.required||0;return{id:r.id,department:r.department||"",job:r.job||"",required:need,actual:have,gap:have-need,pct:need?Math.round(have/need*100):null,notes:r.notes||""}});
+  const byDept={};for(const e of act){const k=e.department||"بدون قسم";byDept[k]=(byDept[k]||0)+1}
+  const months=[];let [y,m]=[parseInt(td.slice(0,4)),parseInt(td.slice(5,7))];
+  for(let i=0;i<12;i++){const f=y+'-'+pad(m)+'-01',l=y+'-'+pad(m)+'-'+pad(mdays(y,m));const on=d=>all.filter(e=>(!e.hire_date||e.hire_date<=d)&&(!e.end_date||e.end_date>=d)&&(e.status!=="inactive"||e.end_date)).length;
+    const hc0=on(f),hc1=on(l),left=all.filter(e=>e.end_date&&e.end_date>=f&&e.end_date<=l),joined=all.filter(e=>e.hire_date&&e.hire_date>=f&&e.hire_date<=l),avg=(hc0+hc1)/2;
+    months.unshift({ym:y+'-'+pad(m),start:hc0,end:hc1,joined:joined.length,left:left.length,leftNames:left.map(e=>e.name),rate:avg?r2(left.length/avg*100):0});if(--m<1){m=12;y--}}
+  const yl=months.reduce((s,x)=>s+x.left,0),yavg=months.reduce((s,x)=>s+(x.start+x.end)/2,0)/12;
+  return{plan,byDept,active:act.length,months,yearRate:yavg?r2(yl/yavg*100):0,yearLeft:yl}}
+/* دورة تقييم دوري: سجل «مجدول» لكل موظف نشط */
+function perf_cycle(p,ctx){ctx.need("hr_perf_edit");p=isObj(p)?p:{};const d=_date(p.date),rev=clean_name(p.reviewer).slice(0,80),dept=clean_name(p.department);let n=0;const now=nowS();
+  for(const e of list_employees({status:"active"},ctx)){if(dept&&(e.department||"")!==dept)continue;if(DB.find('hr_perf',r=>r.employee_id===e.id&&r.review_date===d))continue;
+    DB.put('hr_perf',{id:DB.nextId('hr_perf'),employee_id:e.id,review_date:d,q:null,p:null,s:null,t:null,a:null,reviewer:rev,status:"scheduled",notes:"دورة تقييم "+hr_dmy(d),created_by:ctx.name,created_at:now,updated_at:now});n++}
+  audit(ctx,"perf-cycle","perf","","دورة تقييم "+d+" ("+n+" موظف)");return{ok:true,created:n}}
+/* الحضور اللحظي لليوم */
+function live_day(q,ctx){const S=get_settings(),d=q.date&&validIso(q.date)?q.date:today(),[shifts,assign]=_shift_tables(d,d),RI=rest_index(d,d),X=exc_index(d,d),off=new Set(S.weekly_off),hol=new Set(S.holidays.map(h=>h.date));
+  const att={},lv={};for(const a of DB.all('hr_attendance'))if(a.date===d)att[a.employee_id]=a;for(const l of DB.all('hr_leaves'))if(l.date===d)lv[l.employee_id]=l.type;
+  const rows=list_employees({status:"active"},ctx).filter(e=>!(e.hireDate&&d<e.hireDate)&&!(e.endDate&&d>e.endDate)).map(e=>{const a=att[e.id],ss=shift_start_for(e,d,S,shifts,assign),fx=(X.full.get(e.id)||new Set()).has(d);
+    let st="absent",late=0;if(a){st=a.out_time?"out":"in";if(a.in_time){let t=hm(a.in_time);const lim=hm(ss)+S.arrival_grace;if(t>lim&&t-lim<720)late=t-hm(ss)}}
+    else if(lv[e.id])st="leave";else if(fx)st="mission";else if(off.has(pyWd(d))||hol.has(d)||RI(DB.get('hr_employees',e.id)||e).has(d))st="off";
+    return{id:e.id,code:e.code,name:e.name,job:e.job,department:e.department,shiftStart:ss,in:a&&a.in_time||"",out:a&&a.out_time||"",status:st,late,excused:X.part.has(e.id+'|'+d)}});
+  const c=k=>rows.filter(r=>r.status===k).length;return{date:d,rows,counts:{in:c('in'),out:c('out'),absent:c('absent'),leave:c('leave'),mission:c('mission'),off:c('off'),late:rows.filter(r=>r.late>0&&!r.excused).length}}}
+/* بصمات جاية من السيرفر (برنامج جهاز البصمة) ← نفس معالجة استيراد ملف البصمة */
+function punch_server(p,ctx){p=isObj(p)?p:{};const L=Array.isArray(p.rows)?p.rows:[];if(!L.length)return{ok:true,added:0,updated:0,unknown:[]};
+  const rows=[["AC-No","Time"]].concat(L.map(r=>[String(r[0]),String(r[1])]));const pv=punch_preview(rows,false,{dateOrder:"dmy"},ctx);
+  if(!pv||!pv.token)return Object.assign({ok:true,added:0},pv||{});const it=_PUNCH_CACHE.get(pv.token);
+  /* اليوم اللي اتسجل يدوي مش بيتغيّر — بس اللي اتسجل من البصمة قبل كده بيتحدّث (عشان الانصراف يتضاف) */
+  if(it)it.recs=it.recs.map(r=>{if(r.status!=="exists")return r;const ex=DB.find('hr_attendance',a=>a.employee_id===r.employeeId&&a.date===r.date);return ex&&String(ex.note||'')==="بصمة"?r:Object.assign({},r,{status:"same"})});
+  const res=punch_commit({token:pv.token,overwrite:true},ctx);return Object.assign({unknown:pv.unknown||[],total:pv.total},res||{})}
+/* طلب السلفة: لما يتعلّم «تم الصرف» بيتسجل في السلف */
+function _advreq_hook(merged,old,vals,ctx){const was=old&&old.status;if(merged.status==="paid"&&was!=="paid"){ctx.need("hr_fin_edit");ctx.need_money();
+    if(!merged.employee_id)throw new HrError("اختار الموظف");const amt=+merged.amount||0;if(amt<=0)throw new HrError("اكتب مبلغ السلفة");
+    const r=save_ledger("advances",{employeeId:merged.employee_id,date:merged.pay_date||today(),amount:amt,installments:merged.installments||1,note:"طلب سلفة"+(merged.reason?": "+merged.reason:"")},ctx);
+    let lid=r&&(r.id||r.ID)||null;if(!lid){const Ls=DB.all('hr_advances').filter(x=>x.employee_id===merged.employee_id&&+x.amount===amt).sort((a,b)=>b.id-a.id);if(Ls[0])lid=Ls[0].id}
+    vals.ledger_id=merged.ledger_id=lid;if(!merged.pay_date)vals.pay_date=merged.pay_date=today()}
+  if(was==="paid"&&merged.status!=="paid")throw new HrError("السلفة اتصرفت خلاص — لو عايز تلغيها امسحها من «المكافآت والسلف والجزاءات»");
+  if(["approved","rejected"].includes(merged.status)&&was!==merged.status){vals.decided_by=merged.decided_by=ctx.name;vals.decided_at=merged.decided_at=nowS()}}
+/* رقم القرار الإداري تلقائي */
+function _dec_hook(merged,old,vals){if(!merged.number){const y=(merged.dec_date||today()).slice(0,4);let top=0;for(const r of DB.all('hr_decisions')){const m=String(r.number||'').match(/^(\d{4})\/(\d+)$/);if(m&&m[1]===y)top=Math.max(top,parseInt(m[2]))}vals.number=merged.number=y+'/'+pad(top+1,3)}}
+
+function ot_xlsx(d){return{xlsx:true,name:"overtime-recon",title:`مطابقة الأوفر تايم من ${hr_dmy(d.from)} إلى ${hr_dmy(d.to)}`,sheet:"الأوفر تايم",rows:[["التاريخ","الكود","الموظف","السبب","الحالة","المطلوب","المعتمد","نهاية الوردية","بصمة الخروج","الفعلي من البصمة","المستحق","ملاحظة"]].concat(d.rows.map(r=>[hr_dmy(r.date),r.code,r.name,r.reason,({pending:"في الانتظار",approved:"معتمد",rejected:"مرفوض"})[r.status]||r.status,r.requested,r.approved,r.shiftEnd,r.outTime,r.actual==null?"":r.actual,r.payable,r.flag]))}}
+function list_audit(q,ctx){ctx.need("hr_settings");const lim=Math.min(Math.max(parseInt(q.limit||100)||100,1),500);let L=DB.all('hr_audit');if(q.user)L=L.filter(r=>r.user===q.user);L=L.slice().sort((a,b)=>b.id-a.id).slice(0,lim);return L.map(r=>({at:r.at,user:r.user,action:r.action,entity:r.entity,summary:r.summary}))}
+/* ---------- الوحدات الإضافية (hr_ext.py) ---------- */
+const _f=(key,type,label,options=null,flags="")=>({key,type,label,options,flags});
+const KINDS={
+ recruit:{table:"hr_recruit",title:"التوظيف",action:"hr_recruit_edit",emp:null,required:["name"],order:[["id",-1]],fields:[_f("name","text","اسم المرشح"),_f("position","text","الوظيفة المطلوبة"),_f("department","text","القسم"),_f("source","text","مصدر التقديم"),_f("app_date","date","تاريخ التقديم"),_f("interview_date","date","موعد المقابلة"),_f("stage","select","المرحلة",[["applied","تقدّم"],["interview","مقابلة"],["offer","عرض"],["hired","تم التعيين"],["rejected","مرفوض"]]),_f("expected_salary","num","الراتب المتوقع",null,"money"),_f("recruiter","text","المسؤول"),_f("contact","text","التواصل"),_f("hired_employee_id","emp","رقم الموظف بعد التعيين"),_f("followup_due","date","موعد المتابعة"),_f("cv_link","text","رابط السيرة الذاتية"),_f("c1","num","الخبرة (1-5)"),_f("c2","num","المهارات الفنية (1-5)"),_f("c3","num","المقابلة (1-5)"),_f("c4","num","التواصل (1-5)"),_f("c5","num","الالتزام والمواعيد (1-5)"),_f("reject_reason","text","سبب الرفض"),_f("notes","area","ملاحظات")]},
+ perf:{table:"hr_perf",title:"تقييم الأداء",action:"hr_perf_edit",emp:"required",required:["employee_id","review_date"],order:[["review_date",-1],["id",-1]],fields:[_f("employee_id","emp","الموظف"),_f("review_date","date","تاريخ التقييم"),_f("q","num","الجودة (1-5)"),_f("p","num","الإنتاجية (1-5)"),_f("s","num","السلامة (1-5)"),_f("t","num","العمل الجماعي (1-5)"),_f("a","num","الانضباط (1-5)"),_f("reviewer","text","المُقيِّم"),_f("status","select","الحالة",[["scheduled","مجدول"],["completed","مكتمل"],["cancelled","ملغي"]]),_f("notes","area","ملاحظات")]},
+ train:{table:"hr_train",title:"التدريب والشهادات",action:"hr_train_edit",emp:"required",required:["employee_id","course"],order:[["id",-1]],fields:[_f("employee_id","emp","الموظف"),_f("course","text","الدورة / الشهادة"),_f("provider","text","الجهة"),_f("start_date","date","البداية"),_f("target_date","date","الإنجاز المستهدف"),_f("completion_date","date","تاريخ الإنجاز"),_f("expiry_date","date","انتهاء الشهادة"),_f("status","select","الحالة",[["planned","مخطط"],["inprogress","جاري"],["completed","مكتمل"],["expired","منتهي"],["cancelled","ملغي"]]),_f("cost","num","التكلفة",null,"money"),_f("record_status","select","حالة السجل",[["current","ساري"],["archived","مؤرشف"]]),_f("notes","area","ملاحظات")]},
+ assets:{table:"hr_assets",title:"العهد",action:"hr_assets_edit",emp:"required",required:["employee_id","asset_type"],order:[["id",-1]],fields:[_f("employee_id","emp","الموظف"),_f("asset_type","text","نوع العهدة"),_f("serial","text","الرقم التسلسلي"),_f("issue_date","date","تاريخ التسليم"),_f("return_due","date","موعد الرد"),_f("returned_date","date","تاريخ الرد الفعلي"),_f("condition","text","الحالة الفنية"),_f("value","num","القيمة (للتسوية)",null,"money"),_f("status","select","الوضع",[["assigned","مسلّمة"],["returned","مردودة"],["lost","مفقودة"],["settled","تمت التسوية"]]),_f("notes","area","ملاحظات")]},
+ log:{table:"hr_log",title:"الأحداث والمتابعات",action:"hr_log_edit",emp:"optional",required:["subject"],order:[["event_date",-1],["id",-1]],fields:[_f("employee_id","emp","الموظف (اختياري)"),_f("event_date","date","التاريخ"),_f("event_type","select","النوع",[["appointment","تعيين"],["promotion","ترقية"],["transfer","نقل"],["salary_change","تغيير راتب"],["warning","إنذار"],["contract","عقد"],["probation","تجربة"],["exit","إنهاء خدمة"],["followup","متابعة"],["other","أخرى"]]),_f("subject","text","الموضوع"),_f("prev_value","text","القيمة السابقة"),_f("new_value","text","القيمة الجديدة"),_f("details","area","التفاصيل"),_f("followup_due","date","موعد المتابعة"),_f("responsible","text","المسؤول"),_f("status","select","الحالة",[["open","مفتوح"],["inprogress","جاري"],["completed","مكتمل"],["cancelled","ملغي"]]),_f("completed_date","date","تاريخ الإنجاز")]}};
+const EXT_DEF={recruit:{stage:"applied"},perf:{status:"scheduled"},train:{status:"planned",record_status:"current"},assets:{status:"assigned"},log:{status:"open",event_type:"followup"}};
+
+Object.assign(KINDS,{
+ exceptions:{table:"hr_exceptions",title:"استثناءات الحضور",action:"hr_att_edit",emp:"required",required:["employee_id","date","type"],order:[["date",-1],["id",-1]],fields:[_f("employee_id","emp","الموظف"),_f("date","date","من يوم"),_f("date_to","date","لحد يوم (اختياري)"),_f("type","select","النوع",[["mission","مأمورية (يوم كامل)"],["remote","شغل من بره (يوم كامل)"],["late_permit","إذن تأخير"],["leave_permit","إذن خروج بدري"],["other","أخرى"]]),_f("from_time","text","من الساعة"),_f("to_time","text","لحد الساعة"),_f("status","select","الحالة",[["pending","في الانتظار"],["approved","معتمد"],["rejected","مرفوض"]]),_f("reason","area","السبب")]},
+ otreq:{table:"hr_ot_requests",title:"طلبات الأوفر تايم",action:"hr_att_edit",emp:"required",required:["employee_id","date","hours"],order:[["date",-1],["id",-1]],fields:[_f("employee_id","emp","الموظف"),_f("date","date","اليوم"),_f("hours","num","الساعات المطلوبة"),_f("approved_hours","num","الساعات المعتمدة (لو أقل)"),_f("reason","area","السبب / الشغل المطلوب"),_f("status","select","الحالة",[["pending","في الانتظار"],["approved","معتمد"],["rejected","مرفوض"]])]},
+ advreq:{table:"hr_adv_requests",title:"طلبات السلف",action:"hr_fin_edit",emp:"required",required:["employee_id"],order:[["id",-1]],fields:[_f("employee_id","emp","الموظف"),_f("req_date","date","تاريخ الطلب"),_f("amount","num","المبلغ",null,"money"),_f("installments","num","عدد الأقساط"),_f("reason","area","السبب"),_f("status","select","الحالة",[["pending","في الانتظار"],["approved","موافق"],["rejected","مرفوض"],["paid","تم الصرف (بيتسجل في السلف)"]]),_f("pay_date","date","تاريخ الصرف"),_f("decision_note","text","رد الإدارة")]},
+ decisions:{table:"hr_decisions",title:"القرارات الإدارية",action:"hr_log_edit",emp:"optional",required:["subject"],order:[["dec_date",-1],["id",-1]],fields:[_f("number","text","رقم القرار (بيتعمل لوحده)"),_f("dec_date","date","تاريخ القرار"),_f("employee_id","emp","الموظف"),_f("dec_type","select","نوع القرار",[["appointment","تعيين"],["promotion","ترقية"],["transfer","نقل"],["raise","علاوة"],["bonus","مكافأة"],["warning","لفت نظر / إنذار"],["penalty","جزاء"],["suspension","إيقاف عن العمل"],["termination","إنهاء خدمة"],["other","أخرى"]]),_f("subject","text","الموضوع"),_f("details","area","نص القرار"),_f("effective_date","date","يسري من"),_f("issued_by","text","صادر من"),_f("status","select","الحالة",[["draft","مسودة"],["issued","صادر"],["cancelled","ملغي"]])]},
+ complaints:{table:"hr_complaints",title:"الشكاوى والاقتراحات",action:"hr_log_edit",emp:"optional",required:["subject"],order:[["comp_date",-1],["id",-1]],fields:[_f("comp_date","date","التاريخ"),_f("employee_id","emp","مقدّم الشكوى (اختياري)"),_f("category","select","النوع",[["work","بيئة العمل"],["colleague","زميل"],["manager","مدير"],["salary","المرتب والمستحقات"],["safety","السلامة"],["suggestion","اقتراح"],["other","أخرى"]]),_f("subject","text","الموضوع"),_f("details","area","التفاصيل"),_f("priority","select","الأهمية",[["low","عادية"],["high","مهمة"],["urgent","عاجلة"]]),_f("status","select","الحالة",[["open","مفتوحة"],["inprogress","جاري"],["closed","اتقفلت"]]),_f("responsible","text","المسؤول"),_f("resolution","area","الرد / الحل"),_f("closed_date","date","تاريخ القفل")]},
+ workforce:{table:"hr_workforce",title:"العدد المطلوب لكل قسم",action:"hr_emp_edit",emp:null,required:["required"],order:[["department",1],["job",1]],fields:[_f("department","text","القسم (فاضي = الكل)"),_f("job","text","الوظيفة (فاضي = الكل)"),_f("required","num","العدد المطلوب"),_f("notes","area","ملاحظات")]}});
+Object.assign(EXT_DEF,{exceptions:{status:"approved",type:"mission"},otreq:{status:"pending"},advreq:{status:"pending",installments:1},decisions:{status:"issued"},complaints:{status:"open",priority:"low",category:"work"},workforce:{}});
+const EXT_DEFAULTS={doc_days:60,lookahead_days:14,att_review_days:7};
+const can_view=(ctx,kind)=>ctx.can("hr_ext_view")||ctx.can(KINDS[kind].action);
+function ext_schema(ctx){const out={};for(const [k,d] of Object.entries(KINDS)){if(!can_view(ctx,k))continue;out[k]={title:d.title,fields:d.fields.filter(f=>!(f.flags.includes("money")&&!ctx.money)),canEdit:ctx.can(d.action),emp:d.emp,defaults:EXT_DEF[k]||{}}}return out}
+const _pd=s=>s&&validIso(s)?s:null;
+function ext_settings(){const s=Object.assign({},EXT_DEFAULTS);const raw=kvGet('ext_settings');if(raw!=null){try{const o=JSON.parse(raw);const tmp={};for(const [k,v] of Object.entries(o))if(has(EXT_DEFAULTS,k)){const n=parseInt(v,10);if(isNaN(n))throw 0;tmp[k]=n}Object.assign(s,tmp)}catch(e){}}return s}
+const _emp_map=()=>{const m=new Map();for(const e of DB.all('hr_employees'))m.set(e.id,[e.name,e.code]);return m};
+function _rating(r){const sc=["q","p","s","t","a"].map(k=>r[k]);if(sc.every(x=>x!=null)){const avg=rnd(sc.reduce((s,x)=>s+x,0)/5,2);return[avg,avg>=4.5?"ممتاز":avg>=3.5?"قوي":avg>=2.5?"مطابق":"يحتاج تحسين"]}return[null,""]}
+function ext_sorted(kind){const D=KINDS[kind];return DB.all(D.table).slice().sort((a,b)=>{for(const [k,dir] of D.order){const x=a[k]??'',y=b[k]??'';if(x<y)return-dir;if(x>y)return dir}return 0})}
+function _xrow(kind,r,emps,ctx){const d=Object.assign({},r);if(kind==="perf"){[d.score,d.rating]=_rating(d)}if(kind==="recruit"){const sc=["c1","c2","c3","c4","c5"].map(k=>d[k]).filter(x=>x!=null);d.score=sc.length?rnd(sc.reduce((a,b)=>a+b,0)/sc.length,2):null}const e=emps.get(d.employee_id);d.employee_name=e?e[0]:"";d.employee_code=e?e[1]:"";
+  if(!ctx.money){for(const f of KINDS[kind].fields)if(f.flags.includes("money"))delete d[f.key];if(kind==="log"&&d.event_type==="salary_change")d.prev_value=d.new_value="—"}return d}
+function list_kind(kind,q,ctx){if(!can_view(ctx,kind))throw new HrError("مش مسموحلك بالشاشة دي",403);const emps=_emp_map();let rows=ext_sorted(kind).map(r=>_xrow(kind,r,emps,ctx));
+  rows=rows.filter(r=>!r.employee_id||ctx.emp_ok(r.employee_id));
+  if(q.employee){const eid=parseInt(q.employee,10);if(!isNaN(eid)&&/^\s*[+-]?\d+\s*$/.test(String(q.employee)))rows=rows.filter(r=>r.employee_id===eid||r.hired_employee_id===eid)}
+  if(q.status)rows=rows.filter(r=>[r.status,r.stage,r.record_status].includes(q.status));
+  const s=String(q.search||'').trim().toLowerCase();if(s)rows=rows.filter(r=>Object.values(r).some(v=>v!=null&&String(v).toLowerCase().includes(s)));
+  return rows.slice(0,3000)}
+function save_kind(kind,p,ctx){const D=KINDS[kind];ctx.need(D.action,"مش مسموحلك بالتعديل في الشاشة دي");p=isObj(p)?p:{};const vals={};
+  for(const f of D.fields){const k=f.key,t=f.type;if(f.flags.includes("money")&&!ctx.money)continue;if(!has(p,k))continue;let v=p[k];
+    if(t==="emp")v=/^\d+$/.test(String(v??'').trim())?parseInt(String(v).trim(),10):null;
+    else if(t==="num"){if(v===null||v===undefined||v==="")v=null;else{const x=typeof v==='string'?Number(v.trim()===''?NaN:v):Number(v);if(isNaN(x)||typeof v==='object')throw new HrError(`«${f.label}» لازم يكون رقم`);v=x;if(v<0||v>1e9)throw new HrError(`«${f.label}» قيمة غير صحيحة`)}}
+    else{v=t!=="area"?String(v??'').split(/\s+/).filter(Boolean).join(" "):String(v||'').trim();v=v.slice(0,2000);if(t==="date"&&v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))throw new HrError(`تاريخ غير صحيح في «${f.label}»`);if(t==="select"&&v&&!f.options.map(o=>o[0]).includes(v))throw new HrError(`قيمة غير صحيحة في «${f.label}»`)}
+    vals[k]=v}
+  const rid=p.id;let merged,old=null;
+  if(rid){old=DB.get(D.table,parseInt(rid));if(!old)throw new HrError("السجل غير موجود",404);merged=Object.assign({},old);if(merged.employee_id)ctx.need_emp(merged.employee_id);Object.assign(merged,vals)}
+  else{merged={};for(const f of D.fields)merged[f.key]=null;Object.assign(merged,EXT_DEF[kind]||{},vals)}
+  for(const k of D.required)if(!merged[k]){const lab=D.fields.find(f=>f.key===k).label;throw new HrError(`«${lab}» مطلوب`)}
+  const eid=merged.employee_id;if(eid){if(!DB.get('hr_employees',eid))throw new HrError("الموظف غير موجود");ctx.need_emp(eid)}
+  if(kind==="perf"){for(const k of["q","p","s","t","a"])if(merged[k]!=null&&!(merged[k]>=1&&merged[k]<=5))throw new HrError("درجات التقييم من 1 إلى 5");if(merged.status==="completed"&&["q","p","s","t","a"].some(k=>merged[k]==null))throw new HrError("التقييم المكتمل لازم يكون فيه الدرجات الخمس")}
+  if(kind==="assets"&&merged.status==="returned"&&!merged.returned_date)vals.returned_date=merged.returned_date=today();
+  if(kind==="log"&&merged.status==="completed"&&!merged.completed_date)vals.completed_date=today();if(kind==="recruit"){for(const k of["c1","c2","c3","c4","c5"])if(merged[k]!=null&&!(merged[k]>=1&&merged[k]<=5))throw new HrError("درجات تقييم المرشح من 1 إلى 5")}if(kind==="advreq"){if(merged.installments!=null&&!(merged.installments>=1&&merged.installments<=60))throw new HrError("عدد الأقساط من 1 لـ 60");if(!merged.req_date&&!old)vals.req_date=merged.req_date=today();_advreq_hook(merged,old,vals,ctx)}if(kind==="decisions"){if(!merged.dec_date)vals.dec_date=merged.dec_date=today();_dec_hook(merged,old,vals)}if(kind==="complaints"){if(!merged.comp_date&&!old)vals.comp_date=merged.comp_date=today();if(merged.status==="closed"&&!merged.closed_date)vals.closed_date=merged.closed_date=today()}if(kind==="otreq"&&merged.hours!=null&&!(merged.hours>0&&merged.hours<=16))throw new HrError("ساعات الأوفر تايم من 0 لـ 16");if(kind==="exceptions"&&merged.date_to&&merged.date_to<merged.date)throw new HrError("«لحد يوم» قبل «من يوم»");
+  const now=nowS();
+  if(rid){if(Object.keys(vals).length)DB.put(D.table,Object.assign({},old,vals,{updated_at:now}));audit(ctx,"ext-edit",kind,rid,"تعديل "+D.title);return{ok:true,id:parseInt(rid)}}
+  const full={};for(const f of D.fields)full[f.key]=["num","emp"].includes(f.type)?null:"";Object.assign(full,EXT_DEF[kind]||{});for(const [k,v] of Object.entries(vals))if(v!=null&&!(v===''&&has(EXT_DEF[kind]||{},k)))full[k]=v;
+  const id=DB.nextId(D.table);DB.put(D.table,Object.assign({id},full,{created_by:ctx.name,created_at:now,updated_at:now}));
+  audit(ctx,"ext-add",kind,id,`إضافة ${D.title}: ${String(merged.name||merged.course||merged.subject||merged.asset_type||'').slice(0,60)}`);return{ok:true,id}}
+function delete_kind(kind,rid,ctx){const D=KINDS[kind];ctx.need(D.action,"مش مسموحلك بالتعديل في الشاشة دي");ctx.need("hr_delete","مش مسموحلك بالحذف");const r=DB.get(D.table,rid);if(!r)throw new HrError("السجل غير موجود",404);if(D.emp&&r.employee_id)ctx.need_emp(r.employee_id);DB.del(D.table,r);audit(ctx,"ext-del",kind,rid,"حذف "+D.title);return{ok:true}}
+const PRIO={1:"متأخر / اليوم",2:"غدًا",3:"قريبًا",4:"مراجعة"};
+function tasks(ctx){const S=ext_settings(),td=today(),look=S.lookahead_days,docd=S.doc_days,rev=S.att_review_days,emps=_emp_map(),out=[];
+  const add=(prio,eid,subject,due,action,resp,section,rid=null,name=null)=>{if(eid&&!ctx.emp_ok(eid))return;const d=_pd(due)?dDiff(td,due):null;out.push({priority:prio,priorityLabel:PRIO[prio],employeeId:eid,employeeName:name||(eid?((emps.get(eid)||["",""])[0]):""),subject,due:due||"",daysLeft:d,action,responsible:resp||"",section,rid})};
+  const timed=(eid,subject,due,action,resp,section,rid,horizon,name=null)=>{if(!_pd(due))return;const d=dDiff(td,due);if(d>horizon)return;add(d<=0?1:d===1?2:3,eid,subject,due,action,resp,section,rid,name)};
+  for(const r of DB.all('hr_employees').filter(e=>e.status==='active').sort((a,b)=>a.id-b.id)){const eid=r.id;if(!ctx.emp_ok(eid))continue;let docs;try{docs=JSON.parse(r.docs||"[]")}catch(e){docs=[]}
+    for(const d of docs){if(d.expiry)timed(eid,`انتهاء مستند «${d.name}»`+(d.number?` (${d.number})`:""),d.expiry,"تجديد المستند","","emp",eid,docd);else if(!(has(d,'have')?d.have:true))add(4,eid,"مستند ناقص: "+d.name,null,"استكمال المستند","","emp",eid)}
+    if(r.end_date)timed(eid,"نهاية الخدمة / العقد",r.end_date,"مراجعة وقرار","","emp",eid,look);if(ctx.money&&!(r.salary||0))add(4,eid,"الراتب غير مسجّل",null,"استكمال بيانات الراتب","","emp",eid);if(!r.national_id)add(4,eid,"الرقم القومي غير مسجّل",null,"استكمال البيانات","","emp",eid)}
+  if(ctx.payroll&&ctx.emp_mode==="all"&&DB.all('hr_employees').length){const mo=tM(),y=tY(),pm=mo-1||12,py=mo>1?y:y-1,st=closed_run(py,pm);const names=["يناير","فبراير","مارس","إبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+    if(!st)add(1,null,`إقفال مرتبات ${names[pm-1]} ${py}`,null,"مراجعة الشهر وإقفاله","","pay");else if(st==="closed")add(1,null,`صرف مرتبات ${names[pm-1]} ${py} (مقفولة ولم تُصرف)`,null,"تسجيل الصرف","","pay")}
+  const since=addD(td,-rev);for(const r of DB.all('hr_attendance').filter(a=>a.date>=since&&a.date<td&&a.in_time!==''&&a.out_time==='').sort((a,b)=>a.id-b.id))add(4,r.employee_id,`حضور بدون انصراف يوم ${r.date}`,r.date,"استكمال وقت الانصراف","","att");
+  const rows=(kind,fn)=>can_view(ctx,kind)?DB.all(KINDS[kind].table).slice().sort((a,b)=>a.id-b.id).filter(fn||(()=>true)):[];
+  for(const r of rows("assets",r=>r.status==='assigned'))timed(r.employee_id,`رد عهدة ${r.asset_type}`+(r.serial?` (${r.serial})`:""),r.return_due,"استلام العهدة","","assets",r.id,look);
+  for(const r of rows("assets",r=>r.status==='lost'))add(4,r.employee_id,"عهدة مفقودة: "+r.asset_type,r.issue_date,"إنهاء التسوية","","assets",r.id);
+  for(const r of rows("train",r=>r.record_status==='current')){if(["planned","inprogress"].includes(r.status))timed(r.employee_id,"إنجاز دورة "+r.course,r.target_date,"متابعة الإنجاز",r.provider,"train",r.id,look);if(["completed","expired"].includes(r.status)&&r.expiry_date)timed(r.employee_id,"انتهاء شهادة "+r.course,r.expiry_date,"تجديد الشهادة",r.provider,"train",r.id,docd)}
+  for(const r of rows("perf",r=>r.status==='scheduled'))timed(r.employee_id,"تقييم أداء مجدول",r.review_date,"إجراء التقييم",r.reviewer,"perf",r.id,look);
+  for(const r of rows("recruit",r=>!['hired','rejected'].includes(r.stage))){timed(null,`متابعة مرشح: ${r.name} (${r.position||'—'})`,r.followup_due,"متابعة المرشح",r.recruiter,"recruit",r.id,look,r.name);timed(null,"مقابلة: "+r.name,r.interview_date,"إجراء المقابلة",r.recruiter,"recruit",r.id,look,r.name)}
+  for(const r of rows("recruit",r=>r.stage==='hired'&&r.hired_employee_id==null))add(4,null,"مرشح معيّن بدون ربط بملف موظف: "+r.name,r.app_date,"ربطه بالموظف",r.recruiter,"recruit",r.id,r.name);
+  for(const r of rows("log",r=>['open','inprogress'].includes(r.status)))if(r.followup_due)timed(r.employee_id,r.subject,r.followup_due,"متابعة",r.responsible,"log",r.id,look);
+  if(ctx.can("hr_leave_approve"))for(const r of DB.all('hr_leave_requests').filter(r=>r.status==='pending').sort((a,b)=>a.id-b.id))add(r.date_from<=addD(td,1)?1:2,r.employee_id,`طلب إجازة ${r.days} يوم (${r.date_from} → ${r.date_to})`,r.date_from,"اعتماد أو رفض الطلب",r.requested_by,"lreq",r.id);if(ctx.can("hr_att_edit")){for(const r of DB.all('hr_exceptions').filter(r=>r.status==='pending'))add(r.date<=addD(td,1)?1:2,r.employee_id,`طلب ${({mission:'مأمورية',remote:'شغل من بره',late_permit:'إذن تأخير',leave_permit:'إذن خروج',other:'إذن'})[r.type]||'إذن'} يوم ${r.date}`,r.date,"اعتماد أو رفض",r.created_by||'',"x_exceptions",r.id);for(const r of DB.all('hr_ot_requests').filter(r=>r.status==='pending'))add(2,r.employee_id,`طلب أوفر تايم ${r.hours} ساعة يوم ${r.date}`,r.date,"اعتماد أو رفض",r.created_by||'',"x_otreq",r.id)}if(ctx.can("hr_fin_edit")&&ctx.money)for(const r of DB.all('hr_adv_requests').filter(r=>r.status==='pending'||r.status==='approved'))add(r.status==='approved'?1:2,r.employee_id,r.status==='approved'?`سلفة ${r.amount} جنيه اتوافق عليها ومستنية الصرف`:`طلب سلفة ${r.amount} جنيه`,r.req_date||td,r.status==='approved'?"اعمل «تم الصرف»":"موافقة أو رفض",r.created_by||'',"x_advreq",r.id);if(ctx.can("hr_log_edit"))for(const r of DB.all('hr_complaints').filter(r=>r.status==='open'))add(r.priority==='urgent'?1:2,r.employee_id||null,`شكوى / اقتراح: ${r.subject}`,r.comp_date||td,"مراجعة والرد",r.created_by||'',"x_complaints",r.id);
+  out.sort((a,b)=>a.priority-b.priority||(a.daysLeft??9999)-(b.daysLeft??9999));return out}
+function profile_block(eid,ctx){ctx.need_emp(eid);const res={};for(const k of Object.keys(KINDS))if(KINDS[k].emp&&can_view(ctx,k)){const rows=list_kind(k,{employee:String(eid)},ctx);if(rows.length)res[k]={title:KINDS[k].title,rows:rows.slice(0,50)}}return res}
+function ext_handle(method,parts,q,data,ctx){const first=parts[0]||"";
+  if(method==="GET"){if(first==="tasks")return tasks(ctx);if(first==="settings")return ext_settings();if(first==="profile"&&parts.length===2&&/^\d+$/.test(parts[1]))return profile_block(parseInt(parts[1]),ctx);if(KINDS[first])return list_kind(first,q,ctx)}
+  else if(method==="POST"){if(first==="settings"){ctx.need("hr_settings");const cur=ext_settings();for(const k of Object.keys(EXT_DEFAULTS))if(has(data||{},k)){const v=parseInt(data[k],10);if(isNaN(v))throw new HrError("القيم لازم تكون أرقام");if(!(v>=1&&v<=365))throw new HrError("القيمة بين 1 و365 يوم");cur[k]=v}kvSet('ext_settings',JSON.stringify(cur));audit(ctx,"ext-settings","settings","","تعديل إعدادات التنبيهات");return cur}if(KINDS[first])return save_kind(first,data,ctx)}
+  else if(method==="DELETE"){if(KINDS[first]&&parts.length===2&&/^\d+$/.test(parts[1]))return delete_kind(first,parseInt(parts[1]),ctx)}
+  throw new HrError("غير موجود",404)}
+/* ---------- إضافات 1.2 (hr_plus.py): الورديات، البصمة، طلبات الإجازة، نهاية الخدمة ---------- */
+const PLUS_DEFAULTS={eos_months_per_year:0.0,eos_prorate_leave:true,quality_steps:[1,3,6,10],punch_min_gap:30};
+const REQ_STATUS=[["pending","في الانتظار"],["approved","معتمد"],["rejected","مرفوض"],["cancelled","ملغي"]];
+const _PUNCH_CACHE=new Map();
+function plus_settings(){const S=J(PLUS_DEFAULTS);const raw=kvGet('plus_settings');if(raw!=null){try{for(const [k,v] of Object.entries(JSON.parse(raw)))if(has(PLUS_DEFAULTS,k))S[k]=v}catch(e){}}return S}
+function plus_save_settings(raw,ctx){ctx.need("hr_settings");raw=isObj(raw)?raw:{};const S=plus_settings();
+  if(has(raw,'eos_months_per_year'))S.eos_months_per_year=_fnum(raw.eos_months_per_year,"شهور مكافأة نهاية الخدمة",0,24);
+  if(has(raw,'eos_prorate_leave'))S.eos_prorate_leave=!!raw.eos_prorate_leave;
+  if(has(raw,'quality_steps')){const st=(raw.quality_steps||[]).map(x=>_fnum(x,"حدود الجودة",0,100)).slice(0,4);if(st.length!==4||st.some((v,i)=>i&&v<st[i-1]))throw new HrError("حدود نسبة الإعادة لازم 4 أرقام تصاعدية");S.quality_steps=st}
+  if(has(raw,'punch_min_gap'))S.punch_min_gap=Math.trunc(_fnum(raw.punch_min_gap,"الفرق بين البصمات",0,600));
+  kvSet('plus_settings',JSON.stringify(S));audit(ctx,"plus-settings","settings","","تعديل إعدادات الورديات/البصمة/نهاية الخدمة");return S}
+/* الورديات */
+function list_shifts(){return DB.all('hr_shifts').slice().sort((a,b)=>cmpS(a.start,b.start)||a.id-b.id).map(r=>{const a=hm(r.start),b=hm(r.end_time);const dur=(((b-a)%1440)+1440)%1440||1440;
+  return{id:r.id,name:r.name,start:r.start,end:r.end_time,breakMinutes:r.break_minutes,color:r.color,active:!!r.active,overnight:b<=a,hours:rnd((dur-(r.break_minutes||0))/60,2),employees:DB.all('hr_employees').filter(e=>e.shift_id===r.id&&e.status==='active').length}})}
+function save_shift(p,ctx){ctx.need("hr_shift_edit");p=isObj(p)?p:{};const name=clean_name(p.name).slice(0,60);if(!name)throw new HrError("اكتب اسم الوردية");
+  const start=_time(p.start,"بداية الوردية",true),end=_time(p.end,"نهاية الوردية",true);if(start===end)throw new HrError("بداية الوردية زي نهايتها");
+  const brk=Math.trunc(_fnum(p.breakMinutes||0,"الراحة",0,600)),color=/^#[0-9a-fA-F]{6}$/.test(String(p.color||''))?p.color:"",active=p.active===false?0:1;let sid=parseInt(p.id||0)||0;
+  if(sid){const r=DB.get('hr_shifts',sid);if(!r)throw new HrError("الوردية غير موجودة",404);DB.put('hr_shifts',Object.assign({},r,{name,start,end_time:end,break_minutes:brk,color,active}));audit(ctx,"shift-edit","shift",sid,`تعديل وردية ${name} (${start}–${end})`)}
+  else{sid=DB.nextId('hr_shifts');DB.put('hr_shifts',{id:sid,name,start,end_time:end,break_minutes:brk,color,active,created_at:nowS()});audit(ctx,"shift-add","shift",sid,`إضافة وردية ${name} (${start}–${end})`)}
+  return{ok:true,id:sid}}
+function delete_shift(sid,ctx){ctx.need("hr_shift_edit");ctx.need("hr_delete");const r=DB.get('hr_shifts',sid);if(!r)throw new HrError("الوردية غير موجودة",404);const n=DB.all('hr_employees').filter(e=>e.shift_id===sid).length;
+  if(n)throw new HrError(`الوردية دي متحددة لـ ${n} موظف. غيّرهم الأول أو أوقف الوردية بدل الحذف.`,409);for(const a of DB.all('hr_shift_assign').filter(a=>a.shift_id===sid))DB.del('hr_shift_assign',a);DB.del('hr_shifts',r);audit(ctx,"shift-delete","shift",sid,"حذف وردية "+r.name);return{ok:true}}
+function roster(q,ctx){let start=validIso(q.start||"")?q.start:today();const S=get_settings();start=addD(start,-(((pyWd(start)-5)%7)+7)%7);const days=[];for(let i=0;i<7;i++)days.push(addD(start,i));
+  const emps=EMPS().filter(e=>e.status==='active'&&ctx.emp_ok(e.id));const assign={},leaves={};for(const a of DB.all('hr_shift_assign'))if(a.date>=days[0]&&a.date<=days[6])assign[a.employee_id+'|'+a.date]=a;for(const l of DB.all('hr_leaves'))if(l.date>=days[0]&&l.date<=days[6])leaves[l.employee_id+'|'+l.date]=l.type;
+  const hol=new Map(S.holidays.map(h=>[h.date,h.name])),RI=rest_index(days[0],days[6]);
+  const rows=emps.map(e=>({employeeId:e.id,restDays:parseInt(e.rest_days)||1,code:e.code,name:e.name,job:e.job,defaultShift:e.shift_id??null,cells:days.map(d=>{const ex=assign[e.id+'|'+d];return{date:d,shiftId:ex?(ex.shift_id??null):(e.shift_id??null),explicit:!!ex,rest:!!(ex&&ex.rest),autoRest:!(ex&&ex.rest)&&RI(e).has(d)&&!S.weekly_off.includes(pyWd(d)),leave:leaves[e.id+'|'+d]||"",off:S.weekly_off.includes(pyWd(d)),holiday:hol.get(d)||""}})}));
+  return{start:days[0],days,rows,shifts:list_shifts(),closed:days.filter(d=>closed_run(parseInt(d.slice(0,4)),parseInt(d.slice(5,7))))}}
+function save_roster(p,ctx){ctx.need("hr_shift_edit");p=isObj(p)?p:{};const cells=Array.isArray(p.cells)?p.cells:[];if(cells.length>5000)throw new HrError("بيانات كتير جداً");const valid=new Set(DB.all('hr_shifts').map(s=>s.id));let n=0;
+  const ops=[];for(const c of cells){const eid=parseInt(c.employeeId||0)||0,d=_date(c.date);ctx.need_emp(eid);guard_period(d,"جدول الورديات");let sid=c.shiftId;
+    if(sid===""||sid==null||sid==="default")ops.push([eid,d,undefined]);else if(sid==="rest")ops.push([eid,d,"rest"]);else{sid=String(sid)!=="0"?parseInt(sid):null;if(sid!==null&&!valid.has(sid))throw new HrError("وردية غير موجودة");ops.push([eid,d,sid])}n++}
+  for(const [eid,d,sid] of ops){const ex=DB.find('hr_shift_assign',a=>a.employee_id===eid&&a.date===d);if(sid===undefined){if(ex)DB.del('hr_shift_assign',ex)}else if(sid==="rest")DB.put('hr_shift_assign',{employee_id:eid,date:d,shift_id:null,rest:1});else DB.put('hr_shift_assign',{employee_id:eid,date:d,shift_id:sid})}
+  audit(ctx,"roster","shift","",`تعديل جدول الورديات (${n} خانة)`);return{ok:true,saved:n}}
+function shift_of(eid,d){const a=DB.find('hr_shift_assign',x=>x.employee_id===eid&&x.date===d);const e=DB.get('hr_employees',eid);const sid=a?a.shift_id:(e?e.shift_id:null);if(!sid)return null;const s=DB.get('hr_shifts',sid);return s?{id:s.id,name:s.name,start:s.start,end:s.end_time,break:s.break_minutes}:null}
+/* استيراد البصمة — rows = مصفوفة صفوف (من Excel أو CSV) */
+const _ID_H=["ac-no","ac no","acno","enroll","user id","userid","person id","emp no","employee id","badge","pin","رقم الموظف","كود","الكود","رقم البصمة","الرقم","no.","no","id"];
+const _NAME_H=["name","الاسم","اسم"],_DATE_H=["date","التاريخ"],_TIMEONLY_H=["time","الوقت"];
+const _FMT=["%Y-%m-%d %H:%M:%S","%Y-%m-%d %H:%M","%Y/%m/%d %H:%M:%S","%Y/%m/%d %H:%M","%Y-%m-%dT%H:%M:%S","%d/%m/%Y %H:%M:%S","%d/%m/%Y %H:%M","%d-%m-%Y %H:%M:%S","%d-%m-%Y %H:%M","%d.%m.%Y %H:%M:%S","%d.%m.%Y %H:%M","%d/%m/%Y %I:%M:%S %p","%d/%m/%Y %I:%M %p","%Y/%m/%d %I:%M:%S %p","%Y-%m-%d %I:%M:%S %p"];
+const _FMT_MDY=["%m/%d/%Y %H:%M:%S","%m/%d/%Y %H:%M","%m/%d/%Y %I:%M:%S %p","%m/%d/%Y %I:%M %p","%m-%d-%Y %H:%M:%S"];
+const arDig=s=>String(s).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660));
+const _FMT_RE={};
+function strptime(s,fmt){let re=_FMT_RE[fmt];if(!re){const keys=[];let src='^';for(let i=0;i<fmt.length;i++){const c=fmt[i];if(c==='%'){const t=fmt[++i];keys.push(t);src+=t==='Y'?'(\\d{4})':t==='p'?'([AaPp][Mm])':'(\\d{1,2})'}else src+=c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}re=_FMT_RE[fmt]={rx:new RegExp(src+'$'),keys}}
+  const m=s.match(re.rx);if(!m)return null;let Y=1900,M=1,D=1,H=0,Mi=0,Se=0,I=null,P=null;re.keys.forEach((k,i)=>{const v=m[i+1];if(k==='Y')Y=+v;else if(k==='m')M=+v;else if(k==='d')D=+v;else if(k==='H')H=+v;else if(k==='I')I=+v;else if(k==='M')Mi=+v;else if(k==='S')Se=+v;else if(k==='p')P=v.toLowerCase()});
+  if(I!=null){if(I<1||I>12)return null;H=I%12+(P==='pm'?12:0)}if(M<1||M>12||D<1||D>mdays(Y,M)||H>23||Mi>59||Se>61)return null;return new Date(Date.UTC(Y,M-1,D,H,Mi,Se))}
+function _parse_dt(v,order,d1904){if(typeof v==='number'){const base=d1904?Date.UTC(1904,0,1):Date.UTC(1899,11,30);return new Date(base+Math.round(v*864e8)/1000)}
+  const s=arDig(String(v??'')).replace(/ص/g,"AM").replace(/م/g,"PM").split(/\s+/).filter(Boolean).join(' ');if(!s)return null;for(const f of order==="mdy"?_FMT_MDY.concat(_FMT):_FMT.concat(_FMT_MDY)){const d=strptime(s,f);if(d)return d}return null}
+function _combine(dv,tv,order,d1904){let d;if(typeof dv==='number')d=_parse_dt(dv,order,d1904);else d=_parse_dt(String(dv).split(" ")[0]+" 00:00",order,d1904);if(!d)return null;const d0=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+  if(typeof tv==='number'){const frac=((tv%1)+1)%1;return new Date(d0+Math.round(frac*864e8)/1000)}
+  const m=arDig(String(tv??'')).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/);if(!m)return null;let h=+m[1];const mi=+m[2];if(m[4])h=h%12+(m[4].toLowerCase()==="pm"?12:0);if(h>23||mi>59)return null;return new Date(d0+((h*60+mi)*60+(+(m[3]||0)))*1000)}
+function _key(v){let s=arDig(String(v??'').trim());if(/^\d+\.0$/.test(s))s=s.slice(0,-2);return s.replace(/^0+/,'')||s}
+const _norm_h=v=>String(v??'').trim().toLowerCase().replace(/_/g,' ').split(/\s+/).filter(Boolean).join(' ');
+function _find_cols(rows){for(let i=0;i<Math.min(rows.length,30);i++){const hs=rows[i].map(_norm_h);
+    const pick=(needles,ex=[])=>{for(const n of needles)for(let j=0;j<hs.length;j++){if(ex.includes(j))continue;const h=hs[j];if(h===n||(n.length>3&&h.includes(n)))return j}return null};
+    const cid=pick(_ID_H);if(cid==null)continue;let dt=null;for(let j=0;j<hs.length;j++)if(j!==cid&&["date/time","datetime","date time","checktime","check time","التاريخ والوقت","وقت البصمة"].some(n=>hs[j].includes(n))){dt=j;break}
+    let dcol=null,tcol=null;if(dt==null){dcol=pick(_DATE_H,[cid]);tcol=pick(_TIMEONLY_H,dcol!=null?[cid,dcol]:[cid]);if(dcol!=null&&tcol==null){dt=dcol;dcol=null}if(dcol==null&&tcol!=null){dt=tcol;tcol=null}}
+    if(dt==null&&dcol==null)continue;return[i,{id:cid,dt,date:dcol,time:tcol,name:pick(_NAME_H,[cid])}]}return[null,null]}
+const dtIso=d=>isoOf(d),dtHM=d=>pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
+function punch_preview(rows,d1904,opts,ctx){ctx.need("hr_punch_import");ctx.need("hr_att_edit");const PS=plus_settings(),order=(opts||{}).dateOrder==="mdy"?"mdy":"dmy";
+  const [hi,cols]=_find_cols(rows);if(cols==null)throw new HrError("مش لاقي أعمدة رقم الموظف ووقت البصمة في الملف. لازم يكون فيه عمود زي (AC-No / رقم الموظف) وعمود (Time / Date/Time / التاريخ والوقت).");
+  const emps=DB.all('hr_employees').slice().sort((a,b)=>a.id-b.id),by_dev={},by_code={};for(const e of emps){if(e.device_id)by_dev[_key(e.device_id)]=e;by_code[_key(e.code)]=e}
+  const punches={},unknown={};let bad=0;
+  for(const r of rows.slice(hi+1)){const cell=k=>{const j=cols[k];return j!=null&&j<r.length?r[j]:null};const kid=_key(cell("id"));if(!kid)continue;
+    const dt=cols.dt!=null?_parse_dt(cell("dt"),order,d1904):_combine(cell("date"),cell("time"),order,d1904);if(!dt){bad++;continue}
+    const e=by_dev[kid]||by_code[kid];if(!e){const nm=clean_name(cell("name"));(unknown[kid]=unknown[kid]||{id:kid,name:nm,count:0}).count++;continue}
+    if(!ctx.emp_ok(e.id))continue;(punches[e.id]=punches[e.id]||[]).push(dt)}
+  const days={},memo={};const sh=(eid,d)=>{const k=eid+'|'+d;if(!has(memo,k))memo[k]=shift_of(eid,d);return memo[k]};
+  for(const [eidS,lst] of Object.entries(punches)){const eid=+eidS;lst.sort((a,b)=>a-b);for(const dt of lst){let wd=dtIso(dt);const sid=sh(eid,addD(wd,-1));if(sid&&hm(sid.end)<=hm(sid.start)){if(dt.getUTCHours()*60+dt.getUTCMinutes()<=hm(sid.end)+240)wd=addD(wd,-1)}(days[eid+'|'+wd]=days[eid+'|'+wd]||[]).push(dt)}}
+  const recs=[],gap=PS.punch_min_gap,E=new Map(emps.map(e=>[e.id,e]));
+  for(const [k,lst] of Object.entries(days).sort((a,b)=>{const [ea,da]=a[0].split('|'),[eb,db]=b[0].split('|');return cmpS(da,db)||(+ea)-(+eb)})){const [eidS,d]=k.split('|'),eid=+eidS;
+    const first=new Date(Math.min(...lst)),last=new Date(Math.max(...lst)),t_in=dtHM(first),t_out=(last-first)/60000>=gap?dtHM(last):"";let status="new";
+    if(closed_run(parseInt(d.slice(0,4)),parseInt(d.slice(5,7))))status="closed";else if(DB.find('hr_leaves',l=>l.employee_id===eid&&l.date===d))status="leave";else{const ex=DB.find('hr_attendance',a=>a.employee_id===eid&&a.date===d);if(ex)status=ex.in_time===t_in&&ex.out_time===t_out?"same":"exists"}
+    const e=E.get(eid);recs.push({employeeId:eid,code:e.code,name:e.name,date:d,in:t_in,out:t_out,punches:lst.length,status})}
+  const token=Math.random().toString(36).slice(2)+Date.now().toString(36);_PUNCH_CACHE.set(token,{t:Date.now(),recs});
+  const cnt={};for(const s of["new","exists","same","closed","leave"])cnt[s]=recs.filter(r=>r.status===s).length;const ds=recs.map(r=>r.date).sort();
+  const columns={};for(const [k,v] of Object.entries(cols))columns[k]=v!=null&&v<rows[hi].length?rows[hi][v]:null;
+  return{token,records:recs.slice(0,3000),total:recs.length,counts:cnt,unknown:Object.values(unknown).sort((a,b)=>b.count-a.count),badRows:bad,range:[ds[0]||"",ds[ds.length-1]||""],columns}}
+function punch_commit(p,ctx){ctx.need("hr_punch_import");ctx.need("hr_att_edit");p=isObj(p)?p:{};const item=_PUNCH_CACHE.get(String(p.token||""));_PUNCH_CACHE.delete(String(p.token||""));if(!item)throw new HrError("المعاينة انتهت. ارفع الملف تاني.",410);
+  const overwrite=!!p.overwrite,n={added:0,updated:0,skipped:0};
+  for(const r of item.recs){const st=r.status;if(["closed","leave","same"].includes(st)||(st==="exists"&&!overwrite)){n.skipped++;continue}
+    if(st==="new"&&DB.find('hr_attendance',a=>a.employee_id===r.employeeId&&a.date===r.date)&&!overwrite){n.skipped++;continue}
+    guard_period(r.date,"الحضور");_save_att(ctx,r.employeeId,r.date,r.in,r.out,"بصمة");n[st==="exists"?"updated":"added"]++}
+  audit(ctx,"punch-import","attendance","",`استيراد بصمة: ${n.added} جديد، ${n.updated} تحديث، ${n.skipped} متخطّى`);return Object.assign({ok:true},n)}
+/* طلبات الإجازة */
+function _count_days(a,b,S){const hol=new Set(S.holidays.map(h=>h.date));let n=0;for(let d=a;d<=b;d=addD(d,1))if(a===b||!(S.weekly_off.includes(pyWd(d))||hol.has(d)))n++;return n}
+function list_requests(q,ctx){const E=empMap();let L=DB.all('hr_leave_requests').filter(r=>E.has(r.employee_id)&&ctx.emp_ok(r.employee_id));
+  if(q.status)L=L.filter(r=>r.status===q.status);if(q.employee){const id=parseInt(q.employee);L=L.filter(r=>r.employee_id===id)}if(!(ctx.can("hr_leave_approve")||ctx.can("hr_leave_edit")))L=L.filter(r=>r.requested_by===ctx.name);
+  L.sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||cmpS(b.date_from,a.date_from)||b.id-a.id);const S=get_settings();
+  return L.slice(0,500).map(r=>{const e=E.get(r.employee_id),d={id:r.id,employeeId:r.employee_id,type:r.type,from:r.date_from,to:r.date_to,days:r.days,note:r.note,status:r.status,requestedBy:r.requested_by,requestedAt:r.requested_at,decidedBy:r.decided_by,decidedAt:r.decided_at,decisionNote:r.decision_note,employee:e.name,code:e.code};
+    const ent=S.leave_entitlements[d.type]||0;if(ent){const yr=d.from.slice(0,4);const used=DB.all('hr_leaves').filter(l=>l.employee_id===d.employeeId&&l.type===d.type&&l.date>=yr+'-01-01'&&l.date<=yr+'-12-31').length;d.balance={entitled:ent,used,left:ent-used}}return d})}
+function create_request(p,ctx){if(!(ctx.can("hr_leave_request")||ctx.can("hr_leave_edit")||ctx.can("hr_leave_approve")))throw new HrError("مش مسموحلك تقدّم طلبات إجازة",403);p=isObj(p)?p:{};const eid=parseInt(p.employeeId||0)||0;const e=DB.get('hr_employees',eid);if(!e||e.status!=='active')throw new HrError("اختار الموظف");ctx.need_emp(eid);
+  const t=p.type;if(!LEAVE_KEYS.includes(t))throw new HrError("اختار نوع الإجازة");const d1=_date(p.from,"من تاريخ"),d2=_date(p.to||p.from,"إلى تاريخ");if(d2<d1)throw new HrError("تاريخ النهاية قبل البداية");if(dDiff(d1,d2)>90)throw new HrError("الفترة أطول من 90 يوم");
+  if(DB.find('hr_leave_requests',r=>r.employee_id===eid&&r.status==='pending'&&r.date_from<=d2&&r.date_to>=d1))throw new HrError("فيه طلب تاني في الانتظار لنفس الموظف في نفس الفترة",409);
+  const days=_count_days(d1,d2,get_settings()),rid=DB.nextId('hr_leave_requests');DB.put('hr_leave_requests',{id:rid,employee_id:eid,type:t,date_from:d1,date_to:d2,days,note:clean_name(p.note).slice(0,300),status:"pending",requested_by:ctx.name,requested_at:nowS(),decided_by:"",decided_at:"",decision_note:""});
+  audit(ctx,"leave-request","leave_request",rid,`طلب إجازة ${LT[t]} لـ ${e.name}: ${days} يوم (${d1}→${d2})`);return{ok:true,id:rid,days}}
+function decide_request(rid,p,ctx){p=isObj(p)?p:{};const r=DB.get('hr_leave_requests',rid);if(!r)throw new HrError("الطلب غير موجود",404);ctx.need_emp(r.employee_id);const action=p.action;
+  if(action==="cancel"){if(r.status!=="pending")throw new HrError("الطلب اتقرر خلاص",409);if(r.requested_by!==ctx.name&&!ctx.can("hr_leave_approve"))throw new HrError("مش مسموحلك تلغي الطلب ده",403);DB.put('hr_leave_requests',Object.assign({},r,{status:'cancelled',decided_by:ctx.name,decided_at:nowS()}));audit(ctx,"leave-request-cancel","leave_request",rid,"إلغاء طلب إجازة");return{ok:true}}
+  ctx.need("hr_leave_approve","مش مسموحلك تعتمد طلبات الإجازة");if(r.status!=="pending")throw new HrError("الطلب اتقرر خلاص",409);const note=clean_name(p.note).slice(0,300);let res={ok:true};
+  if(action==="approve"){const oc=ctx.can.bind(ctx);ctx.can=a=>a==="hr_leave_edit"?true:oc(a);try{res=save_leave({employeeId:r.employee_id,type:r.type,from:r.date_from,to:r.date_to,note:"طلب #"+rid+(note?" — "+note:""),skipOff:true},ctx)}finally{delete ctx.can}
+    DB.put('hr_leave_requests',Object.assign({},DB.get('hr_leave_requests',rid),{status:'approved',decided_by:ctx.name,decided_at:nowS(),decision_note:note}));audit(ctx,"leave-request-approve","leave_request",rid,`اعتماد طلب إجازة #${rid} (${res.added||0} يوم)`)}
+  else if(action==="reject"){DB.put('hr_leave_requests',Object.assign({},r,{status:'rejected',decided_by:ctx.name,decided_at:nowS(),decision_note:note}));audit(ctx,"leave-request-reject","leave_request",rid,`رفض طلب إجازة #${rid}`+(note?": "+note:""))}
+  else throw new HrError("إجراء غير معروف");return res}
+/* نهاية الخدمة */
+function _service(a,b){if(!a)return[0,0,0,0];if(b<a)return[0,0,0,0];const A=dOf(a),B=dOf(b);let y=B.getUTCFullYear()-A.getUTCFullYear(),m=B.getUTCMonth()-A.getUTCMonth(),d=B.getUTCDate()-A.getUTCDate()+1;
+  if(d<0){m-=1;d+=new Date(Date.UTC(B.getUTCFullYear(),B.getUTCMonth(),0)).getUTCDate()}if(m<0){y-=1;m+=12}return[y,m,d,rnd(dDiff(a,b)/365.25,3)]}
+function eos_calc(eid,q,ctx){ctx.need("hr_eos");ctx.need_money();ctx.need_emp(eid);const e=get_employee(eid,ctx),S=get_settings(),PS=plus_settings();const end=_date(q.end||e.endDate||today(),"تاريخ الإنهاء");if(e.hireDate&&end<e.hireDate)throw new HrError("تاريخ الإنهاء قبل التعيين");
+  const [y,m,d,yrs]=_service(e.hireDate,end),daily=(e.salary||0)/(e.workDays||26),items=[];const ent=S.leave_entitlements.annual||0,yr=parseInt(end.slice(0,4));
+  const used=DB.all('hr_leaves').filter(l=>l.employee_id===eid&&l.type==='annual'&&l.date>=yr+'-01-01'&&l.date<=end).length;const start_y=[yr+'-01-01',e.hireDate||yr+'-01-01'].sort().pop();
+  const months=dDiff(start_y,end)/30.4375,ent_pro=PS.eos_prorate_leave?rnd(ent*Math.min(months,12)/12,1):ent,left=Math.max(0,ent_pro-used);
+  if(ent)items.push({key:"leave",label:`بدل رصيد إجازات اعتيادية (${fmtG(left)} يوم من ${fmtG(ent_pro)})`,amount:r2(left*daily),sign:1});
+  if(PS.eos_months_per_year)items.push({key:"gratuity",label:`مكافأة نهاية الخدمة (${fmtG(PS.eos_months_per_year)} شهر × ${fmtG(yrs)} سنة)`,amount:r2(PS.eos_months_per_year*yrs*(e.salary||0)),sign:1});
+  const ly=parseInt(end.slice(0,4)),lm=parseInt(end.slice(5,7)),run=get_run(ly,lm);let last=null;if(run)last=run.snapshot.rows.find(r=>r.id===eid)||null;else{const rows=compute_month(ly,lm,S,new Set([eid]),null,false,{[eid]:end});last=rows.length?rows[0]:null}
+  const adv_left=last?last.advancesLeft:0;if(adv_left)items.push({key:"advances",label:"باقي السلف (بعد قسط الشهر الأخير)",amount:adv_left,sign:-1});
+  const assets=DB.all('hr_assets').filter(a=>a.employee_id===eid&&a.status==='assigned').sort((a,b)=>a.id-b.id).map(r=>({id:r.id,type:r.asset_type,serial:r.serial,issueDate:r.issue_date,value:r.value||0}));
+  if(assets.some(a=>a.value))items.push({key:"assets",label:"قيمة العهد اللي ماترجعتش",amount:r2(assets.reduce((s,a)=>s+a.value,0)),sign:-1});
+  const total=r2(items.reduce((s,i)=>s+i.amount*i.sign,0));const prev=DB.all('hr_settlements').filter(s=>s.employee_id===eid).sort((a,b)=>b.id-a.id).map(r=>({id:r.id,endDate:r.end_date,total:r.total,createdBy:r.created_by,createdAt:r.created_at}));
+  return{employee:{id:e.id,code:e.code,name:e.name,job:e.job,hireDate:e.hireDate,salary:e.salary,phone:e.phone},endDate:end,service:{years:y,months:m,days:d,decimal:yrs},dailyWage:r2(daily),items,assets,total,eosMonths:PS.eos_months_per_year,lastMonth:last?{year:ly,month:lm,status:run?run.status:"open",net:last.net,salaryEff:last.salaryEff}:null,previous:prev}}
+function eos_save(eid,p,ctx){ctx.need("hr_eos");ctx.need("hr_emp_edit");p=isObj(p)?p:{};const calc=eos_calc(eid,{end:p.end},ctx);const extra=[];
+  for(const it of(p.extra||[]).slice(0,20)){const lbl=clean_name(it.label).slice(0,120),amt=_fnum(it.amount,"مبلغ البند",0,1e8);if(lbl&&amt)extra.push({key:"extra",label:lbl,amount:amt,sign:it.sign===-1?-1:1})}
+  calc.items=calc.items.concat(extra);calc.total=r2(calc.items.reduce((s,i)=>s+i.amount*i.sign,0));calc.note=clean_name(p.note).slice(0,300);
+  const sid=DB.nextId('hr_settlements');DB.put('hr_settlements',{id:sid,employee_id:eid,end_date:calc.endDate,total:calc.total,snapshot:JSON.stringify(calc),created_by:ctx.name,created_at:nowS()});
+  if(has(p,'deactivate')?p.deactivate:true){const e=DB.get('hr_employees',eid);DB.put('hr_employees',Object.assign({},e,{end_date:calc.endDate,status:calc.endDate<=today()?'inactive':e.status,updated_at:nowS()}))}
+  audit(ctx,"eos","employee",eid,`تسوية نهاية خدمة ${calc.employee.name} بتاريخ ${calc.endDate}: ${fmtN2(calc.total)}`);calc.id=sid;return calc}
+function eos_get(sid,ctx){ctx.need("hr_eos");ctx.need_money();const r=DB.get('hr_settlements',sid);if(!r)throw new HrError("التسوية غير موجودة",404);ctx.need_emp(r.employee_id);const d=JSON.parse(r.snapshot);d.id=sid;return d}
+function plus_handle(method,parts,q,data,ctx){const first=parts[0]||"",sub=parts[1]||"",isD=/^\d+$/.test(sub);
+  if(method==="GET"){if(first==="settings")return plus_settings();if(first==="shifts")return list_shifts();if(first==="roster")return roster(q,ctx);if(first==="leave-requests")return list_requests(q,ctx);if(first==="eos"&&isD)return eos_calc(parseInt(sub),q,ctx);if(first==="settlement"&&isD)return eos_get(parseInt(sub),ctx);
+    if(first==="production")throw new HrError("ربط الإنتاج بنظام الخامات اتشال بعد الدمج.",410)}
+  else if(method==="POST"){if(first==="settings")return plus_save_settings(data,ctx);if(first==="shifts")return save_shift(data,ctx);if(first==="roster")return save_roster(data,ctx);
+    if(first==="punch"&&sub==="preview")return punch_preview(data.rows,!!data.d1904,data.opts||{},ctx);if(first==="punch"&&sub==="commit")return punch_commit(data,ctx);
+    if(first==="leave-requests"&&!sub)return create_request(data,ctx);if(first==="leave-requests"&&isD)return decide_request(parseInt(sub),data,ctx);if(first==="eos"&&isD)return eos_save(parseInt(sub),data,ctx)}
+  else if(method==="DELETE"){if(first==="shifts"&&isD)return delete_shift(parseInt(sub),ctx)}
+  throw new HrError("غير موجود",404)}
+/* ---------- التصدير والاستيراد (hr_io.py) — الملفات بتطلع بمحرك Excel بتاع السيستم ---------- */
+const hr_dmy=iso=>{const [y,m,d]=iso.split('-');return d+'/'+m+'/'+y};
+function payroll_xlsx(data){const rows=data.rows,g=(r,k)=>r[k]||0;
+  const hdr=["الكود","الاسم","الوظيفة","الراتب","أيام الحضور","ساعات فعلية","ساعات مطلوبة","إجازات","مكافآت","ساعات إضافي","قيمة الإضافي","المستحق","أيام غياب","خصم غياب","ساعات تأخير","خصم تأخير","جزاء تكرار التأخير","الأجر التأميني","تأمينات العامل","تأمينات صاحب العمل","وعاء الضريبة","ضريبة","صندوق الشهداء","سلف","جزاءات","إجمالي الخصومات","الصافي"];
+  const out=rows.map(r=>[r.code,r.name,r.job,r.salaryEff,r.attended,r.hoursActual,r.hoursExpected,Object.values(r.leaves).reduce((s,v)=>s+v,0),r.bonuses,r.otHours,r.otValue,r.entitled,r.absentDays,r.absentValue,r.lateHours,r.lateValue,g(r,"lateRuleValue"),g(r,"insWage"),r.insEmployee,g(r,"insEmployer"),g(r,"taxable"),r.tax,g(r,"martyrs"),r.advances,r.penalties,r.deductions,r.net]);
+  const t=data.totals;out.push([`الإجمالي (${t.count} موظف)`,"","",t.salaryEff,"","","","",t.bonuses,"",t.otValue,t.entitled,"",t.absentValue,"",t.lateValue,t.lateRuleValue,"",t.insEmployee,t.insEmployer,"",t.tax,t.martyrs,t.advances,t.penalties,t.deductions,t.net]);
+  const state={open:"مسودة",closed:"مقفول",paid:"تم الصرف"}[data.status];
+  return{xlsx:true,name:`payroll-${data.year}-${pad(data.month)}`,title:`كشف مرتبات ${data.monthName} ${data.year} - ${data.settings.company} (${state})`,sheet:"المرتبات",rows:[hdr].concat(out)}}
+function bank_xlsx(data){const rows=data.rows.filter(r=>r.net>0).map(r=>[r.code,r.name,r.bankAccount||"",r.phone||"",r.net]);const tot=rnd(rows.reduce((s,r)=>s+r[4],0),2);
+  return{xlsx:true,name:`payments-${data.year}-${pad(data.month)}`,title:`كشف صرف مرتبات ${data.monthName} ${data.year}`,sheet:"كشف الصرف",rows:[["الكود","الاسم","الحساب / المحفظة","الموبايل","صافي المرتب"]].concat(rows,[[`الإجمالي (${rows.length})`,"","","",tot]])}}
+function attendance_xlsx(rep){const hdr=["الكود","الاسم","الوظيفة","أيام العمل المطلوبة","حضور","غياب","تأخير","بدون انصراف","ساعات","متوسط الساعات","نسبة الحضور %","اعتيادية","عارضة","مرضي","رسمية","بدون مرتب"];
+  return{xlsx:true,name:"attendance-report",title:`تقرير الحضور من ${hr_dmy(rep.from)} إلى ${hr_dmy(rep.to)}`,sheet:"الحضور",rows:[hdr].concat(rep.rows.map(r=>[r.code,r.name,r.job,r.scheduled,r.present,r.absent,r.late,r.missingOut,r.hours,r.avgHours,r.attendancePct,r.leaves.annual,r.leaves.casual,r.leaves.sick,r.leaves.official,r.leaves.unpaid]))}}
+function employees_xlsx(emps){const hdr=["الكود","الاسم","الوظيفة","القسم","الموبايل","الرقم القومي","رقم التأمين","تاريخ التعيين","الحالة","الراتب","أيام العمل","ساعات اليوم","تأمينات العامل","تأمينات صاحب العمل"];
+  return{xlsx:true,name:"employees",title:"بيانات الموظفين",sheet:"الموظفين",rows:[hdr].concat(emps.map(e=>[e.code,e.name,e.job,e.department,e.phone,e.nationalId,e.insuranceNo,e.hireDate,e.status==="active"?"نشط":"غير نشط",e.salary,e.workDays,e.dailyHours,e.insEmployee,e.insEmployer]))}}
+/* الاستيراد من ملف الإكسيل القديم — sheets: [{name, rows:[{n, v:[...]}]}] بقيم خام (أرقام/نصوص) */
+const _LEAVE_MAP={"اعتيادي":"annual","عارض":"casual","مرض":"sick","رسمي":"official","بدون":"unpaid"};
+function _leave_type(s){s=norm_name(s||"");for(const [k,v] of Object.entries(_LEAVE_MAP))if(s.includes(norm_name(k)))return v;return null}
+function _time_of(v){if(typeof v==='number'){const mins=Math.round((((v%1)+1)%1)*1440)%1440;return pad(Math.floor(mins/60))+':'+pad(mins%60)}try{return _time(clean_name(v),"الوقت")}catch(e){return null}}
+function _to_date(v,d1904){if(typeof v==='number'){const base=d1904?Date.UTC(1904,0,1):Date.UTC(1899,11,30);return isoOf(new Date(base+Math.trunc(v)*864e5))}
+  const s=String(v??'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T].*)?$/);if(m){const iso=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);if(!validIso(iso))throw new Error(s);return iso}
+  m=s.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);if(m){const iso=m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);if(!validIso(iso))throw new Error(s);return iso}throw new Error(s)}
+const cellsOf=r=>{const o={};r.v.forEach((v,i)=>{if(v!=null)o[i]=v});return o};
+function _header(rows,needles){for(const r of rows){const cells=cellsOf(r),titles={};for(const [c,v] of Object.entries(cells))if(typeof v==='string')titles[c]=clean_name(v);const cols={};
+    for(const [key,words] of Object.entries(needles)){for(const c of Object.keys(titles).map(Number).sort((a,b)=>a-b)){const t=titles[c];if(words.some(w=>t.startsWith(w))&&!Object.values(cols).includes(c)){cols[key]=c;break}}}
+    if(Object.keys(cols).length===Object.keys(needles).length)return[r.n,cols]}return[null,null]}
+function parse_workbook(sheets,d1904){const res={employees:[],attendance:[],leaves:[],bonuses:[],advances:[],penalties:[]},errors=[];const num=v=>typeof v==='number'?v:null;
+  const spec={employees:[["تكويد"],{name:["اسم الموظف"],salary:["الراتب"]}],attendance:[["الحضور"],{name:["اسم الموظف"],date:["التاريخ"],in:["وقت الحضور"],out:["وقت الانصراف"]}],leaves:[["الأجازات","الاجازات","الإجازات"],{name:["اسم الموظف"],type:["نوع"],date:["التاريخ"]}],bonuses:[["المكاف"],{name:["اسم الموظف"],amount:["مبلغ"],date:["التاريح","التاريخ"]}],advances:[["السلف"],{name:["اسم الموظف"],amount:["مبلغ"],date:["التاريح","التاريخ"]}],penalties:[["الجزا"],{name:["اسم الموظف"],amount:["مبلغ"],date:["التاريح","التاريخ"]}]};
+  for(const [kind,[names,needles]] of Object.entries(spec)){const sh=sheets.find(s=>names.some(x=>clean_name(s.name).startsWith(x)));if(!sh)continue;const rows=sh.rows;const [hrn,cols]=_header(rows,needles);if(!hrn)continue;const extra={};const hdrRow=rows.find(r=>r.n===hrn),hc=cellsOf(hdrRow);
+    if(kind==="employees"){for(const [key,words] of[["code",["كود"]],["phone",["رقم الموبايل","الموبايل"]],["job",["المهنة"]],["address",["العنوان"]],["workDays",["أيام العمل"]],["hours",["ساعات العمل"]],["insE",["التأمينات - خص"]],["insR",["التأمينات - حص"]],["hire",["تاريخ التعيين"]],["nid",["الرقم القومي"]],["dept",["القسم"]],["rest",["الراحة"]],["dev",["رقم البصمة"]],["insNo",["الرقم التأميني","رقم التأمين"]],["shiftStart",["بداية الدوام"]]])for(const [c,v] of Object.entries(hc))if(typeof v==='string'&&words.some(w=>clean_name(v).startsWith(w))&&!Object.values(cols).includes(+c)){extra[key]=+c;break}}
+    else for(const [c,v] of Object.entries(hc))if(typeof v==='string'&&clean_name(v).startsWith("ملاحظ"))extra.note=+c;
+    for(const r of rows){if(r.n<=hrn)continue;const cells=cellsOf(r),get=k=>k==null?undefined:cells[k];const name=clean_name(get(cols.name));if(!name)continue;
+      try{if(kind==="employees"){let code=get(extra.code);code=typeof code==='number'&&Number.isInteger(code)?String(code):clean_name(code);
+          res[kind].push({row:r.n,code,name,salary:num(get(cols.salary))||0,phone:clean_name(get(extra.phone)),job:clean_name(get(extra.job)),address:clean_name(get(extra.address)),workDays:Math.trunc(num(get(extra.workDays))||26),dailyHours:num(get(extra.hours))||8,insEmployee:num(get(extra.insE))||0,insEmployer:num(get(extra.insR))||0,hireDate:(()=>{const v=get(extra.hire);if(v==null||v==="")return"";try{return _to_date(v,d1904)}catch(e){return""}})(),nationalId:clean_name(get(extra.nid)).replace(/\.0$/,""),department:clean_name(get(extra.dept)),insuranceNo:clean_name(get(extra.insNo)).replace(/\.0$/,""),deviceId:clean_name(get(extra.dev)).replace(/\.0$/,""),restDays:(v=>(v===2||/متغير|يومين|2/.test(String(v??"")))?2:1)(get(extra.rest)),shiftStart:(v=>{try{return v==null||v===""?"":_time_of(v)||""}catch(e){return""}})(get(extra.shiftStart))});continue}
+        const d=_to_date(get(cols.date),d1904);
+        if(kind==="attendance"){const t_in=_time_of(get(cols.in)),t_out=_time_of(get(cols.out));if(!t_in)throw new Error("وقت الحضور");res[kind].push({row:r.n,name,date:d,in:t_in,out:t_out||"",note:clean_name(get(extra.note))})}
+        else if(kind==="leaves"){const t=_leave_type(get(cols.type));if(!t)throw new Error("نوع الإجازة");res[kind].push({row:r.n,name,date:d,type:t,note:clean_name(get(extra.note))})}
+        else{const a=num(get(cols.amount));if(!a||a<=0)throw new Error("المبلغ");res[kind].push({row:r.n,name,date:d,amount:a,note:clean_name(get(extra.note))})}}
+      catch(e){errors.push({sheet:kind,row:r.n,name})}}}
+  return[res,errors]}
+const _PENDING=new Map();
+function import_preview(sheets,d1904,ctx){ctx.need("hr_import");const [parsed,errors]=parse_workbook(sheets,d1904);const known=new Set(DB.all('hr_employees').map(e=>e.norm)),new_names={},unknown={};
+  for(const p of parsed.employees)if(!known.has(norm_name(p.name)))new_names[norm_name(p.name)]=p.name;
+  for(const k of["attendance","leaves","bonuses","advances","penalties"])for(const r of parsed[k]){const n=norm_name(r.name);if(!known.has(n)&&!has(new_names,n))unknown[n]=r.name}
+  const token=Math.random().toString(36).slice(2)+Date.now().toString(36);_PENDING.set(token,parsed);const ds=["attendance","leaves","bonuses","advances","penalties"].flatMap(k=>parsed[k].map(r=>r.date)).sort();
+  const counts={};for(const [k,v] of Object.entries(parsed))counts[k]=v.length;
+  return{token,counts,newEmployees:Object.values(new_names).sort(),unknownEmployees:Object.values(unknown).sort(),errors:errors.slice(0,50),errorCount:errors.length,range:ds.length?[ds[0],ds[ds.length-1]]:null}}
+function import_commit(payload,ctx){ctx.need("hr_import");if(ctx.emp_mode!=="all")throw new HrError("الاستيراد من حساب بصلاحية كل الموظفين",403);const P=_PENDING.get((payload||{}).token);if(!P)throw new HrError("انتهت صلاحية المعاينة. اختار الملف تاني.",410);
+  const create_unknown=!!(payload||{}).createUnknown,now=nowS(),stats={employees:0,attendance:0,leaves:0,bonuses:0,advances:0,penalties:0,skipped:0};const known=new Map(DB.all('hr_employees').map(e=>[e.norm,e.id]));
+  const add_emp=(name,p)=>{p=p||{};let code=p.code||_next_code();if(DB.find('hr_employees',e=>e.code===code))code=_next_code();const id=DB.nextId('hr_employees');
+    DB.put('hr_employees',{id,code,name,norm:norm_name(name),phone:p.phone||"",job:p.job||"",department:p.department||"",address:p.address||"",national_id:p.nationalId||"",insurance_no:p.insuranceNo||"",hire_date:p.hireDate||"",end_date:"",status:"active",salary:p.salary||0,work_days:p.workDays||26,daily_hours:p.dailyHours||8,ins_employee:p.insEmployee||0,ins_employer:p.insEmployer||0,shift_start:p.shiftStart||"",docs:"[]",notes:"",created_at:now,updated_at:now,ins_wage:0,shift_id:null,device_id:p.deviceId||"",rest_days:p.restDays||1,vivid_user:"",bank_account:""});known.set(norm_name(name),id);stats.employees++};
+  for(const p of P.employees)if(!known.has(norm_name(p.name)))add_emp(p.name,p);
+  for(const kind of["attendance","leaves","bonuses","advances","penalties"])for(const r of P[kind]){const n=norm_name(r.name);if(!known.has(n)){if(create_unknown)add_emp(r.name);else{stats.skipped++;continue}}const eid=known.get(n);
+    if(closed_run(parseInt(r.date.slice(0,4)),parseInt(r.date.slice(5,7)))){stats.skipped++;continue}let ok=true;
+    if(kind==="attendance"){if(DB.find('hr_attendance',a=>a.employee_id===eid&&a.date===r.date))ok=false;else DB.put('hr_attendance',{id:DB.nextId('hr_attendance'),employee_id:eid,date:r.date,in_time:r.in,out_time:r.out,minutes:calc_minutes(r.in,r.out),note:r.note,created_by:ctx.name,created_at:now})}
+    else if(kind==="leaves"){if(DB.find('hr_leaves',l=>l.employee_id===eid&&l.date===r.date))ok=false;else DB.put('hr_leaves',{id:DB.nextId('hr_leaves'),employee_id:eid,date:r.date,type:r.type,note:r.note,created_by:ctx.name,created_at:now})}
+    else if(kind==="advances")DB.put('hr_advances',{id:DB.nextId('hr_advances'),employee_id:eid,date:r.date,amount:r.amount,note:r.note,installments:1,deduct_from:'',created_by:ctx.name,created_at:now});
+    else{const t=kind==="bonuses"?"hr_bonuses":"hr_penalties";DB.put(t,{id:DB.nextId(t),employee_id:eid,date:r.date,amount:r.amount,note:r.note,created_by:ctx.name,created_at:now})}
+    if(ok)stats[kind]++;else stats.skipped++}
+  audit(ctx,"import","import","","استيراد من إكسيل: "+Object.entries(stats).filter(([,v])=>v).map(([k,v])=>k+" "+v).join("، "));_PENDING.delete(payload.token);return{ok:true,stats}}
+/* ---------- meta + الموزّع ---------- */
+function meta(ctx){const S=get_settings(),emps=list_employees({},ctx);const jobs=[...new Set(emps.map(e=>e.job).filter(Boolean))].sort(),deps=[...new Set(emps.map(e=>e.department).filter(Boolean))].sort();const pub={};
+  for(const k of["company","currency","std_hours","ot_mult","late_mult","ot_mode","absence_method","weekly_off","shift_start","arrival_grace","tax_enabled","ins_enabled","leave_entitlements","holidays","advance_max_pct","late_rule_enabled"])pub[k]=S[k];
+  const can={};for(const a of["hr_emp_edit","hr_att_edit","hr_leave_edit","hr_fin_edit","hr_payroll_view","hr_payroll_close","hr_delete","hr_settings","hr_import","export","print","hr_ext_view","hr_recruit_edit","hr_perf_edit","hr_train_edit","hr_assets_edit","hr_log_edit","hr_leave_request","hr_leave_approve","hr_shift_edit","hr_punch_import","hr_eos"])can[a]=ctx.can(a);can.hr_production=false;
+  return{settings:pub,leaveTypes:LEAVE_TYPES,docSuggest:DOC_SUGGEST,jobs,departments:deps,employees:emps.map(e=>({id:e.id,code:e.code,name:e.name,job:e.job,status:e.status,dailyHours:e.dailyHours,shiftStart:e.shiftStart,hireDate:e.hireDate,endDate:e.endDate,shiftId:e.shiftId,department:e.department})),
+    ext:ext_schema(ctx),shifts:DB.all('hr_shifts').filter(s=>s.active).sort((a,b)=>cmpS(a.start,b.start)).map(r=>({id:r.id,name:r.name,start:r.start,end:r.end_time,color:r.color})),
+    pendingRequests:ctx.can("hr_leave_approve")?DB.all('hr_leave_requests').filter(r=>r.status==='pending').length:0,me:{money:ctx.money,payroll:ctx.payroll,admin:ctx.admin,can,name:ctx.name}}}
+function _int(v,name,def){const n=parseInt(v,10);if(isNaN(n)||!/^\s*[+-]?\d+\s*$/.test(String(v??''))){if(def!==undefined)return def;throw new HrError(name+" غير صحيح")}return n}
+function _ym(q){const y=_int(q.year,"السنة",tY()),m=_int(q.month,"الشهر",tM());if(!(y>=2000&&y<=2100&&m>=1&&m<=12))throw new HrError("شهر غير صحيح");return[y,m]}
+function handle(method,path,q,data,user){const ctx=new Ctx(user);const p=path.replace(/^\/?api\/hr/,'').replace(/^\/+|\/+$/g,'');const parts=p?p.split('/'):[],first=parts[0]||"";q=q||{};
+  const need_export=()=>ctx.need("export","مش مسموحلك بالتصدير");
+  if(first==="x")return ext_handle(method,parts.slice(1),q,data,ctx);if(first==="p")return plus_handle(method,parts.slice(1),q,data,ctx);
+  if(method==="GET"){if(p==="meta")return meta(ctx);if(p==="dashboard")return dashboard(ctx);if(p==="settings"){if(!(ctx.can("hr_settings")||ctx.payroll))throw new HrError("مش مسموحلك",403);return get_settings()}
+    if(p==="audit")return list_audit(q,ctx);if(p==="employees")return list_employees(q,ctx);if(p==="employees.xlsx"){need_export();ctx.need_money();return employees_xlsx(list_employees(q,ctx))}
+    if(first==="employees"&&parts.length>=2){const eid=_int(parts[1],"الموظف");if(parts.length===2)return get_employee(eid,ctx);if(parts[2]==="profile")return employee_profile(eid,ctx);if(parts[2]==="grid"){const [y,m]=_ym(q);return employee_month_grid(eid,y,m,ctx)}}
+    if(p==="attendance")return list_attendance(q,ctx);if(p==="attendance/day")return attendance_day(q.date,ctx);if(p==="leaves")return list_leaves(q,ctx);if(p==="leaves/balances")return leave_balances(_int(q.year,"السنة",tY()),ctx);
+    if(has(LEDGERS,p))return list_ledger(p,q,ctx);if(p==="payroll"){const [y,m]=_ym(q);return payroll(y,m,ctx)}
+    if(p==="payroll.xlsx"||p==="payroll/bank.xlsx"){need_export();const [y,m]=_ym(q),d=payroll(y,m,ctx);return p==="payroll.xlsx"?payroll_xlsx(d):bank_xlsx(d)}
+    if(p==="pen/suggest")return pen_suggest(q,ctx);if(p==="pen/rules")return pen_rules();if(p==="ot/recon")return ot_recon(q,ctx);if(p==="ot/recon.xlsx"){need_export();return ot_xlsx(ot_recon(q,ctx))}if(p==="wf/report")return wf_report(ctx);if(p==="live")return live_day(q,ctx);if(p==="reports/pattern")return pattern_report(q,ctx);if(p==="reports/pattern.xlsx"){need_export();return pattern_xlsx(pattern_report(q,ctx))}if(p==="clearance")return clearance(_int(q.employee,"الموظف"),ctx);if(p==="reports/attendance")return attendance_report(q,ctx);if(p==="reports/attendance.xlsx"){need_export();return attendance_xlsx(attendance_report(q,ctx))}}
+  else if(method==="POST"){if(p==="pen/rules")return save_pen_rules(data,ctx);if(p==="pen/decide")return pen_decide(data,ctx);if(p==="perf/cycle")return perf_cycle(data,ctx);if(p==="punch/server")return punch_server(data,ctx);if(p==="employees")return save_employee(data,ctx);if(p==="attendance")return save_attendance(data,ctx);if(p==="attendance/bulk")return save_attendance_bulk(data,ctx);if(p==="leaves")return save_leave(data,ctx);if(has(LEDGERS,p))return save_ledger(p,data,ctx);
+    if(["payroll/close","payroll/reopen","payroll/pay"].includes(p)){const d=isObj(data)?data:{};const y=_int(d.year,"السنة"),m=_int(d.month,"الشهر");return{"payroll/close":close_month,"payroll/reopen":reopen_month,"payroll/pay":pay_month}[p](y,m,ctx)}
+    if(p==="settings"){ctx.need("hr_settings");return save_settings(data,ctx)}
+    if(p==="settings/recommended"){ctx.need("hr_settings");const cur=get_settings();delete cur._legacy;Object.assign(cur,J(RECOMMENDED_2026));const res=save_settings(cur,ctx);audit(ctx,"settings-2026","settings","","تطبيق إعدادات الضريبة والتأمينات 2026");return res}
+    if(p==="import/preview")return import_preview(data.sheets,!!data.d1904,ctx);
+    if(p==="import/commit"){ctx.need("hr_import");if(ctx.emp_mode!=="all")throw new HrError("الاستيراد من حساب بصلاحية كل الموظفين",403);return import_commit(data,ctx)}}
+  else if(method==="DELETE"){if(first==="employees"&&parts.length===2)return delete_employee(_int(parts[1],"الموظف"),ctx);
+    if(["attendance","leaves"].concat(Object.keys(LEDGERS)).includes(first)&&parts.length===2){if(has(LEDGERS,first))ctx.need_money();return delete_record(first,_int(parts[1],"السجل"),ctx)}}
+  throw new HrError("غير موجود",404)}
+return{handle,HrError,setStore:s=>{DB=s},_:{compute_month,get_settings,clean_settings,annual_tax,month_tax,insurance_of,advance_due,tax_carry,totals_of,payroll,_service,_parse_dt,_combine,strptime,norm_name,clean_name,pyWd},LEAVE_TYPES,AR_MONTHS,TABLES:["hr_employees","hr_attendance","hr_leaves","hr_bonuses","hr_advances","hr_penalties","hr_runs","hr_run_rows","hr_kv","hr_audit","hr_recruit","hr_perf","hr_train","hr_assets","hr_log","hr_shifts","hr_shift_assign","hr_leave_requests","hr_settlements"]};
+})();
+</script>
+<script>
+'use strict';
+const API=window.VIVID_API,$=s=>document.querySelector(s),E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],WD=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
+const dmy=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'',f2=x=>(+x||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const todayIso=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+async function call(a,body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({a,etoken:LS.get('vemp_t')},body||{})),redirect:'follow'});
+  const j=await r.json();if(!j.ok){if(j.auth||j.err==='AUTH'){LS.set('vemp_t',null);boot();throw Error('انتهت الجلسة — ادخل تاني')}throw Error(j.err||'حصلت مشكلة')}return j}
+/* مخزن صغير بنفس شكل مخزن شئون العاملين عشان نستخدم نفس الحسابات */
+const T2S={hr_employees:'hrE',hr_attendance:'hrA',hr_leaves:'hrL',hr_bonuses:'hrB',hr_advances:'hrV',hr_penalties:'hrP',hr_runs:'hrR',hr_run_rows:'hrRR',hr_kv:'hrK',hr_audit:'hrU',hr_recruit:'hrRc',hr_perf:'hrPf',hr_train:'hrT',hr_assets:'hrAs',hr_log:'hrLg',hr_shifts:'hrS',hr_shift_assign:'hrSA',hr_leave_requests:'hrLR',hr_settlements:'hrST',hr_exceptions:'hrX',hr_ot_requests:'hrOT',hr_adv_requests:'hrAR',hr_decisions:'hrDc',hr_complaints:'hrCm',hr_workforce:'hrWf',hr_pen_dec:'hrPD'};
+const S2T=Object.fromEntries(Object.entries(T2S).map(([t,s])=>[s,t]));
+const KEYF={hr_attendance:r=>r.employee_id+'~'+r.date,hr_leaves:r=>r.employee_id+'~'+r.date,hr_shift_assign:r=>r.employee_id+'~'+r.date,hr_runs:r=>r.key,hr_run_rows:r=>r.key,hr_kv:r=>r.key},BYID=new Set(['hr_attendance','hr_leaves']);
+const ST={M:{},ID:{},arr:{},reset(){for(const t of Object.keys(T2S)){this.M[t]=new Map();this.ID[t]=new Map()}this.arr={}},keyOf(t,r){return String((KEYF[t]||(x=>x.id))(r))},
+  all(t){return this.arr[t]||(this.arr[t]=[...this.M[t].values()])},get(t,id){if(id==null)return null;if(BYID.has(t))return this.ID[t].get(Number(id))||null;return this.M[t].get(String(id))||null},
+  find(t,fn){for(const r of this.M[t].values())if(fn(r))return r;return null},put(t,r){const k=this.keyOf(t,r);this.M[t].set(k,r);if(BYID.has(t))this.ID[t].set(Number(r.id),r);this.arr[t]=null},
+  del(t,r){if(!r)return;this.M[t].delete(this.keyOf(t,r));if(BYID.has(t))this.ID[t].delete(Number(r.id));this.arr[t]=null},nextId(){return Date.now()*1000+Math.floor(Math.random()*1000)},
+  now(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)},today(){return this.now().slice(0,10)},
+  load(rows){this.reset();for(const [key,val] of rows){const i=key.indexOf('|'),t=S2T[key.slice(0,i)];if(!t)continue;let r;try{r=JSON.parse(val)}catch(e){continue}const k=key.slice(i+1);this.M[t].set(k,r);if(BYID.has(t))this.ID[t].set(Number(r.id),r)}}};
+ST.reset();HR.setStore(ST);
+let ME=null,USER=null,TAB='home',GY,GM;
+const H=(p,q)=>HR.handle('GET',p,q||{},undefined,USER);
+const LEAVE_AR={annual:'اعتيادية',casual:'عارضة',sick:'مرضي',official:'رسمية',unpaid:'بدون مرتب'},REQ_ST={pending:'في الانتظار',approved:'اتوافق عليه',rejected:'مرفوض',cancelled:'ملغي',paid:'اتصرفت',open:'مفتوحة',inprogress:'جاري',closed:'اتقفلت'};
+const EXC_AR={mission:'مأمورية',remote:'شغل من بره',late_permit:'إذن تأخير',leave_permit:'إذن خروج بدري',other:'أخرى'};
+function boot(){if(!LS.get('vemp_t'))return loginView();loadData().catch(e=>{$('#app').innerHTML='<main><div class="msg err">'+E(e.message)+'</div><button onclick="boot()">حاول تاني</button></main>'})}
+function loginView(m){$('#app').innerHTML='<div class="login card"><img src="icons/icon-192.png" alt=""><h2 style="text-align:center">بوابة الموظفين — فيفيد فلكسو</h2>'+(m?'<div class="msg err">'+E(m)+'</div>':'')+
+  '<form id="lf"><label>الكود بتاعك<input id="lc" inputmode="numeric" autocomplete="username" required value="'+E(LS.get('vemp_c')||'')+'"></label><label>الرقم السري<input id="lp" type="password" inputmode="numeric" autocomplete="current-password" required></label><button style="width:100%;margin-top:8px">دخول</button></form><p class="hint">الرقم السري بتاخده من شئون العاملين.</p></div>';
+  $('#lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const r=await call('empLogin',{code:$('#lc').value.trim(),pin:$('#lp').value});LS.set('vemp_t',r.etoken);LS.set('vemp_c',$('#lc').value.trim());boot()}catch(x){loginView(x.message)}}}
+async function loadData(){$('#app').innerHTML='<main><div class="card">جاري التحميل…</div></main>';const r=await call('empData');ST.load(r.rows);
+  const E0=ST.all('hr_employees')[0];if(!E0)throw Error('بياناتك مش موجودة');ME=E0;
+  USER={username:ME.name,role:'emp',perms:{actions:['hr_payroll_view'],hide:[],scope:{employees:{mode:'only',ids:[ME.id]}}}};
+  const t=todayIso();GY=+t.slice(0,4);GM=+t.slice(5,7);render()}
+function shell(body){return '<header><img src="icons/icon-192.png" alt=""><div class="t"><b>'+E(ME.name)+'</b><small>كود '+E(ME.code)+(ME.job?' · '+E(ME.job):'')+'</small></div><button class="g" id="rf" title="تحديث">⟳</button><button class="g" id="lo">خروج</button></header><main>'+
+  '<div class="tabs">'+[['home','الرئيسية'],['att','حضوري'],['leave','إجازاتي'],['req','طلباتي'],['new','طلب جديد'],['pay','قسايم المرتب'],['me','حسابي']].map(([k,l])=>'<button data-t="'+k+'" class="'+(TAB===k?'on':'')+'">'+l+'</button>').join('')+'</div>'+body+'</main>'}
+function render(){let b='';try{b=({home:vHome,att:vAtt,leave:vLeave,req:vReq,new:vNew,pay:vPay,me:vMe})[TAB]()}catch(e){b='<div class="msg err">'+E(e.message)+'</div>'}
+  $('#app').innerHTML=shell(b);document.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{TAB=x.dataset.t;render()});$('#lo').onclick=()=>{LS.set('vemp_t',null);boot()};$('#rf').onclick=()=>loadData();
+  (AFTER[TAB]||(()=>{}))()}
+const AFTER={};
+function monthSummary(y,m){const g=H('employees/'+ME.id+'/grid',{year:y,month:m}),t=todayIso();const c=k=>g.days.filter(d=>d.status===k&&(k==='absent'?d.date<t:d.date<=t)).length;return{g,present:c('present'),absent:c('absent'),leave:c('leave')}}
+function vHome(){const t=todayIso(),a=ST.all('hr_attendance').find(x=>x.date===t),s=monthSummary(GY,GM);let lb='';try{const L=H('leaves/balances',{year:GY}).rows[0];if(L&&L.types.annual)lb=L.types.annual.left}catch(e){}
+  const pend=allReqs().filter(r=>r.st==='pending'||r.st==='open').length;
+  return '<div class="card"><h2>النهارده — '+WD[(new Date(t+'T00:00:00Z').getUTCDay()+6)%7]+' '+dmy(t)+'</h2>'+(a?'<div class="row"><div>دخول: <b>'+E(a.in_time||'—')+'</b></div><div>خروج: <b>'+E(a.out_time||'—')+'</b></div></div>':'<div class="hint">لسه مفيش بصمة النهارده (البصمات بتتحدث كل شوية).</div>')+'</div>'+
+   '<div class="card"><h2>شهر '+MONTHS[GM-1]+'</h2><div class="kp"><div><b>'+s.present+'</b><span>حضور</span></div><div><b>'+s.absent+'</b><span>غياب</span></div><div><b>'+s.leave+'</b><span>إجازة</span></div><div><b>'+(lb===''?'—':lb)+'</b><span>باقي اعتيادي</span></div></div></div>'+
+   (pend?'<div class="card">عندك <b>'+pend+'</b> طلب لسه متردش عليه. <a href="#" id="gr" style="color:var(--acc)">شوف طلباتي</a></div>':'')}
+AFTER.home=()=>{const g=$('#gr');if(g)g.onclick=e=>{e.preventDefault();TAB='req';render()}};
+function vAtt(){const s=monthSummary(GY,GM),g=s.g,first=(new Date(Date.UTC(GY,GM-1,1)).getUTCDay()+1)%7;
+  const cells=['سبت','أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة'].map(d=>'<div class="h">'+d+'</div>').join('')+'<div class="h"></div>'.repeat(first)+
+   g.days.map(d=>{const fut=d.date>=todayIso()&&!d.in;return '<div class="'+(fut?'future':d.status)+'"><b>'+(+d.date.slice(8))+'</b><br>'+(d.in?E(d.in)+(d.out?'<br>'+E(d.out):''):d.status==='leave'?E(LEAVE_AR[d.leave]||'إجازة'):d.status==='holiday'?'رسمية':d.status==='off'?'راحة':d.status==='absent'&&!fut?'غياب':'')+'</div>'}).join('');
+  return '<div class="card"><div class="row" style="align-items:center"><button class="g" id="pm">‹ السابق</button><h2 style="text-align:center;margin:0">'+MONTHS[GM-1]+' '+GY+'</h2><button class="g" id="nm">التالي ›</button></div>'+
+   '<div class="kp" style="margin:10px 0"><div><b>'+s.present+'</b><span>حضور</span></div><div><b>'+s.absent+'</b><span>غياب</span></div><div><b>'+s.leave+'</b><span>إجازة</span></div><div><b>'+g.days.filter(d=>d.in&&!d.out&&d.date<todayIso()).length+'</b><span>من غير انصراف</span></div></div><div class="cal">'+cells+'</div>'+
+   '<p class="hint">لو فيه يوم غلط (مثلاً كنت في مأمورية)، قدّم «إذن / مأمورية» من «طلب جديد».</p></div>'}
+AFTER.att=()=>{$('#pm').onclick=()=>{if(--GM<1){GM=12;GY--}render()};$('#nm').onclick=()=>{if(++GM>12){GM=1;GY++}render()}};
+function vLeave(){const L=H('leaves/balances',{year:GY}).rows[0],my=ST.all('hr_leaves').filter(l=>l.date.slice(0,4)===String(GY)).sort((a,b)=>b.date<a.date?-1:1);
+  return '<div class="card"><h2>رصيد الإجازات '+GY+'</h2><table><tr><th>النوع</th><th>المستحق</th><th>اتاخد</th><th>الباقي</th></tr>'+Object.entries(L?L.types:{}).filter(([k,v])=>v.entitled||v.used).map(([k,v])=>'<tr><td>'+E(LEAVE_AR[k]||k)+'</td><td>'+(v.entitled??'—')+'</td><td>'+v.used+'</td><td><b>'+(v.left??'—')+'</b></td></tr>').join('')+'</table></div>'+
+   '<div class="card"><h2>إجازاتي</h2>'+(my.length?'<table>'+my.map(l=>'<tr><td>'+dmy(l.date)+'</td><td>'+E(LEAVE_AR[l.type]||l.type)+'</td></tr>').join('')+'</table>':'<div class="hint">مفيش إجازات متسجلة السنة دي.</div>')+'</div>'}
+function allReqs(){const o=[];
+  for(const r of ST.all('hr_leave_requests'))o.push({at:r.created_at||r.requested_at||'',kind:'إجازة '+(LEAVE_AR[r.type]||''),txt:dmy(r.date_from)+(r.date_to!==r.date_from?' ← '+dmy(r.date_to):'')+' ('+r.days+' يوم)',st:r.status,note:r.decision_note||r.decide_note||''});
+  for(const r of ST.all('hr_adv_requests'))o.push({at:r.created_at||'',kind:'سلفة',txt:(r.amount!=null?f2(r.amount)+' جنيه':'')+' على '+(r.installments||1)+' قسط',st:r.status,note:r.decision_note||''});
+  for(const r of ST.all('hr_ot_requests'))o.push({at:r.created_at||'',kind:'أوفر تايم',txt:dmy(r.date)+' — '+r.hours+' ساعة'+(r.approved_hours!=null&&r.approved_hours!==''?' (المعتمد '+r.approved_hours+')':''),st:r.status,note:''});
+  for(const r of ST.all('hr_exceptions'))o.push({at:r.created_at||'',kind:EXC_AR[r.type]||'إذن',txt:dmy(r.date)+(r.from_time?' '+r.from_time+(r.to_time?'–'+r.to_time:''):''),st:r.status,note:''});
+  for(const r of ST.all('hr_complaints'))o.push({at:r.created_at||'',kind:'شكوى / اقتراح',txt:r.subject,st:r.status,note:r.resolution||''});
+  return o.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+function vReq(){const L=allReqs();return '<div class="card"><h2>طلباتي</h2>'+(L.length?'<table>'+L.map(r=>'<tr><td><b>'+E(r.kind)+'</b><div class="hint">'+E(r.txt)+'</div>'+(r.note?'<div class="hint">الرد: '+E(r.note)+'</div>':'')+'</td><td><span class="pill '+E(r.st)+'">'+E(REQ_ST[r.st]||r.st)+'</span></td></tr>').join('')+'</table>':'<div class="hint">مقدمتش طلبات لسه.</div>')+'</div>'}
+let NK='leave';
+function vNew(){const t=todayIso(),f={
+  leave:'<label>نوع الإجازة<select name="type"><option value="annual">اعتيادية</option><option value="casual">عارضة</option><option value="sick">مرضي</option><option value="unpaid">بدون مرتب</option></select></label><div class="row"><label>من<input type="date" name="date_from" value="'+t+'" required></label><label>لحد<input type="date" name="date_to" value="'+t+'" required></label></div><label>ملاحظة<input name="note"></label>',
+  exception:'<label>النوع<select name="type"><option value="late_permit">إذن تأخير</option><option value="leave_permit">إذن خروج بدري</option><option value="mission">مأمورية (يوم كامل)</option><option value="remote">شغل من بره (يوم كامل)</option></select></label><label>اليوم<input type="date" name="date" value="'+t+'" required></label><div class="row"><label>من الساعة<input type="time" name="from_time"></label><label>لحد الساعة<input type="time" name="to_time"></label></div><label>السبب<input name="reason" required></label>',
+  ot:'<label>اليوم<input type="date" name="date" value="'+t+'" required></label><label>عدد الساعات<input type="number" name="hours" min="0.5" max="16" step="0.5" required></label><label>الشغل المطلوب / السبب<input name="reason" required></label>',
+  advance:'<label>المبلغ (جنيه)<input type="number" name="amount" min="1" required></label><label>عدد الأقساط<input type="number" name="installments" min="1" max="24" value="1"></label><label>السبب<input name="reason"></label>',
+  complaint:'<label>النوع<select name="category"><option value="work">بيئة العمل</option><option value="colleague">زميل</option><option value="manager">مدير</option><option value="salary">المرتب والمستحقات</option><option value="safety">السلامة</option><option value="suggestion">اقتراح</option><option value="other">أخرى</option></select></label><label>الموضوع<input name="subject" required maxlength="200"></label><label>التفاصيل<textarea name="details" rows="4"></textarea></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="anonymous" style="width:auto"> من غير اسمي</label>'};
+  return '<div class="card"><div class="tabs">'+[['leave','إجازة'],['exception','إذن / مأمورية'],['ot','أوفر تايم'],['advance','سلفة'],['complaint','شكوى / اقتراح']].map(([k,l])=>'<button type="button" data-k="'+k+'" class="'+(NK===k?'on':'')+'">'+l+'</button>').join('')+'</div><form id="nf">'+f[NK]+'<div id="nfm"></div><button style="width:100%;margin-top:8px">إرسال الطلب</button></form></div>'}
+function cntDays(a,b){let S={};try{S=H('settings')}catch(e){}const off=new Set((S&&S.weekly_off)||[4]),hol=new Set(((S&&S.holidays)||[]).map(h=>h.date));let n=0;for(let d=new Date(a+'T00:00:00Z');d<=new Date(b+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1)){const iso=d.toISOString().slice(0,10),wd=(d.getUTCDay()+6)%7;if(a===b||!(off.has(wd)||hol.has(iso)))n++}return n}
+AFTER.new=()=>{document.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{NK=x.dataset.k;render()});
+  $('#nf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),d=Object.fromEntries(fd.entries());if(NK==='complaint')d.anonymous=!!fd.get('anonymous');
+    if(NK==='leave'){if(d.date_to<d.date_from)return $('#nfm').innerHTML='<div class="msg err">«لحد» قبل «من»</div>';d.days=cntDays(d.date_from,d.date_to)}
+    const b=e.target.querySelector('button:last-child');b.disabled=true;try{await call('empReq',{kind:NK,data:d});$('#nfm').innerHTML='<div class="msg ok">✓ اتبعت الطلب لشئون العاملين</div>';e.target.reset();setTimeout(()=>loadData().then(()=>{TAB='req';render()}),900)}catch(x){$('#nfm').innerHTML='<div class="msg err">'+E(x.message)+'</div>';b.disabled=false}}};
+const SLIP=[['salaryEff','الأجر المستحق',1],['bonuses','مكافآت',1],['otValue','إضافي',1],['entitled','إجمالي المستحق',0],['absentValue','خصم الغياب',-1],['lateValue','خصم التأخير',-1],['lateRuleValue','جزاء تكرار التأخير',-1],['insEmployee','التأمينات',-1],['tax','ضريبة كسب العمل',-1],['martyrs','صندوق الشهداء',-1],['advances','قسط السلفة',-1],['penalties','الجزاءات',-1],['deductions','إجمالي الخصومات',0]];
+let PK=null;
+function vPay(){const runs=ST.all('hr_runs').filter(r=>r.status==='closed'||r.status==='paid').sort((a,b)=>b.key<a.key?-1:1);if(!runs.length)return '<div class="card"><div class="hint">لسه مفيش كشوف مرتبات اتقفلت.</div></div>';
+  if(!PK||!runs.find(r=>r.key===PK))PK=runs[0].key;const run=runs.find(r=>r.key===PK);let row=null;try{const P=H('payroll',{year:run.year,month:run.month});row=(P.rows||[]).find(r=>r.id===ME.id)}catch(e){}
+  if(!row){const rr=ST.all('hr_run_rows').find(x=>x.run===PK);if(rr)try{row=JSON.parse(rr.row)}catch(e){}}
+  return '<div class="card"><label>الشهر<select id="pk">'+runs.map(r=>'<option value="'+E(r.key)+'"'+(r.key===PK?' selected':'')+'>'+MONTHS[r.month-1]+' '+r.year+'</option>').join('')+'</select></label>'+
+   (row?'<table>'+SLIP.filter(([k,l,s])=>row[k]||s===0).map(([k,l,s])=>'<tr'+(s===0?' style="font-weight:700"':'')+'><td>'+l+'</td><td>'+(s<0?'− ':'')+f2(row[k])+'</td></tr>').join('')+'<tr style="font-size:17px;font-weight:800"><td>صافي المرتب</td><td>'+f2(row.net)+'</td></tr></table>'+(row.present!=null?'<p class="hint">أيام الحضور: '+row.present+(row.absent!=null?' · الغياب: '+row.absent:'')+'</p>':''):'<div class="hint">مفيش قسيمة ليك في الشهر ده.</div>')+'</div>'}
+AFTER.pay=()=>{const s=$('#pk');if(s)s.onchange=()=>{PK=s.value;render()}};
+function vMe(){return '<div class="card"><h2>بياناتي</h2><table><tr><td>الاسم</td><td>'+E(ME.name)+'</td></tr><tr><td>الكود</td><td>'+E(ME.code)+'</td></tr><tr><td>الوظيفة</td><td>'+E(ME.job||'')+'</td></tr><tr><td>القسم</td><td>'+E(ME.department||'')+'</td></tr><tr><td>تاريخ التعيين</td><td>'+dmy(ME.hire_date)+'</td></tr></table></div>'+
+  '<div class="card"><h2>تغيير الرقم السري</h2><form id="pf"><label>الرقم السري الحالي<input type="password" inputmode="numeric" name="old" required></label><label>الرقم السري الجديد (4–8 أرقام)<input type="password" inputmode="numeric" name="pin" pattern="\\d{4,8}" required></label><div id="pfm"></div><button>حفظ</button></form></div>'}
+AFTER.me=()=>{$('#pf').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());try{await call('empPin',d);$('#pfm').innerHTML='<div class="msg ok">✓ اتغيّر الرقم السري</div>';e.target.reset()}catch(x){$('#pfm').innerHTML='<div class="msg err">'+E(x.message)+'</div>'}}};
+boot();
+</script></body></html>
