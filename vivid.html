@@ -1308,7 +1308,7 @@ body.mOn #vwBar{bottom:calc(82px + env(safe-area-inset-bottom));left:8px;right:8
     <h5>صور التصميم المعتمد <span class="hint">— لحد 6 ملفات، بيظهروا في أمر الحفر المطبوع بنفس الترتيب</span></h5>
     <div class="wide imgPick" id="imgPick">
       <div class="ipTiles" id="ipTiles"></div>
-      <input type="file" id="ipFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai,.psd,.psb,image/vnd.adobe.photoshop,.eps,.epsf,.epsi,.ept,application/postscript,application/eps,image/x-eps,.tif,.tiff,image/tiff,.svg,image/svg+xml" multiple hidden>
+      <input type="file" id="ipFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai,.psd,.psb,image/vnd.adobe.photoshop,.eps,.epsf,.epsi,.ept,application/postscript,application/eps,image/x-eps,.tif,.tiff,image/tiff,.svg,image/svg+xml,image/*,.avif,.heic,.heif,.jfif,.ico,.cdr,.afdesign,.sketch,.xd,.kra,.ora,.dng,.cr2,.nef,.arw,.len,*/*" multiple hidden>
       <div class="note ipHint">JPG أو PNG أو PDF أو AI أو PSD — اختار ملف أو أكتر مرة واحدة، أو اسحبهم هنا، أو الصق صورة (Ctrl+V). بتتحفظ بجودتها الأصلية من غير ضغط.</div>
     </div>
   </div><div id="dupWarn"></div></div>
@@ -3479,14 +3479,14 @@ async function prepImg(file){
  return{blob,w:c.width,h:c.height,name};
 }
 const IP={list:[],dirty:false,urls:[],rep:-1};
-const okFile=f=>f.type.startsWith('image/')||f.type==='application/pdf'||/\.(pdf|ai)$/i.test(f.name||'')||isPsd(f)||!!(window.__extraImg&&window.__extraImg(f));
+const okFile=f=>!!f;
 function ipShowAll(){
  IP.urls.forEach(u=>URL.revokeObjectURL(u));IP.urls=[];
  const n=IP.list.length;
  let h=IP.list.map((v,i)=>{const u=URL.createObjectURL(v.blob);IP.urls.push(u);const dpi=picDpi(v.w,v.h,n,i);
   const q=dpi>=300?'<span class="ipOk">✓ ممتازة</span>':dpi>=200?'<span class="ipOk">✓ جيدة</span>':'<span class="ipWarn">⚠ صغيرة وممكن تطلع مبكسلة</span>';
   return `<div class="ipTile" data-n="${i}"><div class="ipPrev"><img src="${u}" alt=""><span class="ipNo">${i+1}</span></div><div class="ipMeta"><div class="nm" title="${esc(v.name||'')}">${esc(v.name||'')}</div><div><b>${v.w}×${v.h}</b> · ${fmtSize(v.blob.size)}</div><div>≈ <b>${dpi} DPI</b> ${q}</div></div><div class="ipAct"><button type="button" data-a="rep" title="تغيير الملف">تغيير</button>${i?'<button type="button" data-a="up" title="قدّمه خطوة في الترتيب">قدّم</button>':''}<button type="button" data-a="del" title="إزالة">✕</button></div></div>`}).join('');
- if(n<MAXPICS)h+=`<button type="button" class="ipAdd">+ ${n?'إضافة ملف تاني':'إرفاق صورة أو PDF أو AI أو PSD أو EPS أو TIFF'}<br><small>(${n} من ${MAXPICS})</small></button>`;
+ if(n<MAXPICS)h+=`<button type="button" class="ipAdd">+ ${n?'إضافة ملف تاني':'إرفاق صورة أو ملف تصميم (أي صيغة)'}<br><small>(${n} من ${MAXPICS})</small></button>`;
  $('#ipTiles').innerHTML=h;
 }
 async function ipLoad(id){
@@ -8872,7 +8872,7 @@ try{(function(){
        2) صورة المعاينة TIFF أو صورة الفوتوشوب المصغّرة أو معاينة EPSI
      ولو اللي لقيناه معاينة صغيرة بننبّه إن الأحسن تصدير PDF أو AI. */
 {
-const isEps=f=>!!f&&(/\.(eps|epsf|epsi|ept)$/i.test(f.name||'')||/postscript/i.test(f.type||''));
+const isEps=f=>!!f&&!/\.(ai|pdf)$/i.test(f.name||'')&&(/\.(eps|epsf|epsi|ept)$/i.test(f.name||'')||/postscript/i.test(f.type||'')); // v74: ملف AI بيوصل بنوع application/postscript على ويندوز — لازم يروح لمسار الـ PDF مش الـ EPS
 const isTif=f=>!!f&&(/\.(tif|tiff)$/i.test(f.name||'')||/^image\/tiff$/i.test(f.type||''));
 const isSvg=f=>!!f&&(/\.svg$/i.test(f.name||'')||/^image\/svg/i.test(f.type||''));
 window.__extraImg=f=>isEps(f)||isTif(f)||isSvg(f);
@@ -9063,6 +9063,129 @@ async function shPut(id,files,dest,st){
   const r=_sn.call(this,kind,text,rest);
   if(imgs.length&&dlg.open){ipAddFiles(imgs.slice(0,MAXPICS));const b=$('#shBanner');if(b)b.insertAdjacentHTML('beforeend',' — '+imgs.length+' صورة اتحطت في <b>صور أمر الحفر</b>.')}
   return r}}
+
+/* v74: «كل الصيغ الممكنة» في صور أوامر الحفر
+   - أي ملف يتختار (الاختيار بقى «كل الملفات»).
+   - صيغ المتصفح بيقراها حتى لو الويندوز مبعتش نوعها: AVIF, JFIF, BMP, ICO, WEBP, HEIC (على الآيفون/سفاري).
+   - ملفات فيها صورة معاينة جوّاها: CorelDRAW (CDR), Affinity, Sketch, XD, Krita, OpenRaster, ODG, DOCX/XLSX/PPTX
+     وصور كاميرات RAW (DNG, CR2, NEF, ARW…) وأي ملف فيه JPEG/PNG متخزّن → بناخد أكبر صورة فيه.
+   - ملف مفيش منه صورة خالص (LEN, ZIP, …) مش بيترفض: بيتحط في «مرفقات الأمر» ويترفع مع حفظ الأمر. */
+{
+const _prev=prepImg;
+const ext=f=>((f&&f.name||'').match(/\.([^.]+)$/)||[,''])[1].toLowerCase();
+const native=f=>/^image\//.test(f.type||'')||/^(pdf|ai|psd|psb|eps|epsf|epsi|ept|tif|tiff|svg)$/.test(ext(f));
+async function bmpTo(blob,name,note){
+ const bmp=await createImageBitmap(blob);const w=bmp.width,h=bmp.height;
+ if(!w||!h)throw Error('صورة فاضية');
+ const sc=Math.min(1,IMG_MAX_PX/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+ const out=await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('تعذر تجهيز الصورة')),'image/jpeg',0.97));
+ if(note)setTimeout(()=>toast(note),50);
+ return{blob:out,w:c.width,h:c.height,name};
+}
+// zip: نقرا الفهرس ونطلع ملفات الصور
+async function zipImages(buf){
+ const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+ for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)return[];
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];const td=new TextDecoder();
+ for(let k=0;k<n&&p+46<=u.length;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const nm=td.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  if(!/\.(png|jpe?g|webp|bmp|gif)$/i.test(nm))continue;
+  if(dv.getUint32(lo,true)!==0x04034b50)continue;
+  const st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(st,st+cs);
+  out.push({nm,m,raw,cs});
+ }
+ const pr=x=>(/thumb|preview|mergedimage/i.test(x.nm)?1e9:0)+x.cs; // معاينة الملف كله الأول، وبعدين الأكبر
+ out.sort((a,b)=>pr(b)-pr(a));
+ const res=[];
+ for(const x of out.slice(0,6)){
+  try{
+   let data=x.raw;
+   if(x.m===8){const s=new Blob([x.raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));data=new Uint8Array(await new Response(s).arrayBuffer())}
+   else if(x.m!==0)continue;
+   res.push(new Blob([data]));
+  }catch(_){}
+ }
+ return res;
+}
+// أي JPEG أو PNG متخزن جوه الملف (RAW كاميرات، CDR قديم، ملفات تصميم…)
+function embedded(u){
+ const res=[];
+ for(let i=0;i<u.length-4&&res.length<40;i++){
+  if(u[i]===0xFF&&u[i+1]===0xD8&&u[i+2]===0xFF){
+   let j=i+2,end=-1;
+   while(j<u.length-1){ // نمشي على المقاطع لحد بداية البيانات وبعدين ندور على FFD9
+    if(u[j]!==0xFF){j++;continue}
+    const mk=u[j+1];
+    if(mk===0xDA){for(let k=j+2;k<u.length-1;k++)if(u[k]===0xFF&&u[k+1]===0xD9){end=k+2;break}break}
+    if(mk===0xD8||mk===0x01||(mk>=0xD0&&mk<=0xD7)||mk===0xFF){j+=mk===0xFF?1:2;continue}
+    j+=2+((u[j+2]<<8)|u[j+3]);
+   }
+   if(end>i+2000){res.push(u.subarray(i,end));i=end-1}
+  }else if(u[i]===0x89&&u[i+1]===0x50&&u[i+2]===0x4E&&u[i+3]===0x47){
+   const k=findIEND(u,i);if(k>i+2000){res.push(u.subarray(i,k));i=k-1}
+  }
+ }
+ return res.sort((a,b)=>b.length-a.length).map(a=>new Blob([a]));
+}
+function findIEND(u,i){for(let k=i+8;k<u.length-8;k++)if(u[k]===0x49&&u[k+1]===0x45&&u[k+2]===0x4E&&u[k+3]===0x44)return k+8;return -1}
+async function anyToImg(file){
+ const name=file.name||'ملف';
+ try{return await bmpTo(file,name)}catch(_){}                       // صيغة المتصفح بيعرفها (حتى لو النوع مش متبعت)
+ const buf=await file.arrayBuffer(),u=new Uint8Array(buf);
+ const tries=[];
+ if(u[0]===0x50&&u[1]===0x4B)tries.push(...await zipImages(buf));
+ tries.push(...embedded(u));
+ for(const b of tries){
+  try{
+   const v=await bmpTo(b,name);
+   const small=Math.max(v.w,v.h)<1500;
+   if(small)setTimeout(()=>toast('«'+name+'»: دي صورة المعاينة اللي جوه الملف ('+v.w+'×'+v.h+') — للجودة الكاملة صدّره PDF أو TIFF'),60);
+   return v;
+  }catch(_){}
+ }
+ const er=Error('مفيش صورة نقدر نعرضها من «'+name+'»');er.noImg=true;throw er;
+}
+prepImg=async function(file){
+ if(native(file)){
+  try{return await _prev.apply(this,arguments)}
+  catch(e){if(/^(pdf|ai|psd|psb)$/.test(ext(file))||file.type==='application/pdf')throw e;try{return await anyToImg(file)}catch(_){throw e}}
+ }
+ return anyToImg(file);
+};
+if(window.__app&&window.__app.img)window.__app.img.prep=prepImg;
+
+// الملفات اللي مفيش منها صورة → مرفقات الأمر
+IP.pend=[];
+const _add=ipAddFiles;
+ipAddFiles=async function(files,at=-1){
+ files=[...files];if(!files.length)return;
+ for(const f of files){
+  if(at<0&&IP.list.length>=MAXPICS){IP.pend.push(f);toast('«'+f.name+'» اتحط في مرفقات الأمر (الصور وصلت '+MAXPICS+')');continue}
+  try{const v=await prepImg(f);if(at>=0){IP.list[at]=v;at=-1}else IP.list.push(v);IP.dirty=true;ipShowAll()}
+  catch(e){
+   if(e&&e.noImg){IP.pend.push(f);IP.dirty=true;ipShowAll();toast('«'+f.name+'» مفيهوش صورة تتعرض — هيترفع في مرفقات الأمر مع الحفظ')}
+   else toast(e.message);
+  }
+ }
+};
+const _show=ipShowAll;
+ipShowAll=function(){
+ _show.apply(this,arguments);
+ if(IP.pend&&IP.pend.length){const t=$('#ipTiles');if(t)t.insertAdjacentHTML('beforeend','<div class="ipPend" style="flex-basis:100%;font-size:12px;color:#92400e;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:6px 8px;margin-top:4px">📎 هيترفعوا مرفقات مع الحفظ: '+IP.pend.map((f,i)=>esc(f.name)+' <a href="#" data-pd="'+i+'" style="color:#b91c1c">✕</a>').join(' ، ')+'</div>')}
+};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-pd]');if(!a)return;e.preventDefault();IP.pend.splice(+a.dataset.pd,1);ipShowAll()});
+const _load=ipLoad;ipLoad=async function(){IP.pend=[];return _load.apply(this,arguments)};
+const _commit=ipCommit;
+ipCommit=async function(id){
+ const p=IP.pend.splice(0);
+ await _commit.apply(this,arguments);
+ if(p.length&&id!=null){try{await uploadForOrder(id,p,'att');toast('اترفع '+p.length+' ملف في مرفقات الأمر')}catch(e){toast('فشل رفع المرفقات: '+(e&&e.message||''))}}
+};
+}
 
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
@@ -9322,7 +9445,7 @@ function openPlanCopyPicker(){
 }
 $('qCopyPlan').onclick=openPlanCopyPicker;
 /* ---- design image per row ---- */
-const imgPick=document.createElement('input');imgPick.type='file';imgPick.accept='image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai,.psd,.psb,image/vnd.adobe.photoshop,.eps,.epsf,.epsi,.ept,application/postscript,application/eps,image/x-eps,.tif,.tiff,image/tiff,.svg,image/svg+xml';imgPick.hidden=true;section.append(imgPick);
+const imgPick=document.createElement('input');imgPick.type='file';imgPick.accept='image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf,.ai,.psd,.psb,image/vnd.adobe.photoshop,.eps,.epsf,.epsi,.ept,application/postscript,application/eps,image/x-eps,.tif,.tiff,image/tiff,.svg,image/svg+xml,image/*,.avif,.heic,.heif,.jfif,.ico,.cdr,.afdesign,.sketch,.xd,.kra,.ora,.dng,.cr2,.nef,.arw,.len,*/*';imgPick.hidden=true;section.append(imgPick);
 let imgTarget=null;
 function imgKey(tr){return mode==='edit'?tr.dataset.id:tr.dataset.img}
 function rowCode(tr){return tr.querySelector('[data-k="c"]')?.value||''}
@@ -9339,7 +9462,7 @@ async function imgCell(tr){
 }
 async function attachFiles(tr,files,n){
  if(mode==='edit'&&!tr.dataset.id)return;
- files=files.filter(f=>f.type.startsWith('image/')||f.type==='application/pdf'||/\.(pdf|ai|psd|psb)$/i.test(f.name||'')||!!(window.__extraImg&&window.__extraImg(f)));if(!files.length)return alertMsg('اختار ملف صورة (JPG أو PNG أو TIFF أو EPS أو SVG) أو PDF أو AI أو PSD',true);
+ files=files.filter(f=>!!f);if(!files.length)return alertMsg('اختار ملف صورة (JPG أو PNG أو TIFF أو EPS أو SVG) أو PDF أو AI أو PSD',true);
  let key=imgKey(tr);
  if(!key){key='draft_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);tr.dataset.img=key;if(mode==='new')saveDraft()}
  const MAX=api.img.max,list=await api.img.list(key);let cnt=0,last=null,full=false;
