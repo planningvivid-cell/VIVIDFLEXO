@@ -9381,7 +9381,7 @@ async function aiSettings(){
    <li>افتح <b>aistudio.google.com/apikey</b> بحساب جوجل بتاع الشركة ودوس «Create API key» (مجاني ومن غير فيزا).</li>
    <li>انسخ المفتاح والصقه هنا ودوس حفظ. المفتاح بيتحفظ على السيرفر بس ومحدش يقدر يشوفه من السيستم.</li>
    <li>لازم تكون عملت تحديث لـ Code.gs وعملت Deploy جديد ووافقت على صلاحية «الاتصال بخدمة خارجية».</li></ol>
-  <div class="aiNote aiErr">⚠ في الباقة المجانية جوجل ممكن تستخدم اللي بيتبعت (صور الأذون وأسماء العملاء) في تحسين خدماتها. لو ده مش مقبول فعّل الفوترة في Google AI Studio.</div>
+  <div class="aiNote aiErr">⚠ في الباقة المجانية جوجل ممكن تستخدم اللي بيتبعت (صور التصميم وأرقام وأسماء العملاء) في تحسين خدماتها، وممكن موظفين عندهم يقروه. لو ده مش مقبول فعّل الفوترة في Google AI Studio (بتدفع على قد استخدامك).</div>
   <label style="display:block;margin-top:10px">مفتاح Gemini API<input type="password" id="aiKey" placeholder="${st.on?'متسجل — سيبه فاضي عشان تغيّر الموديل بس':'AIza…'}" style="width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:6px" autocomplete="off"></label>
   <label style="display:block;margin-top:8px">الموديل<select id="aiModel" style="width:100%;padding:6px"><option value="">${esc(st.model||'gemini-flash-latest')} (الحالي)</option></select></label>
   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="aiSave" type="button">حفظ وتجربة</button>${st.on?'<button class="btn danger" id="aiOff" type="button">إيقاف</button>':''}<span id="aiMsg" class="aiNote"></span></div>
