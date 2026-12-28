@@ -9403,6 +9403,191 @@ setTimeout(fab,4000);setInterval(fab,300000);
 window.__aiTest={ctxData,localAlerts,matchClient,clientIndex,woFill,chatOpen,fab,AI};
 }
 
+/* v80: شاشة المصنع + آلة الزمن + تقرير الشهر PDF (أفكار من داشبورد Titanium، مبنية جوه السيستم) */
+{
+const css=document.createElement('style');css.textContent=`
+.tvOv{position:fixed;inset:0;z-index:9500;background:#0b1220;color:#e5e7eb;direction:rtl;font-family:Tahoma,'Segoe UI',Arial,sans-serif;display:flex;flex-direction:column}
+.tvOv .tvH{display:flex;align-items:center;gap:16px;padding:14px 28px;background:#111a2e;border-bottom:3px solid #f97316}
+.tvOv .tvH b{font-size:30px;color:#fff}.tvOv .tvH .ck{margin-inline-start:auto;font-size:30px;font-variant-numeric:tabular-nums;color:#fbbf24}
+.tvOv .tvH .dots{display:flex;gap:6px}.tvOv .tvH .dots i{width:12px;height:12px;border-radius:50%;background:#334155}.tvOv .tvH .dots i.on{background:#f97316}
+.tvOv .tvB{flex:1;overflow:hidden;padding:22px 28px}
+.tvOv .tvF{padding:8px 28px;font-size:14px;color:#64748b;display:flex;gap:16px}.tvOv .tvF button{background:#1e293b;color:#e5e7eb;border:0;border-radius:6px;padding:4px 12px;cursor:pointer;font:inherit}
+.tvK{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+.tvK div{background:#111a2e;border-radius:14px;padding:16px 20px;border-inline-start:6px solid #38bdf8}.tvK div b{display:block;font-size:46px;color:#fff;line-height:1.15}.tvK div span{font-size:19px;color:#94a3b8}
+.tvK div.g{border-color:#22c55e}.tvK div.r{border-color:#ef4444}.tvK div.o{border-color:#f97316}
+.tvT{width:100%;border-collapse:collapse;font-size:22px}.tvT th{text-align:right;color:#94a3b8;font-weight:600;padding:8px 10px;border-bottom:2px solid #1e293b}
+.tvT td{padding:9px 10px;border-bottom:1px solid #1e293b;color:#e5e7eb}.tvT tr.late td{color:#fca5a5}.tvT .n{font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
+.tvBadge{display:inline-block;border-radius:20px;padding:2px 14px;font-size:18px;background:#334155}.tvBadge.g{background:#14532d;color:#86efac}.tvBadge.o{background:#7c2d12;color:#fdba74}.tvBadge.r{background:#7f1d1d;color:#fca5a5}
+.tvBar{display:flex;align-items:center;gap:12px;margin:9px 0;font-size:22px}.tvBar .nm{width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvBar .tr{flex:1;background:#1e293b;height:30px;border-radius:8px;overflow:hidden}.tvBar .tr i{display:block;height:100%;background:linear-gradient(90deg,#f97316,#fbbf24);border-radius:8px;transition:width .8s}
+.tvBar .v{width:130px;text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
+.tvEmpty{font-size:28px;color:#64748b;text-align:center;margin-top:12vh}
+.tmOv{position:fixed;inset:0;z-index:9400;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;direction:rtl;padding:10px}
+.tmBox{background:#fff;color:#0f172a;color-scheme:light;border-radius:12px;width:min(1100px,100%);max-height:94vh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.tmBox .hd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}.tmBox .hd b{font-size:17px;flex:1}
+.tmBox button,.tmBox select,.tmBox input{font:inherit;color:#0f172a!important;background:#f1f5f9!important;border:1px solid #cbd5e1!important;border-radius:6px;padding:4px 10px;cursor:pointer}
+.tmBox .bd{padding:14px 18px}.tmBox .mon{font-size:44px;font-weight:700;color:#f97316;font-variant-numeric:tabular-nums}
+.tmBox .tot{font-size:18px;color:#475569}.tmRace .row{display:flex;align-items:center;gap:8px;height:34px;transition:transform .6s}
+.tmRace .nm{width:200px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.tmRace .tr{flex:1}.tmRace .tr i{display:block;height:24px;border-radius:5px;transition:width .6s;min-width:2px}.tmRace .v{width:90px;font-size:13px;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
+.tmLine{width:100%;height:150px;margin-top:10px}
+@media print{.tvOv,.tmOv{display:none!important}}`;
+document.head.appendChild(css);
+const r2=x=>(Math.round(x*100)/100).toLocaleString('en',{maximumFractionDigits:2});
+const MN=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+const monName=k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4);
+function plAll(){const out=[];for(const [k,arr] of Object.entries(O.plates||{}))for(const a of arr||[])out.push(plObj(a,k.slice(0,10)));return out}
+const addD=(iso,n)=>{const [y,m,d]=iso.split('-').map(Number);return isoLocal(new Date(y,m-1,d+n))};
+
+/* ---------------- 1) شاشة المصنع ---------------- */
+let TV=null;
+function tvData(){
+ const T=today(),P=plAll(),mon=T.slice(0,7);
+ const todayP=P.filter(o=>o.d===T),lastDay=todayP.length?T:[...new Set(P.map(o=>o.d))].filter(d=>d<=T).sort().pop()||T;
+ const dayP=P.filter(o=>o.d===lastDay),monP=P.filter(o=>o.d.slice(0,7)===mon);
+ const prevMon=addD(mon+'-01',-1).slice(0,7),dom=+T.slice(8,10);
+ const prevSame=P.filter(o=>o.d.slice(0,7)===prevMon&&+o.d.slice(8,10)<=dom);
+ const act=(ROWS||[]).filter(r=>{const s=statusOf(r);return s!==DONE&&s!==ARCH});
+ const plan=act.filter(r=>planDate(r)===T).sort((a,b)=>(isUrgent(b)-isUrgent(a))||String(a.c).localeCompare(String(b.c),'en',{numeric:true}));
+ const late=act.filter(r=>isLate(r)).sort((a,b)=>a.due<b.due?-1:1);
+ return{T,lastDay,dayP,monP,prevSame,plan,late,act}}
+const sum=(L,f)=>L.reduce((a,o)=>a+f(o),0);
+function byClient(L){const m=new Map();for(const o of L){const k=o.cl||'—';const e=m.get(k)||{m:0,n:0};e.m+=o.m;e.n+=o.n;m.set(k,e)}return [...m].sort((a,b)=>b[1].m-a[1].m)}
+const SLIDES=[
+ ['🏭 إنتاج اليوم',D=>{const L=D.dayP,c=byClient(L),mx=c.length?c[0][1].m:1;
+  return `<div class="tvK"><div class="o"><b>${r2(sum(L,o=>o.m))}</b><span>م² ${D.lastDay===D.T?'النهارده':'آخر يوم شغل ('+fmtDate(D.lastDay)+')'}</span></div><div><b>${sum(L,o=>o.n)}</b><span>اكلاشيه</span></div><div class="g"><b>${new Set(L.map(o=>o.c)).size}</b><span>إذن</span></div><div class="r"><b>${L.filter(o=>o.rp).length}</b><span>إعادة</span></div></div>`+
+  (c.length?c.slice(0,9).map(([k,e])=>`<div class="tvBar"><span class="nm">${esc(k)}</span><span class="tr"><i style="width:${Math.max(2,e.m/mx*100)}%"></i></span><span class="v">${r2(e.m)} م²</span></div>`).join(''):'<div class="tvEmpty">لسه مفيش اكلاشيهات متسجلة</div>')}],
+ ['📋 خطة النهارده',D=>{const L=D.plan;const st=s=>s==='تم'?'g':s==='جاري'?'o':s==='مؤجل'?'r':'';
+  return `<div class="tvK"><div><b>${L.length}</b><span>أمر في الخطة</span></div><div class="g"><b>${L.filter(r=>planState(r)==='تم').length}</b><span>خلص</span></div><div class="o"><b>${L.filter(r=>planState(r)==='جاري').length}</b><span>جاري</span></div><div class="r"><b>${L.filter(r=>isUrgent(r)).length}</b><span>عاجل</span></div></div>`+
+  (L.length?`<table class="tvT"><tr><th>الكود</th><th>العميل</th><th>العملية</th><th>السمك</th><th>الحالة</th></tr>${L.slice(0,11).map(r=>`<tr class="${isLate(r)?'late':''}"><td class="n">${esc(r.c)}</td><td>${esc(r.cl)}</td><td>${esc(r.op)}</td><td class="n">${esc(r.th||'')}</td><td><span class="tvBadge ${st(planState(r))}">${isUrgent(r)?'⚡ ':''}${esc(planState(r))}</span></td></tr>`).join('')}</table>${L.length>11?`<div class="tvF">+ ${L.length-11} أمر تاني</div>`:''}`:'<div class="tvEmpty">مفيش أوامر في خطة النهارده</div>')}],
+ ['⏰ الأوامر المتأخرة',D=>{const L=D.late;
+  return L.length?`<table class="tvT"><tr><th>الكود</th><th>العميل</th><th>العملية</th><th>كان المفروض</th><th>متأخر</th><th>المرحلة</th></tr>${L.slice(0,12).map(r=>`<tr class="late"><td class="n">${esc(r.c)}</td><td>${esc(r.cl)}</td><td>${esc(r.op)}</td><td class="n">${fmtDate(r.due)}</td><td class="n">${Math.round((Date.parse(D.T)-Date.parse(r.due))/864e5)} يوم</td><td>${esc(statusOf(r))}</td></tr>`).join('')}</table>${L.length>12?`<div class="tvF">+ ${L.length-12} أمر تاني متأخر</div>`:''}`:'<div class="tvEmpty">✅ مفيش أوامر متأخرة</div>'}],
+ ['📈 الشهر لحد النهارده',D=>{const m=sum(D.monP,o=>o.m),pm=sum(D.prevSame,o=>o.m),ch=pm?((m-pm)/pm*100):0,c=byClient(D.monP),mx=c.length?c[0][1].m:1;
+  const days=new Set(D.monP.map(o=>o.d)).size;
+  return `<div class="tvK"><div class="o"><b>${r2(m)}</b><span>م² ${monName(D.T.slice(0,7))}</span></div><div class="${ch>=0?'g':'r'}"><b>${pm?(ch>=0?'▲ ':'▼ ')+Math.abs(Math.round(ch))+'%':'—'}</b><span>عن نفس الفترة الشهر اللي فات</span></div><div><b>${days?r2(m/days):0}</b><span>م² متوسط اليوم</span></div><div class="g"><b>${sum(D.monP,o=>o.n)}</b><span>اكلاشيه</span></div></div>`+
+  c.slice(0,8).map(([k,e],i)=>`<div class="tvBar"><span class="nm">${i+1}. ${esc(k)}</span><span class="tr"><i style="width:${Math.max(2,e.m/mx*100)}%"></i></span><span class="v">${r2(e.m)} م²</span></div>`).join('')}],
+ ['🛠 الشغل في كل مرحلة',D=>{const m=new Map();for(const r of D.act){const s=statusOf(r);m.set(s,(m.get(s)||0)+1)}const L=STAGES.filter(s=>s!==DONE&&m.get(s)).map(s=>[s,m.get(s)]);const mx=Math.max(1,...L.map(x=>x[1]));
+  return L.length?L.map(([s,n])=>`<div class="tvBar"><span class="nm">${esc(s)}</span><span class="tr"><i style="width:${n/mx*100}%;background:linear-gradient(90deg,#0ea5e9,#22d3ee)"></i></span><span class="v">${n} أمر</span></div>`).join(''):'<div class="tvEmpty">مفيش أوامر شغالة</div>'}]
+];
+function tvOpen(){
+ if(TV)return;TV={i:0,el:document.createElement('div'),sec:15};const el=TV.el;el.className='tvOv';
+ el.innerHTML=`<div class="tvH"><img src="${LOGO}" style="height:40px;background:#fff;border-radius:6px;padding:2px 6px"><b id="tvT"></b><span class="dots" id="tvD"></span><span class="ck" id="tvC"></span></div><div class="tvB" id="tvB"></div>
+  <div class="tvF"><span>VIVID FLEXO — شاشة المصنع · بتتحدّث لوحدها</span><span style="margin-inline-start:auto"></span><button data-p>⏸</button><button data-prev>›</button><button data-next>‹</button>
+  <select data-sec><option value="10">10 ث</option><option value="15" selected>15 ث</option><option value="30">30 ث</option><option value="60">دقيقة</option></select><button data-x>خروج (Esc)</button></div>`;
+ document.body.appendChild(el);
+ const show=()=>{const D=tvData(),[t,f]=SLIDES[TV.i];el.querySelector('#tvT').textContent=t;el.querySelector('#tvB').innerHTML=f(D);el.querySelector('#tvD').innerHTML=SLIDES.map((_,k)=>`<i class="${k===TV.i?'on':''}"></i>`).join('')};
+ const tick=()=>{const d=new Date();el.querySelector('#tvC').textContent=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+ const go=n=>{TV.i=(TV.i+n+SLIDES.length)%SLIDES.length;show()};
+ const loop=()=>{clearInterval(TV.t);if(!TV.pause)TV.t=setInterval(()=>go(1),TV.sec*1000)};
+ TV.go=go;show();tick();TV.ck=setInterval(tick,10000);loop();
+ el.querySelector('[data-next]').onclick=()=>{go(1);loop()};el.querySelector('[data-prev]').onclick=()=>{go(-1);loop()};
+ el.querySelector('[data-p]').onclick=e=>{TV.pause=!TV.pause;e.target.textContent=TV.pause?'▶':'⏸';loop()};
+ el.querySelector('[data-sec]').onchange=e=>{TV.sec=+e.target.value;loop()};
+ el.querySelector('[data-x]').onclick=tvClose;
+ TV.key=e=>{if(e.key==='Escape')tvClose();else if(e.key==='ArrowLeft'){go(1);loop()}else if(e.key==='ArrowRight'){go(-1);loop()}};document.addEventListener('keydown',TV.key);
+ try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>TV.wl=w).catch(()=>{})}catch(e){}
+}
+function tvClose(){if(!TV)return;clearInterval(TV.t);clearInterval(TV.ck);document.removeEventListener('keydown',TV.key);try{TV.wl&&TV.wl.release()}catch(e){}TV.el.remove();TV=null;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+document.addEventListener('fullscreenchange',()=>{if(TV&&!document.fullscreenElement&&TV.fsOnce)tvClose();if(TV&&document.fullscreenElement)TV.fsOnce=1});
+
+/* ---------------- 2) آلة الزمن ---------------- */
+const PAL=['#f97316','#0ea5e9','#22c55e','#a855f7','#ef4444','#eab308','#14b8a6','#ec4899','#6366f1','#84cc16','#06b6d4','#f43f5e'];
+function tmOpen(){
+ const P=plAll();const months=[...new Set(P.map(o=>o.d.slice(0,7)))].sort();
+ if(!months.length){toast('مفيش بيانات اكلاشيهات');return}
+ const clients=byClient(P).map(x=>x[0]);const col=new Map(clients.map((c,i)=>[c,PAL[i%PAL.length]]));
+ const M=new Map(months.map(k=>[k,new Map()]));for(const o of P){const m=M.get(o.d.slice(0,7));m.set(o.cl||'—',(m.get(o.cl||'—')||0)+o.m)}
+ const tot=months.map(k=>[...M.get(k).values()].reduce((a,b)=>a+b,0));
+ const S={i:0,play:false,mode:'month',cl:'',t:null};
+ const o=document.createElement('div');o.className='tmOv';
+ o.innerHTML=`<div class="tmBox"><div class="hd"><b>⏯ آلة الزمن — الاكلاشيهات المنفذة شهر ورا شهر</b>
+  <button data-pl>▶ تشغيل</button><input type="range" min="0" max="${months.length-1}" value="0" data-rg style="width:180px">
+  <select data-md><option value="month">كل شهر لوحده</option><option value="cum">تراكمي من الأول</option></select>
+  <select data-cl><option value="">كل العملاء</option>${clients.slice(0,300).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+  <button data-x>✕</button></div><div class="bd"><div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap"><span class="mon" data-mn></span><span class="tot" data-tt></span></div>
+  <div class="tmRace" data-rc style="margin-top:10px"></div><svg class="tmLine" data-ln viewBox="0 0 1000 150" preserveAspectRatio="none"></svg><div class="aiNote" style="font-size:12px;color:#64748b">الخط تحت: إجمالي كل شهر${''} — النقطة البرتقاني الشهر الحالي في العرض.</div></div></div>`;
+ document.body.appendChild(o);const q=s=>o.querySelector(s);
+ function draw(){
+  const k=months[S.i];q('[data-rg]').value=S.i;q('[data-mn]').textContent=monName(k);
+  let vals;
+  if(S.mode==='cum'){vals=new Map();for(let j=0;j<=S.i;j++)for(const [c,v] of M.get(months[j]))vals.set(c,(vals.get(c)||0)+v)}else vals=M.get(k);
+  let L=[...vals].sort((a,b)=>b[1]-a[1]);
+  if(S.cl){const v=vals.get(S.cl)||0,rank=L.findIndex(x=>x[0]===S.cl);q('[data-tt]').textContent=`${S.cl}: ${r2(v)} م²`+(rank>-1?` — الترتيب ${rank+1} من ${L.length}`:' — مالوش شغل في الشهر ده');}
+  else q('[data-tt]').textContent=`الإجمالي: ${r2(S.mode==='cum'?tot.slice(0,S.i+1).reduce((a,b)=>a+b,0):tot[S.i])} م² · ${L.length} عميل`;
+  L=L.slice(0,12);if(S.cl&&!L.find(x=>x[0]===S.cl)&&vals.get(S.cl))L[L.length-1]=[S.cl,vals.get(S.cl)];
+  const mx=Math.max(1e-9,...L.map(x=>x[1]));
+  q('[data-rc]').innerHTML=L.map(([c,v],j)=>`<div class="row" style="${S.cl&&c!==S.cl?'opacity:.35':''}"><span class="nm">${j+1}. ${esc(c)}</span><span class="tr"><i style="width:${v/mx*100}%;background:${col.get(c)||'#94a3b8'}"></i></span><span class="v">${r2(v)} م²</span></div>`).join('')||'<div class="tot">مفيش شغل</div>';
+  const ser=S.cl?months.map(k=>M.get(k).get(S.cl)||0):tot;const sm=Math.max(1e-9,...ser);const X=j=>months.length>1?j/(months.length-1)*990+5:500,Y=v=>140-v/sm*125;
+  q('[data-ln]').innerHTML=`<polyline fill="none" stroke="#0ea5e9" stroke-width="3" vector-effect="non-scaling-stroke" points="${ser.map((v,j)=>X(j)+','+Y(v)).join(' ')}"/>`+ser.map((v,j)=>`<circle cx="${X(j)}" cy="${Y(v)}" r="${j===S.i?7:3}" fill="${j===S.i?'#f97316':'#0ea5e9'}"><title>${monName(months[j])}: ${r2(v)} م²</title></circle>`).join('');
+ }
+ const stop=()=>{S.play=false;clearInterval(S.t);q('[data-pl]').textContent='▶ تشغيل'};
+ q('[data-pl]').onclick=()=>{if(S.play){stop();return}S.play=true;q('[data-pl]').textContent='⏸ إيقاف';if(S.i>=months.length-1)S.i=0;draw();S.t=setInterval(()=>{if(S.i>=months.length-1){stop();return}S.i++;draw()},1400)};
+ q('[data-rg]').oninput=e=>{stop();S.i=+e.target.value;draw()};
+ q('[data-md]').onchange=e=>{S.mode=e.target.value;draw()};q('[data-cl]').onchange=e=>{S.cl=e.target.value;draw()};
+ q('[data-x]').onclick=()=>{stop();o.remove()};o.addEventListener('click',e=>{if(e.target===o){stop();o.remove()}});
+ S.i=Math.max(0,months.length-1);draw();
+}
+
+/* ---------------- 3) تقرير الشهر PDF ---------------- */
+function svgBars(L,w=680,h=170,color='#1F3B5A'){const mx=Math.max(1e-9,...L.map(x=>x[1]));const bw=w/Math.max(1,L.length);
+ return `<svg viewBox="0 -12 ${w} ${h+40}" width="100%" style="max-height:${h+40}px">${L.map(([k,v],i)=>{const bh=v/mx*h;return `<rect x="${i*bw+2}" y="${h-bh}" width="${Math.max(1,bw-4)}" height="${bh}" fill="${color}" rx="2"/><text x="${i*bw+bw/2}" y="${h+14}" font-size="9" text-anchor="middle" fill="#555">${esc(k)}</text>${bw>22&&v?`<text x="${i*bw+bw/2}" y="${h-bh-3}" font-size="8.5" text-anchor="middle" fill="#333">${(Math.round(v*10)/10)}</text>`:''}`}).join('')}</svg>`}
+function rptOpen(){
+ const P=plAll();const months=[...new Set(P.map(o=>o.d.slice(0,7)))].sort().reverse();
+ if(!months.length){toast('مفيش بيانات اكلاشيهات');return}
+ const cur=today().slice(0,7);
+ const o=document.createElement('div');o.className='tmOv';
+ o.innerHTML=`<div class="tmBox" style="width:min(460px,100%)"><div class="hd"><b>📄 تقرير الشهر (PDF)</b><button data-x>✕</button></div><div class="bd">
+  <label>الشهر <select data-m>${months.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${monName(k)}</option>`).join('')}</select></label>
+  <p style="font-size:13px;color:#475569;line-height:1.8">التقرير بيتفتح للطباعة — اختار <b>«Save as PDF / حفظ بتنسيق PDF»</b> من الطابعة عشان يطلع ملف PDF تبعته للإدارة. فيه: الأرقام الأساسية مقارنة بالشهر اللي فات، إنتاج كل يوم، أكبر العملاء، السمك، المبيعات، الإعادات، وملاحظات.</p>
+  <button data-go style="background:#f97316!important;color:#fff!important;border-color:#f97316!important">طباعة / PDF</button></div></div>`;
+ document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
+ o.querySelector('[data-go]').onclick=()=>{const k=o.querySelector('[data-m]').value;o.remove();printDocs(rptHTML(k,P))};
+}
+function rptHTML(k,P){
+ const pk=addD(k+'-01',-1).slice(0,7),A=P.filter(o=>o.d.slice(0,7)===k),B=P.filter(o=>o.d.slice(0,7)===pk);
+ const isCur=k===today().slice(0,7),dom=isCur?+today().slice(8,10):31,Bs=B.filter(o=>+o.d.slice(8,10)<=dom);
+ const kp=L=>({m:sum(L,o=>o.m),n:sum(L,o=>o.n),p:new Set(L.map(o=>o.c)).size,c:new Set(L.map(o=>o.cl)).size,rp:sum(L.filter(o=>o.rp),o=>o.m),d:new Set(L.map(o=>o.d)).size});
+ const a=kp(A),b=kp(isCur?Bs:B);
+ const pc=(x,y)=>y?`<span style="color:${x>=y?'#15803d':'#b91c1c'};font-size:11px">${x>=y?'▲':'▼'} ${Math.abs(Math.round((x-y)/y*100))}%</span>`:'';
+ const card=(t,v,cmp)=>`<td style="border:1px solid #d6dbe3;padding:8px 10px;text-align:center;width:16%"><div style="font-size:11px;color:#555">${t}</div><div style="font-size:20px;font-weight:700;color:#1F3B5A">${v}</div>${cmp||''}</td>`;
+ const days=[];{const last=isCur?dom:new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();for(let d=1;d<=last;d++){const iso=k+'-'+String(d).padStart(2,'0');days.push([String(d),sum(A.filter(o=>o.d===iso),o=>o.m)])}}
+ const cA=byClient(A),cB=new Map(byClient(B));
+ const tb=(H,R)=>`<table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:8px"><tr>${H.map(h=>`<th style="background:#1F3B5A;color:#fff;padding:5px 6px;text-align:right">${h}</th>`).join('')}</tr>${R.map((r,i)=>`<tr style="background:${i%2?'#f6f8fb':'#fff'}">${r.map(c=>`<td style="border-bottom:1px solid #e3e7ee;padding:4px 6px">${c}</td>`).join('')}</tr>`).join('')}</table>`;
+ const th=new Map();for(const o of A){const e=th.get(o.th||'—')||{m:0,n:0};e.m+=o.m;e.n+=o.n;th.set(o.th||'—',e)}
+ const rp=new Map();for(const o of A){const k2=o.rep||'—';const e=rp.get(k2)||{m:0,c:new Set()};e.m+=o.sb||0;e.c.add(o.cl);rp.set(k2,e)}
+ const reps=A.filter(o=>o.rp);const rs=new Map();for(const o of reps){const k2=o.rsn||'بدون سبب';rs.set(k2,(rs.get(k2)||0)+o.m)}
+ const notes=[];
+ if(b.m)notes.push(`الإنتاج ${a.m>=b.m?'زاد':'قل'} ${Math.abs(Math.round((a.m-b.m)/b.m*100))}% عن ${isCur?'نفس الفترة من ':''}${monName(pk)} (${r2(a.m)} مقابل ${r2(b.m)} م²).`);
+ if(cA.length){const t5=cA.slice(0,5).reduce((s,x)=>s+x[1].m,0);notes.push(`أكبر 5 عملاء عملوا ${Math.round(t5/Math.max(a.m,1e-9)*100)}% من إنتاج الشهر، وأولهم ${cA[0][0]} (${r2(cA[0][1].m)} م²).`)}
+ const drop=[...cB].filter(([c,e])=>e.m>0.5&&!(cA.find(x=>x[0]===c))).sort((x,y)=>y[1].m-x[1].m).slice(0,5);
+ if(drop.length&&!isCur)notes.push('عملاء كان ليهم شغل الشهر اللي فات ومالهمش شغل الشهر ده: '+drop.map(([c,e])=>`${c} (${r2(e.m)} م²)`).join('، ')+'.');
+ const up=cA.map(([c,e])=>[c,e.m-((cB.get(c)||{}).m||0)]).sort((x,y)=>y[1]-x[1]);
+ if(up.length&&up[0][1]>0.3)notes.push(`أكبر زيادة: ${up[0][0]} (+${r2(up[0][1])} م²)`+(up[up.length-1][1]<-0.3?`، وأكبر نقص: ${up[up.length-1][0]} (${r2(up[up.length-1][1])} م²).`:'.'));
+ if(a.rp)notes.push(`الإعادات ${r2(a.rp)} م² (${Math.round(a.rp/Math.max(a.m,1e-9)*1000)/10}% من الإنتاج)`+(rs.size?` — أكتر سبب: ${[...rs].sort((x,y)=>y[1]-x[1])[0][0]}.`:'.'));
+ if(a.d){const best=[...days].sort((x,y)=>y[1]-x[1])[0];notes.push(`متوسط اليوم ${r2(a.m/a.d)} م² على ${a.d} يوم شغل، وأعلى يوم ${best[0]} ${MN[+k.slice(5,7)-1]} (${r2(best[1])} م²).`)}
+ try{const late=(ROWS||[]).filter(r=>isLate(r)&&statusOf(r)!==ARCH).length;if(late&&isCur)notes.push(`فيه ${late} أمر متأخر عن ميعاد التسليم دلوقتي.`)}catch(e){}
+ const body=`<table style="width:100%;border-collapse:collapse;margin:4px 0 10px"><tr>${card('م² الشهر',r2(a.m),pc(a.m,b.m))}${card('اكلاشيه',a.n,pc(a.n,b.n))}${card('إذن',a.p,pc(a.p,b.p))}${card('عميل',a.c,pc(a.c,b.c))}${card('م² متوسط اليوم',a.d?r2(a.m/a.d):0,'')}${card('م² إعادات',r2(a.rp),'')}</tr></table>
+  <div style="font-size:10.5px;color:#666;margin-bottom:6px">المقارنة بـ ${isCur?'نفس الأيام من ':''}${monName(pk)}${isCur?' (لحد يوم '+dom+')':''}.</div>
+  <h3 style="color:#1F3B5A;font-size:14px;margin:8px 0 2px">إنتاج كل يوم (م²)</h3>${svgBars(days)}
+  <h3 style="color:#1F3B5A;font-size:14px;margin:8px 0 4px">📌 ملاحظات</h3><ul style="margin:0 0 8px;padding-inline-start:18px;font-size:12px;line-height:1.8">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:12px">
+   <div><h3 style="color:#1F3B5A;font-size:14px;margin:4px 0">أكبر العملاء</h3>${tb(['#','العميل','م²','اكلاشيه','الشهر اللي فات','التغيير'],cA.slice(0,15).map(([c,e],i)=>{const pv=(cB.get(c)||{}).m||0;return [i+1,esc(c),r2(e.m),e.n,r2(pv),pv?pc(e.m,pv):'<span style="color:#15803d;font-size:11px">جديد</span>']}))}</div>
+   <div><h3 style="color:#1F3B5A;font-size:14px;margin:4px 0">حسب السمك</h3>${tb(['السمك','م²','اكلاشيه','%'],[...th].sort((x,y)=>y[1].m-x[1].m).map(([t,e])=>[esc(t),r2(e.m),e.n,Math.round(e.m/Math.max(a.m,1e-9)*100)+'%']))}
+    <h3 style="color:#1F3B5A;font-size:14px;margin:4px 0">حسب المبيعات (م² محاسب)</h3>${tb(['المندوب','م²','عملاء'],[...rp].sort((x,y)=>y[1].m-x[1].m).map(([r,e])=>[esc(r),r2(e.m),e.c.size]))}
+    ${rs.size?`<h3 style="color:#1F3B5A;font-size:14px;margin:4px 0">أسباب الإعادات</h3>${tb(['السبب','م²'],[...rs].sort((x,y)=>y[1]-x[1]).map(([r,v])=>[esc(r),r2(v)]))}`:''}</div></div>`;
+ return repDoc('تقرير الاكلاشيهات المنفذة — '+monName(k),isCur?'لحد '+fmtDate(today()):'الشهر كامل',body);
+}
+
+/* ---------------- الأزرار ---------------- */
+const _rp=renderPlates;
+renderPlates=function(){const r=_rp.apply(this,arguments);
+ try{const xb=document.getElementById('plXAll');if(xb&&!document.getElementById('plTV')){
+  const mk=(id,t,f)=>{const b=document.createElement('button');b.className='btn';b.id=id;b.type='button';b.textContent=t;b.onclick=f;return b};
+  xb.after(mk('plTV','📺 شاشة المصنع',tvOpen),mk('plTM','⏯ آلة الزمن',tmOpen),mk('plRpt','📄 تقرير الشهر PDF',rptOpen))}}catch(e){}
+ return r};
+window.__tv={tvOpen,tvClose,tmOpen,rptOpen,rptHTML,tvData,go:n=>TV&&TV.go(n)};
+}
+
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
 /* ==========================================================================
