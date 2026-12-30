@@ -3569,7 +3569,7 @@ function sheetHTML(r){
   const V=(k,dec)=>hasV(r,k)?esc(dec!=null?fmt(r[k],dec):r[k]):'—';
   const D=(l,k,dec)=>`<dt>${l}</dt><dd class="${hasV(r,k)?'':'miss'}">${V(k,dec)}</dd>`;
   const w=measCheck(r,'uw','rw','sw'),h=measCheck(r,'uh','rh','cir');
-  const chk=[w&&!w.ok?`⚠ العرض ${fmt(r.uw)}×${fmt(r.rw)}=${w.calc}`:'',h&&!h.ok?`⚠ المحيط ${fmt(r.uh)}×${fmt(r.rh)}=${h.calc}`:''].filter(Boolean).join(' · ');
+  const chk=[w&&!w.ok?`${IC_WARN} العرض ${fmt(r.uw)}×${fmt(r.rw)}=${w.calc}`:'',h&&!h.ok?`${IC_WARN} المحيط ${fmt(r.uh)}×${fmt(r.rh)}=${h.calc}`:''].filter(Boolean).join(' · ');
   const pic=SHEET_PIC[String(r.id)];
   return `<div class="s4${pic?' haspic':''}">
    <div class="top"><img src="${LOGO}" alt=""><h2><b>أمر حفر</b>${fmtDate(r.d)||''} · ${V('tr')}</h2><div class="cd"><small>كود</small><b>${V('c')}</b></div></div>
@@ -3580,10 +3580,10 @@ function sheetHTML(r){
      <div class="h">أخرى</div>${D('المصمم','des')}${D('المندوب','rep')}</dl>
     <div class="left">
      ${pic?`${chk?`<div class="box chk">${chk}</div>`:''}<div class="box pic"><b>${pic.length>1?'صور التصميم المعتمد':'صورة التصميم المعتمد'}</b><div class="ims n${pic.length}" style="grid-template-columns:repeat(${picGrid(pic.length).cols},1fr);grid-template-rows:repeat(${picGrid(pic.length).rows},1fr)">${pic.map((p,i)=>`<div class="im"${picGrid(pic.length).cols===2&&pic.length%2&&i===pic.length-1?' style="grid-column:1/-1"':''}>${pic.length>1?`<span class="no">${i+1}</span>`:''}<img class="${picRot(p.w,p.h,pic.length,i)?'rot':''}" src="${p.u}" alt=""></div>`).join('')}</div></div>`:`<div class="box dia"><b>توزيع الوحدات على السلندر ${chk?`<span style="border:2px solid #000;padding:0 2mm;margin-inline-start:2mm">${chk}</span>`:''}</b>${cylSVG(r,false)}</div>`}
-     <div class="box nt ${isUrg(r)?'urg':''}"><b>${isUrg(r)?'⚠ ملاحظة مهمة':'ملاحظات'}</b>${isReady(r)?'<b>ملف جاهز من العميل — بدون تصميم.</b> ':''}${hasV(r,'nt')?esc(r.nt):''}</div>
+     <div class="box nt ${isUrg(r)?'urg':''}"><b>${isUrg(r)?IC_WARN+' ملاحظة مهمة':'ملاحظات'}</b>${isReady(r)?'<b>ملف جاهز من العميل — بدون تصميم.</b> ':''}${hasV(r,'nt')?esc(r.nt):''}</div>
     </div>
    </div>
-   <div class="bot"><div class="k"><img src="${LOGO}" alt="VIVID" style="height:12mm;display:block;margin:0 auto 2mm"><span>✂ كود</span><b>${V('c')}</b><span>${V('col')} لون</span></div><div><span>اسم العميل${r._cc?' · '+esc(r._cc):''}</span><b>${V('cl')}</b></div><div><span>اسم العملية</span><b>${V('op')}</b></div><div class="sh"><span>مكان الشحن</span><b>${V('sh')}</b></div></div>
+   <div class="bot"><div class="k"><img src="${LOGO}" alt="VIVID" style="height:12mm;display:block;margin:0 auto 2mm"><span>${IC_CUT} كود</span><b>${V('c')}</b><span>${V('col')} لون</span></div><div><span>اسم العميل${r._cc?' · '+esc(r._cc):''}</span><b>${V('cl')}</b></div><div><span>اسم العملية</span><b>${V('op')}</b></div><div class="sh"><span>مكان الشحن</span><b>${V('sh')}</b></div></div>
   </div>`;
 }
 
@@ -3591,11 +3591,16 @@ const canWoPrint=()=>!ME||hasAny(['planning','manager','designlead']);
 function printOrders(list){list=(list||[]).filter(Boolean);if(!list.length)return;
   if(canWoPrint())return printOrders0(list);
   printDocs(list.map(designDocHTML).join(''));if(list.length)toast('طباعة أمر التصميم — أمر الحفر يطبعه التخطيط فقط')}
+async function printLite(blob){try{const bm=await createImageBitmap(blob);const mx=1800,sc=Math.min(1,mx/Math.max(bm.width,bm.height));if(sc>=1&&/jpe?g/.test(blob.type||'')&&blob.size<700000){bm.close&&bm.close();return blob}
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*sc));c.height=Math.max(1,Math.round(bm.height*sc));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();
+  return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',0.88))}catch(e){return blob}}
+const IC_WARN='<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-.12em"><path d="M12 2 1 21h22L12 2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="currentColor"/></svg>';
+const IC_CUT='<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-.12em"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 7.5 20 18M8.5 16.5 20 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 async function printOrders0(list){
   list=list.filter(Boolean);if(!list.length)return;
   try{await IMGW}catch(e){}
   const urls=[],pics={};if(list.some(r=>designOf(r.id).length))toast('جارٍ تجهيز صور التصميم للطباعة…');
-  await Promise.all(list.map(async r=>{let a=[];try{a=await imgList(r.id)}catch(e){}a=a.map(v=>{const u=URL.createObjectURL(v.blob);urls.push(u);return{u,w:v.w||1,h:v.h||1}});if(a.length)pics[String(r.id)]=a}));
+  await Promise.all(list.map(async r=>{let a=[];try{a=await imgList(r.id)}catch(e){}a=await Promise.all(a.map(async v=>{const b=await printLite(v.blob);const u=URL.createObjectURL(b);urls.push(u);return{u,w:v.w||1,h:v.h||1}}));if(a.length)pics[String(r.id)]=a}));
   SHEET_PIC=pics;
   try{$('#printRoot').innerHTML=list.map(sheetHTML).join('')}finally{SHEET_PIC={}}
   await Promise.all([...$$('#printRoot .box.pic img')].map(i=>i.decode?i.decode().catch(()=>{}):null));
