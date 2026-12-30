@@ -3383,7 +3383,7 @@ async function pdfToImg(file){
  try{
   let n=1;
   if(doc.numPages>1){const a=prompt((isAi(file)?'ملف الـ AI فيه ':'ملف الـ PDF فيه ')+doc.numPages+(isAi(file)?' آرت بورد. اكتب رقم الآرت بورد':' صفحات. اكتب رقم الصفحة')+' اللي عايزها في أمر الحفر:','1');if(a===null)throw Error('تم إلغاء إرفاق الـ PDF');n=Math.min(doc.numPages,Math.max(1,parseInt(a,10)||1))}
-  const page=await doc.getPage(n),vp1=page.getViewport({scale:1});
+  const page=await doc.getPage(n),vp1=page.getViewport({scale:1});if(isAi(file)){try{const tc=await page.getTextContent();const tx=tc.items.map(t=>t.str).join(' ');if(/saved without PDF Content|Create PDF Compatible File/i.test(tx))throw Object.assign(Error('ملف الـ AI ده متحفظ من غير «Create PDF Compatible File» — جواه رسالة من Illustrator بس، مش التصميم. افتحه في Illustrator واعمل Save As وعلّم على «Create PDF Compatible File»، أو صدّره PDF وحطه بداله.'),{aiNoPdf:1})}catch(e){if(e&&e.aiNoPdf)throw e}}
   const fitW=Math.min(PIC_W_MM,PIC_H_MM*vp1.width/vp1.height);
   let scale=(fitW/25.4*600)/vp1.width;
   scale=Math.max(1,Math.min(scale,6000/Math.max(vp1.width,vp1.height)));
