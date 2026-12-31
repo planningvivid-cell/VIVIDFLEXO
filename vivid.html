@@ -5765,7 +5765,7 @@ const PL_RSN=['خطأ في البيانات','خطأ في الألوان / ال�
 const PL_TH=['1.14','1.7','2.54','3.94','4','نايلون برنت'],PL_BR=['سيلا','ديبون','استرونج','فلنت','لاكي','جيم فليكس','نايلون برنت'];
 const PL_CHUNK=150;
 // سطر الاكلاشيه: [uid,c,th,br,L,W,n,bill,rep,cl,op,nt,rp,rsn,who,src]
-const plObj=(a,d)=>({uid:a[0],c:a[1]==null?'':String(a[1]),th:a[2]==null?'':String(a[2]),br:a[3]||'',L:+a[4]||0,W:+a[5]||0,n:+a[6]||0,bill:+a[7]||0,rep:repN(a[8]||''),cl:a[9]||'',op:a[10]||'',nt:a[11]||'',rp:!!a[12],rsn:a[13]||'',who:a[14]||'',src:a[15]||'',d,m:(+a[4]||0)*(+a[5]||0)*(+a[6]||0)/1e4,sb:a[12]?0:(+a[7]||0)});
+const plObj=(a,d)=>({uid:a[0],c:a[1]==null?'':String(a[1]),th:a[2]==null?'':String(a[2]),br:a[3]||'',L:+a[4]||0,W:+a[5]||0,n:+a[6]||0,bill:+a[7]||0,rep:repN(a[8]||''),cl:(window.vsCanon?vsCanon(a[9]||''):(a[9]||'')),op:a[10]||'',nt:a[11]||'',rp:!!a[12],rsn:a[13]||'',who:a[14]||'',src:a[15]||'',d,m:(+a[4]||0)*(+a[5]||0)*(+a[6]||0)/1e4,sb:a[12]?0:(+a[7]||0)});
 const plArr=o=>[o.uid,o.c,o.th,o.br,o.L,o.W,o.n,Math.round((+o.bill||0)*1e6)/1e6,o.rep||'',o.cl||'',o.op||'',o.nt||'',o.rp?1:0,o.rsn||'',o.who||'',o.src||''];
 const fm2=x=>(+x||0).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
 const plUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -10027,6 +10027,13 @@ window.vsHr=function(html,dk){
 
 try{new Function(VS_EMO)()}catch(e){console.warn('vsEmo',e)}
 
+/* ===== الاسم الموحّد للعميل (بيتطبّق وقت القراية في كل التقارير) ===== */
+window.VS_PLAN=[['كايرو باك',['كايروباك']],['مستر سريل',['مستر سيريل']],['3D',['3d']],['PET',['pet']],['A.Z',['az','a.z']],['G&H',['g&h']],['MG',['mg']],['م فكري',['م . فكري']],['تريد بلاس',['تريدبلاس']],['MERGE PLAST',['merge plast']],['twinpack',['توين باك','توين بك','twin pack']],['مكتب جاد',['جاد']],['غليون باك',['غليون']]];
+(function(){const k1=n=>ckey0(n).replace(/[^\p{L}\p{N}]/gu,'');const PM=new Map();VS_PLAN.forEach(([m,o])=>{PM.set(k1(m),m);o.forEach(x=>PM.set(k1(x),m))});
+ let C=new Map(),sig='';
+ window.vsCanon=function(n){n=n==null?'':String(n);const t=n.trim();if(!t)return n;
+   const s2=O&&O.clientAlias?Object.keys(O.clientAlias).length:0;if(s2+''!==sig){sig=s2+'';C=new Map()}
+   let r=C.get(t);if(r!==undefined)return r;r=PM.get(k1(t))||t;C.set(t,r);return r}})();
 /* ===== دمج العملاء اللي أسماءهم متشابهة ===== */
 (function(){
 const k1=n=>ckey0(n).replace(/[^\p{L}\p{N}]/gu,'');
@@ -10087,7 +10094,7 @@ btn();try{const _rd=renderData;renderData=function(){const r=_rd.apply(this,argu
 })();
 /* ===== دمج متفق عليه (31/12/2026) — بيظهر للمدير مرة لحد ما يتطبّق ===== */
 (function(){
-const PLAN=[['كايرو باك',['كايروباك']],['مستر سريل',['مستر سيريل']],['3D',['3d']],['PET',['pet']],['A.Z',['az','a.z']],['G&H',['g&h']],['MG',['mg']],['م فكري',['م . فكري']],['تريد بلاس',['تريدبلاس']],['MERGE PLAST',['merge plast']],['twinpack',['توين باك','توين بك','twin pack']],['مكتب جاد',['جاد']]];
+const PLAN=window.VS_PLAN;
 const k1=n=>ckey0(n).replace(/[^\p{L}\p{N}]/gu,'');
 function todo(){const all=new Map();const add=(n,src)=>{n=String(n||'').trim();if(!n)return;const o=all.get(n)||{o:0,p:0};o[src]++;all.set(n,o)};
   ROWS.forEach(r=>add(r.cl,'o'));for(const arr of Object.values(O.plates||{}))for(const a of arr||[])add(a[9],'p');
