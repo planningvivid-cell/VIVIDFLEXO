@@ -10094,22 +10094,29 @@ function todo(){const all=new Map();const add=(n,src)=>{n=String(n||'').trim();i
   const out=[];PLAN.forEach(([main,oth])=>{const ks=new Set(oth.map(k1).concat([k1(main)]));const mk=ckey(main);
     const hit=[...all.entries()].filter(([n,c])=>n!==main&&ks.has(k1(n))&&(c.p>0||ckey(n)!==mk));
     if(hit.length)out.push({main,others:hit.map(h=>h[0]),n:hit.reduce((a,h)=>a+h[1].o+h[1].p,0)})});return out}
-function run(){const L=todo();if(!L.length){toast('الأسماء متجمعة خلاص');return}
-  if(!confirm('دمج أسماء العملاء اللي اتفقنا عليها:\n'+L.map(s=>'• '+s.others.join('، ')+' ← '+s.main).join('\n')+'\n\nالأوامر بتاخد كود العميل الأساسي، والاكلاشيهات المنفذة اسمها بيتغير. متابعة؟'))return;
+function stTodo(){try{if(typeof STS==='undefined'||!STS.loaded||typeof stRun!=='function')return [];const C=stRun('GET','/api/cuts/customers',{});if(!Array.isArray(C))return [];const out=[];
+  PLAN.forEach(([main,oth])=>{const ks=new Set(oth.map(k1).concat([k1(main)]));const hit=C.filter(c=>ks.has(k1(c.name)));if(!hit.length)return;
+    let dst=hit.find(c=>c.name===main)||hit.find(c=>k1(c.name)===k1(main))||hit.slice().sort((a,b)=>(b.rows||0)-(a.rows||0))[0];
+    const src=hit.filter(c=>c.id!==dst.id);if(src.length||dst.name!==main)out.push({main,dst,src})});return out}catch(e){console.warn('stTodo',e);return []}}
+function stRunPlan(L){let n=0;for(const x of L){for(const c of x.src){stRun('POST','/api/cuts/customers/merge',{},{from:c.id,to:x.dst.id});n++}
+  if(x.dst.name!==x.main){try{stRun('POST','/api/cuts/customers/update',{},{id:x.dst.id,name:x.main,rep:x.dst.rep||'',active:x.dst.active!==false?1:0})}catch(e){console.warn(e)}}}return n}
+function run(){const L=todo(),SL=stTodo();if(!L.length&&!SL.length){toast('الأسماء متجمعة خلاص');return}
+  if(!confirm('دمج أسماء العملاء اللي اتفقنا عليها:'+(L.length?'\n\nالأوامر والاكلاشيهات:\n'+L.map(s=>'• '+s.others.join('، ')+' ← '+s.main).join('\n'):'')+(SL.length?'\n\nالمخازن:\n'+SL.map(x=>'• '+(x.src.map(c=>c.name).join('، ')||x.dst.name)+' ← '+x.main).join('\n'):'')+'\n\nالأوامر بتاخد كود العميل الأساسي، والاكلاشيهات المنفذة اسمها بيتغير. متابعة؟'))return;
   const A=JSON.stringify(O.clientAlias||{}),P=JSON.stringify(O.plates||{});
   try{O.clientAlias=O.clientAlias||{};let np=0;
     L.forEach(({main,others})=>{const mk=ckey(main);others.forEach(n=>{const k=ckey0(n);if(k&&k!==mk&&ckey(n)!==mk){for(const [a,t] of Object.entries(O.clientAlias))if(t===k)O.clientAlias[a]=mk;O.clientAlias[k]=mk}});
       const set=new Set(others);for(const arr of Object.values(O.plates||{}))for(const a of arr||[])if(set.has(String(a[9]||'').trim())){a[9]=main;np++}});
-    save();try{rebuild()}catch(e){}try{refreshLists()}catch(e){}try{renderClientCodes()}catch(e){}
+    let ns=0;try{ns=stRunPlan(SL)}catch(e){toast('المخازن: '+e.message)}
+    save();try{rebuild()}catch(e){}try{refreshLists()}catch(e){}try{renderClientCodes()}catch(e){}try{if(curTab()==='store')STUI.open()}catch(e){}
     try{ACT&&ACT.log&&ACT.log('merge','دمج عملاء: '+L.map(s=>s.others.join('، ')+' ← '+s.main).join(' | '))}catch(e){}
-    toast('تم دمج '+L.length+' عميل'+(np?' · '+nf(np)+' اكلاشيه اتعدّل اسمها':''));const b=$('#vsPlanB');if(b)b.remove()}
+    toast('تم الدمج'+(L.length?' · '+L.length+' عميل':'')+(np?' · '+nf(np)+' اكلاشيه':'')+(ns?' · '+ns+' في المخازن':''));const b=$('#vsPlanB');if(b)b.remove()}
   catch(e){O.clientAlias=JSON.parse(A);O.plates=JSON.parse(P);toast('لم يتم الدمج: '+e.message)}}
-window.VSPLAN={todo,run};
-function offer(){try{if(!ME||!canEditOrders()||!(typeof DATA_READY!=='undefined'&&DATA_READY))return;const L=todo();const ex=$('#vsPlanB');if(!L.length){if(ex)ex.remove();return}
+window.VSPLAN={todo,stTodo,run};
+function offer(){try{if(!ME||!canEditOrders()||!(typeof DATA_READY!=='undefined'&&DATA_READY))return;const L=todo(),SL=stTodo();const ex=$('#vsPlanB');if(!L.length&&!SL.length){if(ex)ex.remove();return}
   if(ex)return;const b=document.createElement('div');b.id='vsPlanB';b.className='vW';b.style.cssText='margin:0 auto 18px;max-width:1080px;padding:14px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap';
-  b.innerHTML='<span><b>دمج أسماء العملاء جاهز</b> — '+L.length+' عميل باسمين ('+L.map(s=>esc(s.main)).join('، ')+')</span><span style="display:flex;gap:8px"><button type="button" class="vBtn" id="vsPlanGo">ادمجهم</button><button type="button" class="vBtnG" id="vsPlanLater">بعدين</button></span>';
+  b.innerHTML='<span><b>دمج أسماء العملاء جاهز</b>'+' — '+[...new Set(L.map(s=>s.main).concat(SL.map(x=>x.main)))].map(esc).join('، ')+'</span><span style="display:flex;gap:8px"><button type="button" class="vBtn" id="vsPlanGo">ادمجهم</button><button type="button" class="vBtnG" id="vsPlanLater">بعدين</button></span>';
   const hb=$('#homeBox');if(!hb)return;hb.prepend(b);$('#vsPlanGo').onclick=run;$('#vsPlanLater').onclick=()=>b.remove()}catch(e){}}
-try{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{offer()}catch(e){}return r}}catch(e){}
+try{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{offer()}catch(e){}return r}}catch(e){}[6000,15000,40000].forEach(t=>setTimeout(()=>{try{if(curTab()==='home')offer()}catch(e){}},t));
 })();
 
 bootSync();
