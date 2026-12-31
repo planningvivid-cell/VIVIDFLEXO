@@ -10027,6 +10027,91 @@ window.vsHr=function(html,dk){
 
 try{new Function(VS_EMO)()}catch(e){console.warn('vsEmo',e)}
 
+/* ===== دمج العملاء اللي أسماءهم متشابهة ===== */
+(function(){
+const k1=n=>ckey0(n).replace(/[^\p{L}\p{N}]/gu,'');
+const k2=n=>k1(n).replace(/^ال/,'');
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const ratio=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+function names(){const c=new Map();const add=(n,w,src)=>{n=String(n||'').trim();if(!n||n==='—')return;const o=c.get(n)||{n,o:0,p:0};o[src]+=w;c.set(n,o)};
+  ROWS.forEach(r=>add(r.cl,1,'o'));for(const arr of Object.values(O.plates||{}))for(const a of arr||[])add(a[9],1,'p');return [...c.values()]}
+const NOT=[['جلوبال','جلوبال باك','هاجر جلوبال باك'],['الوطنية','الوطنية بلاست','الوطنية للعبوات'],['الريان','الريان للورق'],['كوباك','ايكوباك'],['سانت بلاست','سما بلاست'],['النور بلاست','يوربلاست']];
+const notSame=(x,y)=>NOT.some(g=>{const K=g.map(k1);return K.includes(k1(x))&&K.includes(k1(y))});
+function groups(){const L=names();const par=L.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));const strong=[],weak=[];
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=k2(L[i].n),b=k2(L[j].n);if(!a||!b)continue;
+    if(ckey(L[i].n)===ckey(L[j].n)&&k1(L[i].n)!==k1(L[j].n)&&false)continue;
+    if(notSame(L[i].n,L[j].n))continue;
+    const r=ratio(a,b);
+    if(a===b||(r>=.88&&Math.min(a.length,b.length)>=5)){par[f(i)]=f(j)}
+    else if(r>=.78&&Math.min(a.length,b.length)>=4||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a))))weak.push([i,j,r])}
+  const G=new Map();L.forEach((x,i)=>{const r=f(i);if(!G.has(r))G.set(r,[]);G.get(r).push(x)});
+  const out=[];G.forEach(g=>{if(g.length>1)out.push({items:g,sure:true})});
+  const inSure=new Set(out.flatMap(g=>g.items.map(x=>x.n)));
+  weak.forEach(([i,j])=>{const a=L[i],b=L[j];if(inSure.has(a.n)&&inSure.has(b.n)){const ga=out.find(g=>g.items.includes(a));if(ga&&ga.items.includes(b))return}out.push({items:[a,b],sure:false})});
+  out.forEach(g=>g.items.sort((x,y)=>(y.o+y.p)-(x.o+x.p)));
+  /* اتدمجوا قبل كده؟ */
+  return out.filter(g=>!(g.items.every(x=>ckey(x.n)===ckey(g.items[0].n))&&g.items.every(x=>x.p===0)))}
+function apply(sel){let nAl=0,nPl=0;O.clientAlias=O.clientAlias||{};
+  sel.forEach(({main,others})=>{const mk=ckey(main);others.forEach(n=>{const k=ckey0(n);if(k&&k!==mk&&ckey(n)!==mk){for(const [a,t] of Object.entries(O.clientAlias))if(t===k)O.clientAlias[a]=mk;O.clientAlias[k]=mk;nAl++}});
+    const set=new Set(others);for(const arr of Object.values(O.plates||{}))for(const a of arr||[])if(set.has(String(a[9]||'').trim())){a[9]=main;nPl++}});
+  return {nAl,nPl}}
+function dlg(){if(!canEditOrders()){toast('الدمج للمدير بس');return}
+  const G=groups();let el=$('#vsCM');if(el)el.remove();el=document.createElement('div');el.id='vsCM';el.className='vsCMov';
+  const row=(g,i)=>`<div class="vsCMg ${g.sure?'':'weak'}"><label class="hd"><input type="checkbox" data-g="${i}" ${g.sure?'checked':''}> <b>${g.sure?'غالبًا نفس العميل':'ممكن يكونوا نفس العميل — اتأكد'}</b></label>
+    ${g.items.map((x,j)=>`<label class="it"><input type="radio" name="m${i}" value="${j}" ${j===0?'checked':''}> <span class="nm">${esc(x.n)}</span> <span class="ct">${x.o?nf(x.o)+' أمر':''}${x.o&&x.p?' · ':''}${x.p?nf(x.p)+' اكلاشيه':''}</span></label>`).join('')}
+    <div class="ht">اختار الاسم اللي يفضل (الدايرة)، والباقي هيتجمع عليه.</div></div>`;
+  el.innerHTML=`<div class="bx" role="dialog" aria-label="عملاء أسماءهم متشابهة"><div class="hd0"><b>عملاء أسماءهم متشابهة</b><button type="button" class="vBtnG" data-x>إغلاق</button></div>
+   <div class="bd">${G.length?`<p class="note">لقيت ${nf(G.length)} مجموعة. المجموعات اللي فرقها مسافة أو نقطة أو حروف كبيرة/صغيرة متعلّمة لوحدها، والباقي سايبهولك تقرر.</p>`+G.map(row).join(''):'<p class="note">مفيش أسماء متشابهة — كله تمام.</p>'}</div>
+   <div class="ft"><span class="note">الأوامر بتاخد كود العميل الأساسي (اسمها في الأمر مش بيتغير)، والاكلاشيهات المنفذة اسمها بيتغير للاسم الأساسي.</span><button type="button" class="vBtn" data-go ${G.length?'':'disabled'}>دمج المتعلّم</button></div></div>`;
+  document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.closest('[data-x]'))el.remove()};
+  const go=el.querySelector('[data-go]');if(go)go.onclick=()=>{const sel=[];G.forEach((g,i)=>{const cb=el.querySelector(`[data-g="${i}"]`);if(!cb||!cb.checked)return;const m=+el.querySelector(`[name="m${i}"]:checked`).value;sel.push({main:g.items[m].n,others:g.items.filter((_,j)=>j!==m).map(x=>x.n)})});
+    if(!sel.length){toast('معلّمتش أي مجموعة');return}
+    if(!confirm('هيتجمع '+sel.length+' مجموعة:\n'+sel.map(s=>'• '+s.others.join('، ')+' ← '+s.main).join('\n')+'\n\nمتابعة؟'))return;
+    const snapA=JSON.stringify(O.clientAlias||{}),snapP=JSON.stringify(O.plates||{});
+    try{const r=apply(sel);save();try{rebuild()}catch(e){}try{refreshLists()}catch(e){}try{renderClientCodes()}catch(e){}
+      try{ACT&&ACT.log&&ACT.log('merge','دمج عملاء: '+sel.map(s=>s.others.join('، ')+' ← '+s.main).join(' | '))}catch(e){}
+      el.remove();toast('تم الدمج: '+sel.length+' مجموعة'+(r.nPl?' · '+nf(r.nPl)+' اكلاشيه اتعدّل اسمها':''))}
+    catch(e){O.clientAlias=JSON.parse(snapA);O.plates=JSON.parse(snapP);toast('لم يتم الدمج: '+e.message)}}}
+window.VSCM={dlg,groups};
+const css=document.createElement('style');css.textContent=`.vsCMov{position:fixed;inset:0;z-index:9100;background:rgba(5,8,20,.6);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px}
+.vsCMov .bx{width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden;animation:vsPop .18s ease-out}
+.vsCMov .hd0{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-size:17px}
+.vsCMov .bd{overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.vsCMov .ft{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line)}
+.vsCMg{border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;border-inline-start:4px solid #1FB877}
+.vsCMg.weak{border-inline-start-color:#F2A900}
+.vsCMg .it{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:32px}.vsCMg .nm{font-weight:800}.vsCMg .ct{color:var(--muted);font-size:12.5px}
+.vsCMg .ht{font-size:12px;color:var(--muted)}.vsCMov .ft .vBtn{white-space:nowrap;padding:8px 16px}`;document.head.appendChild(css);
+function btn(){const m=$('#btnMerge');if(!m||$('#vsCMb'))return;const b=document.createElement('button');b.type='button';b.className='btn sm primary';b.id='vsCMb';b.textContent='ابحث عن عملاء أسماءهم متشابهة';b.onclick=dlg;m.parentNode.appendChild(b)}
+btn();try{const _rd=renderData;renderData=function(){const r=_rd.apply(this,arguments);try{btn()}catch(e){}return r}}catch(e){}
+})();
+/* ===== دمج متفق عليه (31/12/2026) — بيظهر للمدير مرة لحد ما يتطبّق ===== */
+(function(){
+const PLAN=[['كايرو باك',['كايروباك']],['مستر سريل',['مستر سيريل']],['3D',['3d']],['PET',['pet']],['A.Z',['az','a.z']],['G&H',['g&h']],['MG',['mg']],['م فكري',['م . فكري']],['تريد بلاس',['تريدبلاس']],['MERGE PLAST',['merge plast']],['twinpack',['توين باك','توين بك','twin pack']],['مكتب جاد',['جاد']]];
+const k1=n=>ckey0(n).replace(/[^\p{L}\p{N}]/gu,'');
+function todo(){const all=new Map();const add=(n,src)=>{n=String(n||'').trim();if(!n)return;const o=all.get(n)||{o:0,p:0};o[src]++;all.set(n,o)};
+  ROWS.forEach(r=>add(r.cl,'o'));for(const arr of Object.values(O.plates||{}))for(const a of arr||[])add(a[9],'p');
+  const out=[];PLAN.forEach(([main,oth])=>{const ks=new Set(oth.map(k1).concat([k1(main)]));const mk=ckey(main);
+    const hit=[...all.entries()].filter(([n,c])=>n!==main&&ks.has(k1(n))&&(c.p>0||ckey(n)!==mk));
+    if(hit.length)out.push({main,others:hit.map(h=>h[0]),n:hit.reduce((a,h)=>a+h[1].o+h[1].p,0)})});return out}
+function run(){const L=todo();if(!L.length){toast('الأسماء متجمعة خلاص');return}
+  if(!confirm('دمج أسماء العملاء اللي اتفقنا عليها:\n'+L.map(s=>'• '+s.others.join('، ')+' ← '+s.main).join('\n')+'\n\nالأوامر بتاخد كود العميل الأساسي، والاكلاشيهات المنفذة اسمها بيتغير. متابعة؟'))return;
+  const A=JSON.stringify(O.clientAlias||{}),P=JSON.stringify(O.plates||{});
+  try{O.clientAlias=O.clientAlias||{};let np=0;
+    L.forEach(({main,others})=>{const mk=ckey(main);others.forEach(n=>{const k=ckey0(n);if(k&&k!==mk&&ckey(n)!==mk){for(const [a,t] of Object.entries(O.clientAlias))if(t===k)O.clientAlias[a]=mk;O.clientAlias[k]=mk}});
+      const set=new Set(others);for(const arr of Object.values(O.plates||{}))for(const a of arr||[])if(set.has(String(a[9]||'').trim())){a[9]=main;np++}});
+    save();try{rebuild()}catch(e){}try{refreshLists()}catch(e){}try{renderClientCodes()}catch(e){}
+    try{ACT&&ACT.log&&ACT.log('merge','دمج عملاء: '+L.map(s=>s.others.join('، ')+' ← '+s.main).join(' | '))}catch(e){}
+    toast('تم دمج '+L.length+' عميل'+(np?' · '+nf(np)+' اكلاشيه اتعدّل اسمها':''));const b=$('#vsPlanB');if(b)b.remove()}
+  catch(e){O.clientAlias=JSON.parse(A);O.plates=JSON.parse(P);toast('لم يتم الدمج: '+e.message)}}
+window.VSPLAN={todo,run};
+function offer(){try{if(!ME||!canEditOrders()||!(typeof DATA_READY!=='undefined'&&DATA_READY))return;const L=todo();const ex=$('#vsPlanB');if(!L.length){if(ex)ex.remove();return}
+  if(ex)return;const b=document.createElement('div');b.id='vsPlanB';b.className='vW';b.style.cssText='margin:0 auto 18px;max-width:1080px;padding:14px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+  b.innerHTML='<span><b>دمج أسماء العملاء جاهز</b> — '+L.length+' عميل باسمين ('+L.map(s=>esc(s.main)).join('، ')+')</span><span style="display:flex;gap:8px"><button type="button" class="vBtn" id="vsPlanGo">ادمجهم</button><button type="button" class="vBtnG" id="vsPlanLater">بعدين</button></span>';
+  const hb=$('#homeBox');if(!hb)return;hb.prepend(b);$('#vsPlanGo').onclick=run;$('#vsPlanLater').onclick=()=>b.remove()}catch(e){}}
+try{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{offer()}catch(e){}return r}}catch(e){}
+})();
+
 bootSync();
 window.__app={ROWS:()=>ROWS,printOrders,updateBatch:(items)=>{const codes=new Set(ROWS.map(r=>String(r.c)));for(const {id,data} of items){const old=BYID.get(id);if(!old)throw Error('الأمر غير موجود');if(String(old.c)!==String(data.c)&&codes.has(String(data.c)))throw Error('الكود مكرر: '+data.c)}const prevAdd=O.add.slice(),prevEdits={...O.edits};try{for(const {id,data} of items){const r={...BYID.get(id),...data,id};const i=O.add.findIndex(x=>x.id===id);if(i>=0)O.add[i]=r;else O.edits[id]=r}save()}catch(e){O.add=prevAdd;O.edits=prevEdits;throw e}rebuild();refreshLists();rerender()},bulkAdd:(items)=>{const previousAdd=O.add.slice(),previousSeq=O.seq;try{for(const r0 of items){const r={...r0,id:'n'+(++O.seq)+'_'+Date.now().toString(36)+'_'+O.seq+Math.random().toString(36).slice(2,6)};O.add.push(r)}save()}catch(e){O.add=previousAdd;O.seq=previousSeq;throw e}rebuild();refreshLists();rerender()},nextCode:()=>nextCode(),today:()=>today(),planState:r=>planState(r),img:{IDB:IMGIDB,prep:prepImg,dpi:picDpi,k:imgK,list:imgList,save:imgSave,max:MAXPICS}};
 /* ==========================================================================
