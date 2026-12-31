@@ -9688,15 +9688,15 @@ body{background:transparent!important;font-family:'Cairo',Tahoma,"Segoe UI",Aria
 html[data-theme="dark"]{--bg:#070B18;--odbg:#070B18;--surface:#10172C;--soft:#0C1326;--line:#243055;--ink:#EEF2F8;--muted:#9AA6BC;--od:#EEF2F8;--accent:#FF6A2B;--accent-soft:rgba(255,106,43,.16)}
 html[data-theme="light"]{--odbg:#F1F3F8;--accent:#E2461F}
 #vsBg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-#vsBg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.38}
+#vsBg i{position:absolute;border-radius:50%;opacity:.38;will-change:transform;contain:strict}
 html[data-theme="light"] #vsBg i{opacity:.16}
-#vsBg i:nth-child(1){width:640px;height:640px;top:-240px;inset-inline-start:-160px;background:radial-gradient(circle,#FF7A00,transparent 65%);animation:vsD1 22s ease-in-out infinite}
-#vsBg i:nth-child(2){width:720px;height:720px;bottom:-280px;inset-inline-end:-200px;background:radial-gradient(circle,#8E2DE2,transparent 65%);animation:vsD2 27s ease-in-out infinite}
-#vsBg i:nth-child(3){width:520px;height:520px;top:35%;left:38%;background:radial-gradient(circle,#22C3E6,transparent 65%);opacity:.22;animation:vsD3 31s ease-in-out infinite}
+#vsBg i:nth-child(1){width:640px;height:640px;top:-240px;inset-inline-start:-160px;background:radial-gradient(circle,#FF7A00,transparent 65%);animation:vsD1 40s ease-in-out infinite}
+#vsBg i:nth-child(2){width:720px;height:720px;bottom:-280px;inset-inline-end:-200px;background:radial-gradient(circle,#8E2DE2,transparent 65%);animation:vsD2 48s ease-in-out infinite}
+#vsBg i:nth-child(3){width:520px;height:520px;top:35%;left:38%;background:radial-gradient(circle,#22C3E6,transparent 65%);opacity:.22}
 @keyframes vsD1{50%{transform:translate(140px,90px) scale(1.15)}}
 @keyframes vsD2{50%{transform:translate(-160px,-70px) scale(.9)}}
 @keyframes vsD3{50%{transform:translate(80px,-130px) scale(1.2)}}
-@keyframes vsIn{from{transform:translateY(26px) scale(.985);opacity:0}}
+@keyframes vsIn{from{transform:translateY(10px);opacity:0}}
 @keyframes vsPop{from{transform:translateY(30px) scale(.95);opacity:0}}
 @keyframes vsFloat{50%{transform:translateY(-6px)}}
 @keyframes vsGrow{from{transform:scaleY(.08)}}
@@ -9705,7 +9705,7 @@ html[data-theme="light"] #vsBg i{opacity:.16}
 @keyframes vsLogo{from{transform:scale(.6) rotate(-10deg);opacity:0;filter:blur(8px)}}
 @keyframes vsPulse{50%{opacity:.35}}
 /* الشريط اللي فوق: نافذة زجاج عائمة */
-header.top{background:rgba(12,18,38,.78)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);margin:10px 12px 0;border-radius:18px;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 18px 44px rgba(0,0,0,.32)!important;top:10px}
+header.top{background:rgba(12,18,38,.78)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);margin:10px 12px 0;border-radius:18px;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 18px 44px rgba(0,0,0,.32)!important;top:10px}
 header.top #topLogo{background:none!important;padding:0!important;height:30px!important}
 header.top #btnNew,.btn.primary{background:${GRAD}!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 20px rgba(229,25,127,.28)}
 header.top #btnNew:hover,.btn.primary:hover{filter:brightness(1.08)}
@@ -9714,23 +9714,22 @@ header.top #btnNew:hover,.btn.primary:hover{filter:brightness(1.08)}
 #vsKBtn:hover{background:rgba(255,255,255,.2)}#vsKBtn kbd{font:inherit;font-size:11px;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:0 5px;direction:ltr}
 @media(max-width:900px){#vsKBtn kbd,#vsKBtn span{display:none}}
 /* الكروت = نوافذ عائمة */
-.card,.cp,.kpi,.hStat{border-radius:20px!important;box-shadow:0 18px 44px rgba(10,15,35,.1);transition:box-shadow .25s}
-html[data-theme="dark"] .card,html[data-theme="dark"] .cp,html[data-theme="dark"] .kpi,html[data-theme="dark"] .hStat{background:rgba(18,26,50,.66)!important;border:1px solid rgba(255,255,255,.09)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.38)}
-html[data-theme="light"] .card,html[data-theme="light"] .cp,html[data-theme="light"] .kpi,html[data-theme="light"] .hStat{background:rgba(255,255,255,.82)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.card:hover,.cp:hover{box-shadow:0 26px 60px rgba(10,15,35,.18)}
-main>section:not(.hidden)>.card,main>section:not(.hidden)>div>.card,main>section:not(.hidden)>.cp,#homeBox>*{animation:vsIn .6s cubic-bezier(.2,.8,.2,1) both}
-main>section:not(.hidden)>*:nth-child(2),#homeBox>*:nth-child(2){animation-delay:.07s}
-main>section:not(.hidden)>*:nth-child(3),#homeBox>*:nth-child(3){animation-delay:.14s}
-main>section:not(.hidden)>*:nth-child(4),#homeBox>*:nth-child(4){animation-delay:.21s}
-main>section:not(.hidden)>*:nth-child(n+5),#homeBox>*:nth-child(n+5){animation-delay:.28s}
+.card,.cp,.kpi,.hStat{border-radius:20px!important;box-shadow:0 10px 28px rgba(10,15,35,.08)}
+html[data-theme="dark"] .card,html[data-theme="dark"] .cp,html[data-theme="dark"] .kpi,html[data-theme="dark"] .hStat{background:rgba(18,26,50,.9)!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:0 14px 34px rgba(0,0,0,.32)}
+html[data-theme="light"] .card,html[data-theme="light"] .cp,html[data-theme="light"] .kpi,html[data-theme="light"] .hStat{background:rgba(255,255,255,.9)!important}
+main>section:not(.hidden)>.card,main>section:not(.hidden)>div>.card,main>section:not(.hidden)>.cp,#homeBox>*{animation:vsIn .22s ease-out both}
+main>section:not(.hidden)>*:nth-child(2),#homeBox>*:nth-child(2){animation-delay:.03s}
+main>section:not(.hidden)>*:nth-child(3),#homeBox>*:nth-child(3){animation-delay:.06s}
+main>section:not(.hidden)>*:nth-child(4),#homeBox>*:nth-child(4){animation-delay:.08s}
+main>section:not(.hidden)>*:nth-child(n+5),#homeBox>*:nth-child(n+5){animation-delay:.1s}
 /* النوافذ المنبثقة */
-dialog::backdrop{background:rgba(5,8,20,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-@media(min-width:761px){dialog[open]{border-radius:22px!important;border:1px solid var(--line)!important;box-shadow:0 40px 110px rgba(0,0,0,.45)!important;animation:vsPop .38s cubic-bezier(.2,.9,.3,1.15)}}
+dialog::backdrop{background:rgba(5,8,20,.55)}
+@media(min-width:761px){dialog[open]{border-radius:22px!important;border:1px solid var(--line)!important;box-shadow:0 30px 80px rgba(0,0,0,.4)!important;animation:vsPop .18s ease-out}}
 /* الأيقونات في الشاشة الرئيسية */
-.app .ic{border-radius:22px!important;box-shadow:0 14px 30px var(--vsSh,rgba(229,25,127,.3)),inset 0 1px 0 rgba(255,255,255,.35)!important;transition:transform .25s,box-shadow .25s!important}
-.app:hover .ic{transform:translateY(-6px) scale(1.06)!important}
+.app .ic{border-radius:22px!important;box-shadow:0 14px 30px var(--vsSh,rgba(229,25,127,.3)),inset 0 1px 0 rgba(255,255,255,.35)!important;transition:transform .12s ease-out!important;will-change:transform}
+.app:hover .ic{transform:translateY(-4px)!important}
 .app .ic svg{stroke-width:2!important}
-#homeBox .apps .app{animation:vsPop .55s cubic-bezier(.2,.9,.3,1.3) both}
+#homeBox .apps .app{animation:vsIn .2s ease-out both}
 html[data-theme="dark"] .app{color:#EEF2F8!important}
 html[data-theme="dark"] .hHello h2{color:#fff!important}
 .hHello h2{font-weight:900!important;font-size:28px!important}
@@ -9740,9 +9739,9 @@ html[data-theme="dark"] .hHello h2{color:#fff!important}
 /* اللوحة الحية */
 .vD{margin-top:30px;display:flex;flex-direction:column;gap:16px}
 .vDRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
-.vW{border-radius:22px;overflow:hidden;animation:vsIn .7s cubic-bezier(.2,.8,.2,1) both,vsFloat 8s ease-in-out 1.2s infinite}
-html[data-theme="dark"] .vW{background:rgba(18,26,50,.66);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 28px 70px rgba(0,0,0,.42)}
-html[data-theme="light"] .vW{background:rgba(255,255,255,.86);border:1px solid #E3E8EF;backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(15,27,45,.1)}
+.vW{border-radius:22px;overflow:hidden;animation:vsIn .25s ease-out both}
+html[data-theme="dark"] .vW{background:rgba(18,26,50,.9);border:1px solid rgba(255,255,255,.1);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+html[data-theme="light"] .vW{background:#fff;border:1px solid #E3E8EF;box-shadow:0 12px 30px rgba(15,27,45,.08)}
 .vW.span2{grid-column:span 2}@media(max-width:700px){.vW.span2{grid-column:auto}}
 .vWH{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);font-weight:800;font-size:15px}
 html[data-theme="dark"] .vWH{background:rgba(0,0,0,.2);border-bottom-color:rgba(255,255,255,.08)}
@@ -9753,7 +9752,7 @@ html[data-theme="dark"] .vWH{background:rgba(0,0,0,.2);border-bottom-color:rgba(
 .vK .l{color:var(--muted);font-size:14px;font-weight:700}.vK .v{font-size:36px;font-weight:900;line-height:1.15;direction:ltr;text-align:right}.vK .v small{font-size:14px;color:var(--muted);font-weight:600;margin-inline-start:6px}
 .vK .t{font-size:13px;font-weight:700}.vK .t.up{color:#1FB877}.vK .t.dn{color:#FF5A6E}.vK .t.mu{color:var(--muted)}
 .vBars{position:relative;height:210px;display:flex;align-items:flex-end;gap:4px;direction:ltr;border-bottom:1px solid var(--line)}
-.vBars b{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(#1E90FF,#8E2DE2);transform-origin:bottom;animation:vsGrow 1s cubic-bezier(.2,.8,.2,1) both;min-height:2px;cursor:default}
+.vBars b{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(#1E90FF,#8E2DE2);transform-origin:bottom;animation:vsGrow .4s ease-out both;min-height:2px;cursor:default}
 .vBars b.z{background:var(--line)}.vBars b.rec{background:linear-gradient(#FFC400,#E5197F);box-shadow:0 0 22px rgba(229,25,127,.6)}
 .vBars .avg{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);opacity:.55}
 .vBars .avgL{position:absolute;left:0;font-size:12px;color:var(--muted);background:var(--surface);padding:0 6px;border-radius:6px;transform:translateY(-120%)}
@@ -9767,9 +9766,9 @@ html[data-theme="dark"] .vWH{background:rgba(0,0,0,.2);border-bottom-color:rgba(
 .vBtnG{border:1px solid var(--line);border-radius:12px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:var(--ink);min-height:34px}
 .vLive{width:8px;height:8px;border-radius:50%;background:#2EE59D;display:inline-block;animation:vsPulse 1.6s ease-in-out infinite}
 /* البحث الشامل */
-#vsK{position:fixed;inset:0;z-index:9000;background:rgba(5,8,20,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;justify-content:center;align-items:flex-start;padding:9vh 14px 14px}
+#vsK{position:fixed;inset:0;z-index:9000;background:rgba(5,8,20,.65);display:flex;justify-content:center;align-items:flex-start;padding:9vh 14px 14px}
 #vsK.hidden{display:none}
-#vsK .bx{width:min(680px,100%);max-height:78vh;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.5);animation:vsPop .3s cubic-bezier(.2,.9,.3,1.15);background:var(--surface);border:1px solid var(--line)}
+#vsK .bx{width:min(680px,100%);max-height:78vh;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:vsPop .15s ease-out;background:var(--surface);border:1px solid var(--line)}
 #vsK .in{display:flex;align-items:center;gap:12px;padding:0 18px;height:64px;border-bottom:1px solid var(--line)}
 #vsK input{flex:1;border:0!important;outline:0!important;background:transparent!important;font:inherit;font-size:19px;font-weight:700;color:var(--ink);padding:0!important}
 #vsK .rs{overflow:auto;padding:6px 10px 10px}
@@ -9784,7 +9783,7 @@ html[data-theme="dark"] .vWH{background:rgba(0,0,0,.2);border-bottom-color:rgba(
 /* شريط الموبايل */
 #vsBar{display:none}
 @media(max-width:760px){
- body.vsOn #vsBar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:400;height:66px;border-radius:22px;align-items:center;justify-content:space-around;padding:0 4px;background:rgba(12,18,38,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+ body.vsOn #vsBar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:400;height:66px;border-radius:22px;align-items:center;justify-content:space-around;padding:0 4px;background:rgba(12,18,38,.97);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.4)}
  body.vsOn main{padding-bottom:96px}
  #vsBar button{background:none;border:0;color:#AAB5C8;font:inherit;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:54px;min-height:52px;justify-content:center;cursor:pointer;padding:0}
  #vsBar button .i{width:38px;height:28px;border-radius:10px;display:grid;place-items:center}
@@ -9864,21 +9863,21 @@ function dashHTML(){const td=today(),M=ym(td),S=monthStats(M),P=monthStats(prevM
    {l:'إجمالي الشهر',v:f1(S.tot),u:'م²',t:P.tot?(((S.tot>=P.tot)?'↑ ':'↓ ')+'الشهر اللي فات '+f1(P.tot)+' م²'):'',c:'mu',g:'linear-gradient(90deg,#E5197F,#8E2DE2)'},
    {l:'نسبة الإعادة الشهر',v:f1(rr)+'%',u:'',t:P.tot?((rr<=pr?'↓ ':'↑ ')+f1(Math.abs(rr-pr))+' عن الشهر اللي فات'):'',c:rr<=pr?'up':'dn',g:'linear-gradient(90deg,#8E2DE2,#22C3E6)'}];
   const kp=canPl()?K:[];
-  let h=kp.length?`<div class="vK4">${kp.map((k,i)=>`<div class="vW vK" style="--g:${k.g};animation-delay:${i*.08}s,${1.2+i*.4}s"><div class="l">${k.l}</div><div class="v">${k.v}<small>${k.u}</small></div><div class="t ${k.c}">${k.t||'&nbsp;'}</div></div>`).join('')}</div>`:'';
+  let h=kp.length?`<div class="vK4">${kp.map((k,i)=>`<div class="vW vK" style="--g:${k.g};animation-delay:${i*.03}s"><div class="l">${k.l}</div><div class="v">${k.v}<small>${k.u}</small></div><div class="t ${k.c}">${k.t||'&nbsp;'}</div></div>`).join('')}</div>`:'';
   /* الأرضية */
   const SC=['#E5197F','#8E2DE2','#1E90FF','#13866A','#C76A00','#F2301B','#6A4CFF','#0E8FB8','#B0005F'];
   const stc=STAGES.filter(s=>s!==DONE).map((s,i)=>({s,n:act.filter(r=>statusOf(r)===s).length,c:SC[i%SC.length]})).filter(x=>x.n);
   const mx=Math.max(1,...stc.map(x=>x.n));
-  const floor=`<div class="vW" style="animation-delay:.3s,2s"><div class="vWH"><span><span class="vLive"></span> الأرضية دلوقتي</span><span class="sm">مباشر</span></div><div class="vWB">${stc.length?stc.map(x=>`<div class="vSt" data-vst="${esc(x.s)}"><div class="n" style="background:${x.c}">${nf(x.n)}</div><div class="x"><div>${esc(x.s)}</div><div class="tr"><i style="width:${x.n/mx*100}%;background:${x.c}"></i></div></div></div>`).join(''):'<div class="hint">مفيش أوامر جارية</div>'}${S.rec&&S.rec[1]>0?`<div class="vRec">أعلى يوم في الشهر: ${f1(S.rec[1])} م² يوم ${fmtDate(S.rec[0])}</div>`:''}</div></div>`;
+  const floor=`<div class="vW" style="animation-delay:.06s"><div class="vWH"><span><span class="vLive"></span> الأرضية دلوقتي</span><span class="sm">مباشر</span></div><div class="vWB">${stc.length?stc.map(x=>`<div class="vSt" data-vst="${esc(x.s)}"><div class="n" style="background:${x.c}">${nf(x.n)}</div><div class="x"><div>${esc(x.s)}</div><div class="tr"><i style="width:${x.n/mx*100}%;background:${x.c}"></i></div></div></div>`).join(''):'<div class="hint">مفيش أوامر جارية</div>'}${S.rec&&S.rec[1]>0?`<div class="vRec">أعلى يوم في الشهر: ${f1(S.rec[1])} م² يوم ${fmtDate(S.rec[0])}</div>`:''}</div></div>`;
   if(!canPl())return h+`<div class="vDRow">${floor}</div>`;
   /* إنتاج الشهر */
   const [y,mo]=M.split('-').map(Number),nd=new Date(y,mo,0).getDate(),vals=[];for(let i=1;i<=nd;i++){const d=M+'-'+String(i).padStart(2,'0');vals.push([d,S.days[d]||0])}
   const top=Math.max(1,...vals.map(v=>v[1])),wd=vals.filter(v=>v[1]>0),avg=wd.length?wd.reduce((a,v)=>a+v[1],0)/wd.length:0;
-  const bars=`<div class="vW span2" style="animation-delay:.2s,1.6s"><div class="vWH"><span>إنتاج ${MONTHS[mo-1]||M} — م² يوميًا</span><span style="display:flex;gap:8px;align-items:center"><span class="sm">إجمالي ${f1(S.tot)} م²</span><button type="button" class="vBtn" id="vsStoryGo">${svgI(IC.play,14)} قصة الشهر</button></span></div><div class="vWB"><div class="vBars">${avg?`<div class="avg" style="bottom:${avg/top*196}px"></div><div class="avgL" style="bottom:${avg/top*196}px">المتوسط ${f1(avg)} م²</div>`:''}${vals.map(([d,v],i)=>`<b class="${!v?'z':(S.rec&&d===S.rec[0]?'rec':'')}" style="height:${Math.max(2,v/top*196)}px;animation-delay:${300+i*25}ms" title="${fmtDate(d)} — ${f1(v)} م²"></b>`).join('')}</div><div class="vAx"><span>1</span><span>8</span><span>15</span><span>22</span><span>${nd}</span></div></div></div>`;
+  const bars=`<div class="vW span2" style="animation-delay:.04s"><div class="vWH"><span>إنتاج ${MONTHS[mo-1]||M} — م² يوميًا</span><span style="display:flex;gap:8px;align-items:center"><span class="sm">إجمالي ${f1(S.tot)} م²</span><button type="button" class="vBtn" id="vsStoryGo">${svgI(IC.play,14)} قصة الشهر</button></span></div><div class="vWB"><div class="vBars">${avg?`<div class="avg" style="bottom:${avg/top*196}px"></div><div class="avgL" style="bottom:${avg/top*196}px">المتوسط ${f1(avg)} م²</div>`:''}${vals.map(([d,v],i)=>`<b class="${!v?'z':(S.rec&&d===S.rec[0]?'rec':'')}" style="height:${Math.max(2,v/top*196)}px;animation-delay:${i*8}ms" title="${fmtDate(d)} — ${f1(v)} م²"></b>`).join('')}</div><div class="vAx"><span>1</span><span>8</span><span>15</span><span>22</span><span>${nd}</span></div></div></div>`;
   const cl=Object.entries(S.cl).filter(x=>x[0]!=='—').sort((a,b)=>b[1]-a[1]).slice(0,5),cm=cl.length?cl[0][1]:1;
-  const clients=`<div class="vW span2" style="animation-delay:.4s,2.4s"><div class="vWH"><span>أكبر 5 عملاء الشهر ده</span><button type="button" class="vBtnG" id="vsVisit">${svgI(IC.eye,14)} ${VIS()?'إظهار الأسماء':'وضع الزوار'}</button></div><div class="vWB">${cl.length?cl.map(([n,v],i)=>`<div class="vCl"><div class="nm">${esc(nameOf(n,i))}</div><div class="tr"><i style="width:${v/cm*100}%;background:linear-gradient(270deg,${G[(i+1)%6][0]},${G[(i+2)%6][1]})"></i></div><div class="m">${f1(v)} م²</div></div>`).join(''):'<div class="hint">لسه مفيش اكلاشيهات الشهر ده</div>'}</div></div>`;
+  const clients=`<div class="vW span2" style="animation-delay:.08s"><div class="vWH"><span>أكبر 5 عملاء الشهر ده</span><button type="button" class="vBtnG" id="vsVisit">${svgI(IC.eye,14)} ${VIS()?'إظهار الأسماء':'وضع الزوار'}</button></div><div class="vWB">${cl.length?cl.map(([n,v],i)=>`<div class="vCl"><div class="nm">${esc(nameOf(n,i))}</div><div class="tr"><i style="width:${v/cm*100}%;background:linear-gradient(270deg,${G[(i+1)%6][0]},${G[(i+2)%6][1]})"></i></div><div class="m">${f1(v)} م²</div></div>`).join(''):'<div class="hint">لسه مفيش اكلاشيهات الشهر ده</div>'}</div></div>`;
   const off=(new Date(y,mo-1,1).getDay()+1)%7;/* السبت أول الأسبوع */
-  const heat=`<div class="vW" style="animation-delay:.5s,2.8s"><div class="vWH"><span>خريطة الشهر</span><span class="sm">سبت ← جمعة</span></div><div class="vWB"><div class="vHeat">${'<span style="background:none"></span>'.repeat(off)}${vals.map(([d,v],i)=>{const a=v/top;return `<span title="${f1(v)} م²" style="${v?`background:rgba(229,25,127,${(.14+a*.86).toFixed(2)});color:${a>.5?'#fff':'var(--ink)'}`:''}">${i+1}</span>`}).join('')}</div></div></div>`;
+  const heat=`<div class="vW" style="animation-delay:.1s"><div class="vWH"><span>خريطة الشهر</span><span class="sm">سبت ← جمعة</span></div><div class="vWB"><div class="vHeat">${'<span style="background:none"></span>'.repeat(off)}${vals.map(([d,v],i)=>{const a=v/top;return `<span title="${f1(v)} م²" style="${v?`background:rgba(229,25,127,${(.14+a*.86).toFixed(2)});color:${a>.5?'#fff':'var(--ink)'}`:''}">${i+1}</span>`}).join('')}</div></div></div>`;
   return h+`<div class="vDRow">${bars}${floor}</div><div class="vDRow">${clients}${heat}</div>`}
 
 function addDash(){const hb=$('#homeBox');if(!hb||!ME)return;let d=$('#vsDash');if(d)d.remove();d=document.createElement('div');d.id='vsDash';d.className='vD';
@@ -9887,7 +9886,7 @@ function addDash(){const hb=$('#homeBox');if(!hb||!ME)return;let d=$('#vsDash');
   const sg=$('#vsStoryGo');if(sg)sg.onclick=()=>STORY.open();
   const vb=$('#vsVisit');if(vb)vb.onclick=()=>{try{localStorage.setItem('vs_visit',VIS()?'0':'1')}catch(e){}addDash()};
   $$('#vsDash [data-vst]').forEach(b=>b.onclick=()=>{if(tabAllowed('board'))showTab('board')})}
-try{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{$$('#homeBox .app .ic').forEach((e,i)=>e.style.setProperty('--vsSh',G[i%6][1]+'66'));$$('#homeBox .apps .app').forEach((e,i)=>e.style.animationDelay=(i*.04)+'s');addDash()}catch(e){}return r}}catch(e){}
+try{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{$$('#homeBox .app .ic').forEach((e,i)=>e.style.setProperty('--vsSh',G[i%6][1]+'66'));$$('#homeBox .apps .app').forEach((e,i)=>e.style.animationDelay=Math.min(i*.012,.12)+'s');addDash()}catch(e){}return r}}catch(e){}
 
 /* ===== قصة الشهر ===== */
 const STORY=window.VSTORY={i:0,t:null,
@@ -9919,7 +9918,7 @@ const STORY=window.VSTORY={i:0,t:null,
 const KS={L:[],i:0,
   open(){if(!ME)return;let el=$('#vsK');if(!el){el=document.createElement('div');el.id='vsK';el.className='hidden';el.innerHTML=`<div class="bx" role="dialog" aria-label="بحث"><div class="in">${svgI(IC.search,22)}<input id="vsKQ" placeholder="رقم أمر، عميل، شغلانة، رقم إذن، شاشة…" autocomplete="off" aria-label="بحث"><button type="button" class="vBtnG" id="vsKX">Esc</button></div><div class="rs" id="vsKR"></div><div class="ft"><span>↑ ↓ تنقّل</span><span>Enter افتح</span><span>بيدوّر في الأوامر والأذون والعملاء والشاشات مرة واحدة</span></div></div>`;document.body.appendChild(el);
       el.onclick=e=>{if(e.target===el)KS.close()};$('#vsKX').onclick=()=>KS.close();
-      const q=$('#vsKQ');q.oninput=()=>KS.run(q.value);q.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();KS.mv(1)}else if(e.key==='ArrowUp'){e.preventDefault();KS.mv(-1)}else if(e.key==='Enter'){e.preventDefault();KS.pick(KS.i)}else if(e.key==='Escape'){e.preventDefault();KS.close()}}}
+      const q=$('#vsKQ');q.oninput=()=>{clearTimeout(KS.tm);KS.tm=setTimeout(()=>KS.run(q.value),110)};q.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();KS.mv(1)}else if(e.key==='ArrowUp'){e.preventDefault();KS.mv(-1)}else if(e.key==='Enter'){e.preventDefault();KS.pick(KS.i)}else if(e.key==='Escape'){e.preventDefault();KS.close()}}}
     el.classList.remove('hidden');const q=$('#vsKQ');q.value='';this.run('');setTimeout(()=>q.focus(),20)},
   close(){const el=$('#vsK');if(el)el.classList.add('hidden')},
   mv(k){if(!this.L.length)return;this.i=(this.i+k+this.L.length)%this.L.length;$$('#vsKR .it').forEach((e,j)=>e.classList.toggle('on',j===this.i));const on=$('#vsKR .it.on');on&&on.scrollIntoView({block:'nearest'})},
