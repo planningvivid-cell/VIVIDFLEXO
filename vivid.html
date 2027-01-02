@@ -9874,7 +9874,7 @@ function dashHTML(){const td=today(),M=ym(td),S=monthStats(M),P=monthStats(prevM
   /* إنتاج الشهر */
   const [y,mo]=M.split('-').map(Number),nd=new Date(y,mo,0).getDate(),vals=[];for(let i=1;i<=nd;i++){const d=M+'-'+String(i).padStart(2,'0');vals.push([d,S.days[d]||0])}
   const top=Math.max(1,...vals.map(v=>v[1])),wd=vals.filter(v=>v[1]>0),avg=wd.length?wd.reduce((a,v)=>a+v[1],0)/wd.length:0;
-  const bars=`<div class="vW span2" style="animation-delay:.04s"><div class="vWH"><span>إنتاج ${MONTHS[mo-1]||M} — م² يوميًا</span><span style="display:flex;gap:8px;align-items:center"><span class="sm">إجمالي ${f1(S.tot)} م²</span><button type="button" class="vBtn" id="vsStoryGo">${svgI(IC.play,14)} قصة الشهر</button></span></div><div class="vWB"><div class="vBars">${avg?`<div class="avg" style="bottom:${avg/top*196}px"></div><div class="avgL" style="bottom:${avg/top*196}px">المتوسط ${f1(avg)} م²</div>`:''}${vals.map(([d,v],i)=>`<b class="${!v?'z':(S.rec&&d===S.rec[0]?'rec':'')}" style="height:${Math.max(2,v/top*196)}px;animation-delay:${i*8}ms" title="${fmtDate(d)} — ${f1(v)} م²"></b>`).join('')}</div><div class="vAx"><span>1</span><span>8</span><span>15</span><span>22</span><span>${nd}</span></div></div></div>`;
+  const bars=`<div class="vW span2" style="animation-delay:.04s"><div class="vWH"><span>إنتاج ${MONTHS[mo-1]||M} — م² يوميًا</span><span style="display:flex;gap:8px;align-items:center"><span class="sm">إجمالي ${f1(S.tot)} م²</span><button type="button" class="vBtnG" id="vyGo">قصة وتقرير أي فترة</button><button type="button" class="vBtn" id="vsStoryGo">${svgI(IC.play,14)} قصة الشهر</button></span></div><div class="vWB"><div class="vBars">${avg?`<div class="avg" style="bottom:${avg/top*196}px"></div><div class="avgL" style="bottom:${avg/top*196}px">المتوسط ${f1(avg)} م²</div>`:''}${vals.map(([d,v],i)=>`<b class="${!v?'z':(S.rec&&d===S.rec[0]?'rec':'')}" style="height:${Math.max(2,v/top*196)}px;animation-delay:${i*8}ms" title="${fmtDate(d)} — ${f1(v)} م²"></b>`).join('')}</div><div class="vAx"><span>1</span><span>8</span><span>15</span><span>22</span><span>${nd}</span></div></div></div>`;
   const cl=Object.entries(S.cl).filter(x=>x[0]!=='—').sort((a,b)=>b[1]-a[1]).slice(0,5),cm=cl.length?cl[0][1]:1;
   const clients=`<div class="vW span2" style="animation-delay:.08s"><div class="vWH"><span>أكبر 5 عملاء الشهر ده</span><button type="button" class="vBtnG" id="vsVisit">${svgI(IC.eye,14)} ${VIS()?'إظهار الأسماء':'وضع الزوار'}</button></div><div class="vWB">${cl.length?cl.map(([n,v],i)=>`<div class="vCl"><div class="nm">${esc(nameOf(n,i))}</div><div class="tr"><i style="width:${v/cm*100}%;background:linear-gradient(270deg,${G[(i+1)%6][0]},${G[(i+2)%6][1]})"></i></div><div class="m">${f1(v)} م²</div></div>`).join(''):'<div class="hint">لسه مفيش اكلاشيهات الشهر ده</div>'}</div></div>`;
   const off=(new Date(y,mo-1,1).getDay()+1)%7;/* السبت أول الأسبوع */
@@ -9884,7 +9884,7 @@ function dashHTML(){const td=today(),M=ym(td),S=monthStats(M),P=monthStats(prevM
 function addDash(){const hb=$('#homeBox');if(!hb||!ME)return;let d=$('#vsDash');if(d)d.remove();d=document.createElement('div');d.id='vsDash';d.className='vD';
   try{d.innerHTML=dashHTML()}catch(e){console.warn('vsDash',e);return}
   hb.appendChild(d);
-  const sg=$('#vsStoryGo');if(sg)sg.onclick=()=>STORY.open();
+  const sg=$('#vsStoryGo');if(sg)sg.onclick=()=>STORY.open();const vy=$('#vyGo');if(vy)vy.onclick=()=>{try{VYEAR.picker()}catch(e){toast('لسه بيتحمّل')}};
   const vb=$('#vsVisit');if(vb)vb.onclick=()=>{try{localStorage.setItem('vs_visit',VIS()?'0':'1')}catch(e){}addDash()};
   $$('#vsDash [data-vst]').forEach(b=>b.onclick=()=>{if(tabAllowed('board'))showTab('board')})}
 try{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{$$('#homeBox .app .ic').forEach((e,i)=>e.style.setProperty('--vsSh',G[i%6][1]+'66'));$$('#homeBox .apps .app').forEach((e,i)=>e.style.animationDelay=Math.min(i*.012,.12)+'s');addDash()}catch(e){}return r}}catch(e){}
@@ -10124,6 +10124,220 @@ function offer(){try{if(!ME||!canEditOrders()||!(typeof DATA_READY!=='undefined'
   b.innerHTML='<span><b>دمج أسماء العملاء جاهز</b>'+' — '+[...new Set(L.map(s=>s.main).concat(SL.map(x=>x.main)))].map(esc).join('، ')+'</span><span style="display:flex;gap:8px"><button type="button" class="vBtn" id="vsPlanGo">ادمجهم</button><button type="button" class="vBtnG" id="vsPlanLater">بعدين</button></span>';
   const hb=$('#homeBox');if(!hb)return;hb.prepend(b);$('#vsPlanGo').onclick=run;$('#vsPlanLater').onclick=()=>b.remove()}catch(e){}}
 try{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{offer()}catch(e){}return r}}catch(e){}[6000,15000,40000].forEach(t=>setTimeout(()=>{try{if(curTab()==='home')offer()}catch(e){}},t));
+})();
+
+/* ===== قصة وتقرير لأي فترة (مثلاً فبراير → ديسمبر) ===== */
+(function(){
+const MN=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+const DN=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const r1=x=>Math.round((+x||0)*10)/10,r2=x=>(+x||0).toLocaleString('en',{maximumFractionDigits:2}),pc=(a,b)=>b?Math.round(a/b*1000)/10:0;
+const mLab=k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const VIS=()=>{try{return localStorage.getItem('vs_visit')==='1'}catch(e){return false}};
+function stats(from,to){const P=plRange(from,to),S={from,to,P,m:0,n:0,rp:0,perm:new Set(),days:new Map(),mon:new Map(),cl:new Map(),th:new Map(),br:new Map(),rep:new Map(),rsn:new Map(),wd:new Map()};
+  for(const o of P){const m=o.m||0;S.m+=m;S.n+=o.n||0;if(o.rp)S.rp+=m;const pk=o.d+'|'+o.c;S.perm.add(pk);
+    S.days.set(o.d,(S.days.get(o.d)||0)+m);
+    const k=o.d.slice(0,7);const M=S.mon.get(k)||{m:0,n:0,rp:0,p:new Set(),c:new Set(),d:new Set()};M.m+=m;M.n+=o.n||0;if(o.rp)M.rp+=m;M.p.add(pk);M.c.add(o.cl||'—');M.d.add(o.d);S.mon.set(k,M);
+    const cn=o.cl||'—';const C=S.cl.get(cn)||{m:0,n:0,rp:0,p:new Set(),mo:new Map(),f:o.d,l:o.d};C.m+=m;C.n+=o.n||0;if(o.rp)C.rp+=m;C.p.add(pk);C.mo.set(k,(C.mo.get(k)||0)+m);if(o.d<C.f)C.f=o.d;if(o.d>C.l)C.l=o.d;S.cl.set(cn,C);
+    const add=(mp,key,extra)=>{const e=mp.get(key)||{m:0,n:0,c:new Set()};e.m+=m;e.n+=o.n||0;e.c.add(cn);mp.set(key,e)};
+    add(S.th,o.th||'—');add(S.br,o.br||'غير محدد');add(S.rep,o.rep||'بدون مندوب');
+    if(o.rp)S.rsn.set(o.rsn||'بدون سبب',(S.rsn.get(o.rsn||'بدون سبب')||0)+m)}
+  for(const [d,v] of S.days){const w=new Date(d+'T12:00:00').getDay();const e=S.wd.get(w)||{m:0,d:0};e.m+=v;e.d++;S.wd.set(w,e)}
+  /* أول ظهور للعميل في كل البيانات */
+  const first=new Map();for(const [k,arr] of Object.entries(O.plates||{})){const d=k.slice(0,10);for(const a of arr||[]){const c=(window.vsCanon?vsCanon(a[9]||''):(a[9]||''))||'—';if(!first.has(c)||d<first.get(c))first.set(c,d)}}
+  S.first=first;S.mons=[...S.mon.keys()].sort();S.cls=[...S.cl].filter(x=>x[0]!=='—').sort((a,b)=>b[1].m-a[1].m);
+  S.wdays=S.days.size;S.bestDay=[...S.days].sort((a,b)=>b[1]-a[1])[0]||null;S.bestMon=[...S.mon].sort((a,b)=>b[1].m-a[1].m)[0]||null;S.lowMon=[...S.mon].filter(x=>x[1].m>0).sort((a,b)=>a[1].m-b[1].m)[0]||null;
+  S.newC=S.cls.filter(([c])=>first.get(c)>=from);
+  const L=S.mons.slice(-2),F=S.mons.slice(0,3);S.lost=S.cls.filter(([c,e])=>F.some(k=>(e.mo.get(k)||0)>0)&&!L.some(k=>(e.mo.get(k)||0)>0)&&e.m>=0.5);
+  return S}
+const nm=(n,i)=>VIS()?'عميل '+(i+1):n;
+function insights(S){const out=[],ms=S.mons;
+  if(ms.length>1){const a=S.mon.get(ms[0]).m,b=S.mon.get(ms[ms.length-1]).m;if(a)out.push(`إنتاج ${mLab(ms[ms.length-1])} ${b>=a?'أعلى':'أقل'} من ${mLab(ms[0])} بـ ${Math.abs(Math.round((b-a)/a*100))}% (${r2(b)} مقابل ${r2(a)} م²).`)}
+  if(S.bestMon)out.push(`أعلى شهر ${mLab(S.bestMon[0])} بـ ${r2(S.bestMon[1].m)} م²${S.lowMon&&S.lowMon!==S.bestMon?`، وأقل شهر ${mLab(S.lowMon[0])} بـ ${r2(S.lowMon[1].m)} م²`:''}.`);
+  if(S.bestDay)out.push(`أعلى يوم ${fmtDate(S.bestDay[0])} بـ ${r2(S.bestDay[1])} م²، ومتوسط يوم الشغل ${r2(S.m/Math.max(S.wdays,1))} م² على ${S.wdays} يوم.`);
+  if(S.cls.length){const t5=S.cls.slice(0,5).reduce((s,x)=>s+x[1].m,0),t10=S.cls.slice(0,10).reduce((s,x)=>s+x[1].m,0);out.push(`أكبر عميل ${nm(S.cls[0][0],0)} (${pc(S.cls[0][1].m,S.m)}% من الإنتاج). أكبر 5 عملاء عملوا ${pc(t5,S.m)}%، وأكبر 10 عملوا ${pc(t10,S.m)}%.`)}
+  out.push(`اتعامل معانا ${S.cls.length} عميل، منهم ${S.newC.length} عميل جديد أول مرة يظهر في الفترة دي.`);
+  if(S.lost.length)out.push(`${S.lost.length} عميل كان ليهم شغل في أول الفترة ومالهمش شغل آخر شهرين — محتاجين متابعة من المبيعات.`);
+  if(S.rp){const top=[...S.rsn].sort((a,b)=>b[1]-a[1])[0];out.push(`الإعادات ${r2(S.rp)} م² = ${pc(S.rp,S.m)}% من الإنتاج${top?`، وأكتر سبب «${top[0]}» (${pc(top[1],S.rp)}% من الإعادات)`:''}.`)}
+  const wd=[...S.wd].sort((a,b)=>b[1].m/b[1].d-a[1].m/a[1].d)[0];if(wd)out.push(`أكتر يوم في الأسبوع إنتاجًا في المتوسط: ${DN[wd[0]]} (${r2(wd[1].m/wd[1].d)} م²).`);
+  const th=[...S.th].sort((a,b)=>b[1].m-a[1].m)[0];if(th)out.push(`أكتر سمك مطلوب ${th[0]} (${pc(th[1].m,S.m)}% من الم²).`);
+  return out}
+/* ---------- التقرير ---------- */
+const TB=(H,R,opt={})=>`<table style="width:100%;border-collapse:collapse;font-size:${opt.fs||11}px;margin:4px 0 12px;page-break-inside:auto"><thead><tr>${H.map((h,i)=>`<th style="background:#1F3B5A;color:#fff;padding:5px 6px;text-align:${(opt.n||[]).includes(i)?'center':'right'};font-weight:700">${h}</th>`).join('')}</tr></thead><tbody>${R.map((r,j)=>`<tr style="background:${r._t?'#eef2f7':j%2?'#f6f8fb':'#fff'};${r._t?'font-weight:800':''};page-break-inside:avoid">${r.map((c,i)=>`<td style="border-bottom:1px solid #e3e7ee;padding:4px 6px;text-align:${(opt.n||[]).includes(i)?'center':'right'}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const H3=t=>`<h3 style="color:#1F3B5A;font-size:15px;margin:16px 0 4px;border-bottom:2px solid #E2461F;padding-bottom:3px;page-break-after:avoid">${t}</h3>`;
+const bar=(v,mx,c)=>`<span style="display:inline-block;height:9px;border-radius:3px;background:${c||'#E2461F'};width:${Math.max(1,Math.round(v/Math.max(mx,1e-9)*100))}px;vertical-align:middle"></span>`;
+function svgB(L,h=170){const w=700,mx=Math.max(1e-9,...L.map(x=>x[1])),bw=w/Math.max(1,L.length);return `<svg viewBox="0 -14 ${w} ${h+42}" width="100%" style="max-height:${h+42}px">${L.map(([k,v,hl],i)=>{const bh=v/mx*h;return `<rect x="${i*bw+4}" y="${h-bh}" width="${Math.max(1,bw-8)}" height="${bh}" rx="3" fill="${hl?'#E5197F':'#1F3B5A'}"/><text x="${i*bw+bw/2}" y="${h+15}" font-size="10" text-anchor="middle" fill="#444">${esc(k)}</text>${v?`<text x="${i*bw+bw/2}" y="${h-bh-4}" font-size="9.5" text-anchor="middle" fill="#222">${r1(v)}</text>`:''}`}).join('')}</svg>`}
+function reportHTML(from,to,title){const S=stats(from,to);if(!S.P.length)return null;const ms=S.mons,M=k=>S.mon.get(k);
+  const card=(t,v,s)=>`<td style="border:1px solid #d6dbe3;padding:8px;text-align:center"><div style="font-size:10.5px;color:#555">${t}</div><div style="font-size:19px;font-weight:800;color:#1F3B5A">${v}</div>${s?`<div style="font-size:10px;color:#777">${s}</div>`:''}</td>`;
+  let h=`<table style="width:100%;border-collapse:collapse;margin:4px 0 8px"><tr>${card('إجمالي م²',r2(S.m))}${card('اكلاشيه',nf(S.n))}${card('إذن',nf(S.perm.size))}${card('عميل',nf(S.cls.length),nf(S.newC.length)+' جديد')}${card('أيام شغل',nf(S.wdays),'متوسط '+r2(S.m/Math.max(S.wdays,1))+' م²')}${card('إعادات',pc(S.rp,S.m)+'%',r2(S.rp)+' م²')}</tr></table>`;
+  h+=H3('الخلاصة')+`<ul style="margin:4px 0 8px;padding-inline-start:20px;font-size:12px;line-height:1.9">${insights(S).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  h+=H3('الإنتاج شهر بشهر (م²)')+svgB(ms.map(k=>[MN[+k.slice(5,7)-1],M(k).m,S.bestMon&&S.bestMon[0]===k]));
+  let prev=null;h+=TB(['الشهر','م²','التغيّر','اكلاشيه','أذون','عملاء','أيام شغل','متوسط اليوم','إعادة %'],ms.map(k=>{const e=M(k),ch=prev?Math.round((e.m-prev)/prev*100):null;prev=e.m;return [mLab(k),r2(e.m),ch==null?'—':`<span style="color:${ch>=0?'#15803d':'#b91c1c'}">${ch>=0?'▲':'▼'} ${Math.abs(ch)}%</span>`,nf(e.n),nf(e.p.size),nf(e.c.size),nf(e.d.size),r2(e.m/Math.max(e.d.size,1)),pc(e.rp,e.m)+'%']}).concat([Object.assign(['الإجمالي',r2(S.m),'',nf(S.n),nf(S.perm.size),nf(S.cls.length),nf(S.wdays),r2(S.m/Math.max(S.wdays,1)),pc(S.rp,S.m)+'%'],{_t:1})]),{n:[1,2,3,4,5,6,7,8]});
+  const top=S.cls.slice(0,30),mx=top.length?top[0][1].m:1,half=Math.ceil(ms.length/2),H1=ms.slice(0,half),H2=ms.slice(half);
+  h+=H3(`أكبر ${top.length} عميل`)+TB(['#','العميل','م²','النسبة','','اكلاشيه','أذون','شهور شغل','أول شغل','آخر شغل','الاتجاه'],top.map(([c,e],i)=>{const a=H1.reduce((s,k)=>s+(e.mo.get(k)||0),0)/Math.max(H1.length,1),b=H2.reduce((s,k)=>s+(e.mo.get(k)||0),0)/Math.max(H2.length,1);const tr=a?Math.round((b-a)/a*100):null;
+    return [i+1,esc(nm(c,i)),r2(e.m),pc(e.m,S.m)+'%',bar(e.m,mx),nf(e.n),nf(e.p.size),nf(e.mo.size)+'/'+ms.length,fmtDate(e.f),fmtDate(e.l),tr==null?'<span style="color:#15803d">جديد</span>':`<span style="color:${tr>=0?'#15803d':'#b91c1c'}">${tr>=0?'▲':'▼'} ${Math.abs(tr)}%</span>`]}),{fs:10.5,n:[0,2,3,5,6,7,8,9,10]});
+  h+=`<div style="font-size:10px;color:#666;margin:-6px 0 8px">«الاتجاه» = متوسط النص التاني من الفترة مقارنة بالنص الأول.</div>`;
+  const t15=S.cls.slice(0,15);
+  h+=`<div style="page-break-before:always"></div>`+H3('أكبر 15 عميل — م² كل شهر')+TB(['العميل'].concat(ms.map(k=>MN[+k.slice(5,7)-1].slice(0,5)),['الإجمالي']),t15.map(([c,e],i)=>[esc(nm(c,i))].concat(ms.map(k=>e.mo.get(k)?r1(e.mo.get(k)):'<span style="color:#bbb">—</span>'),['<b>'+r1(e.m)+'</b>'])),{fs:9.5,n:ms.map((_,i)=>i+1).concat([ms.length+1])});
+  const mt=(mp,lab)=>{const L=[...mp].sort((a,b)=>b[1].m-a[1].m),x=L.length?L[0][1].m:1;return TB([lab,'م²','النسبة','','اكلاشيه','عملاء'],L.map(([k,e])=>[esc(k),r2(e.m),pc(e.m,S.m)+'%',bar(e.m,x,'#8E2DE2'),nf(e.n),nf(e.c.size)]),{n:[1,2,4,5]})};
+  h+=H3('حسب السمك')+mt(S.th,'السمك')+H3('حسب السيريل (الخامة)')+mt(S.br,'السيريل');
+  if([...S.rep.keys()].some(k=>k!=='بدون مندوب'))h+=H3('حسب مسئول المبيعات')+mt(S.rep,'المندوب');
+  h+=H3('الجودة والإعادات');
+  h+=TB(['الشهر','م² إعادة','% من الإنتاج',''],ms.map(k=>{const e=M(k);return [mLab(k),r2(e.rp),pc(e.rp,e.m)+'%',bar(pc(e.rp,e.m),Math.max(...ms.map(x=>pc(M(x).rp,M(x).m)),1),'#b91c1c')]}),{n:[1,2]});
+  if(S.rsn.size){const L=[...S.rsn].sort((a,b)=>b[1]-a[1]);h+=TB(['سبب الإعادة','م²','% من الإعادات'],L.map(([k,v])=>[esc(k),r2(v),pc(v,S.rp)+'%']),{n:[1,2]})}
+  const rc=S.cls.filter(([,e])=>e.rp>0).sort((a,b)=>b[1].rp-a[1].rp).slice(0,10);if(rc.length)h+=TB(['أكتر العملاء في الإعادات','م² إعادة','% من شغل العميل'],rc.map(([c,e])=>[esc(nm(c,S.cls.findIndex(x=>x[0]===c))),r2(e.rp),pc(e.rp,e.m)+'%']),{n:[1,2]});
+  h+=H3('أيام الأسبوع')+TB(['اليوم','أيام شغل','إجمالي م²','متوسط اليوم'],[6,0,1,2,3,4,5].filter(w=>S.wd.has(w)).map(w=>{const e=S.wd.get(w);return [DN[w],nf(e.d),r2(e.m),r2(e.m/e.d)]}),{n:[1,2,3]});
+  h+=H3('أعلى 10 أيام')+TB(['#','اليوم','م²'],[...S.days].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([d,v],i)=>[i+1,DN[new Date(d+'T12:00:00').getDay()]+' '+fmtDate(d),r2(v)]),{n:[0,2]});
+  if(S.newC.length){const by=new Map();S.newC.forEach(([c,e])=>{const k=S.first.get(c).slice(0,7);if(!by.has(k))by.set(k,[]);by.get(k).push([c,e])});
+    h+=H3(`العملاء الجدد (${S.newC.length})`)+TB(['الشهر','العملاء','م² في الفترة'],[...by].sort().map(([k,L])=>[mLab(k),L.map(([c])=>esc(VIS()?'—':c)).join('، '),r2(L.reduce((s,x)=>s+x[1].m,0))]),{n:[2]})}
+  if(S.lost.length)h+=H3(`عملاء وقفوا (${S.lost.length})`)+`<div style="font-size:10.5px;color:#666">كان ليهم شغل في أول 3 شهور ومالهمش شغل آخر شهرين.</div>`+TB(['العميل','م² في الفترة','آخر شغل'],S.lost.sort((a,b)=>b[1].m-a[1].m).map(([c,e])=>[esc(VIS()?'—':c),r2(e.m),fmtDate(e.l)]),{n:[1,2]});
+  return repDoc(title||('التقرير الشامل — '+mLab(from.slice(0,7))+' لـ '+mLab(to.slice(0,7))),'من '+fmtDate(from)+' لـ '+fmtDate(to),h)}
+/* ---------- القصة ---------- */
+function rangeSlides(from,to,label){const S=stats(from,to);if(!S.P.length)return null;const ms=S.mons,top=S.cls.slice(0,5),cm=top.length?top[0][1].m:1;
+  const G=[['#FFC400','#FF7A00'],['#FF7A00','#F2301B'],['#F2301B','#E5197F'],['#E5197F','#8E2DE2'],['#8E2DE2','#1E90FF'],['#1E90FF','#22C3E6']];
+  const mx=Math.max(1e-9,...ms.map(k=>S.mon.get(k).m));
+  const sl=[];
+  sl.push(`<div class="kick">${esc(label)}</div><h1>سنة شغل في أرقام</h1><div class="big"><div><b style="color:#FF8A1F">${r2(S.m)}</b><span>م² اكلاشيهات اتحفرت</span></div><div><b style="color:#FF4FA8">${nf(S.n)}</b><span>اكلاشيه</span></div><div><b style="color:#B57BFF">${nf(S.cls.length)}</b><span>عميل اتعامل معانا</span></div></div>`);
+  sl.push(`<div class="kick">شهر بشهر</div><h1 style="font-size:clamp(28px,4vw,56px)">الإنتاج كل شهر (م²)</h1><div class="vBars" style="height:38vh;margin-top:4vh;border-bottom-color:#33405F">${ms.map((k,i)=>{const v=S.mon.get(k).m;return `<b class="${S.bestMon&&S.bestMon[0]===k?'rec':''}" style="height:${Math.max(2,v/mx*36)}vh;animation-delay:${i*60}ms;position:relative"><i style="position:absolute;top:-24px;left:0;right:0;text-align:center;font-style:normal;font-size:clamp(11px,1.2vw,16px);color:#fff">${r1(v)}</i></b>`}).join('')}</div><div class="vAx" style="font-size:clamp(11px,1.2vw,16px);color:#B8C3D6">${ms.map(k=>`<span style="flex:1;text-align:center">${MN[+k.slice(5,7)-1]}</span>`).join('')}</div>`);
+  if(S.bestMon)sl.push(`<div class="kick">الأرقام القياسية</div><h1>${MN[+S.bestMon[0].slice(5,7)-1]} كان الأعلى</h1><div class="big"><div><b style="color:#FFC400">${r2(S.bestMon[1].m)}</b><span>م² في ${mLab(S.bestMon[0])}</span></div><div><b style="color:#22C3E6">${S.bestDay?r2(S.bestDay[1]):0}</b><span>م² أعلى يوم (${S.bestDay?fmtDate(S.bestDay[0]):''})</span></div><div><b style="color:#2EE59D">${r2(S.m/Math.max(S.wdays,1))}</b><span>متوسط يوم الشغل م²</span></div></div>`);
+  if(ms.length>1){const a=S.mon.get(ms[0]).m,b=S.mon.get(ms[ms.length-1]).m,g=a?Math.round((b-a)/a*100):0;sl.push(`<div class="kick">النمو</div><h1>${g>=0?'كبرنا '+g+'%':'الإنتاج بالمقارنة'}</h1><div class="big"><div><b style="color:#8F9BB3">${r2(a)}</b><span>م² في ${mLab(ms[0])}</span></div><div><b style="color:#FF8A1F">${r2(b)}</b><span>م² في ${mLab(ms[ms.length-1])}</span></div><div><b style="color:#B57BFF">${nf(S.newC.length)}</b><span>عميل جديد</span></div></div>`)}
+  sl.push(`<div class="kick">أكبر العملاء</div><h1>${VIS()?'أكبر 5 عملاء':'شكرًا لعملائنا'}</h1><div class="cls" style="margin-top:4vh">${top.map(([n,e],i)=>`<div class="vCl"><div class="nm">${esc(nm(n,i))}</div><div class="tr"><i style="width:${e.m/cm*100}%;background:linear-gradient(270deg,${G[(i+1)%6][0]},${G[(i+2)%6][1]})"></i></div><div class="m">${r2(e.m)} م²</div></div>`).join('')}</div>`);
+  const th=[...S.th].sort((a,b)=>b[1].m-a[1].m).slice(0,5);sl.push(`<div class="kick">السمك</div><h1>أكتر الأسماك طلبًا</h1><div class="cls" style="margin-top:4vh">${th.map(([k,e],i)=>`<div class="vCl"><div class="nm" style="direction:ltr;text-align:right">${esc(k)}</div><div class="tr"><i style="width:${e.m/th[0][1].m*100}%;background:linear-gradient(270deg,${G[i%6][0]},${G[(i+3)%6][1]})"></i></div><div class="m">${pc(e.m,S.m)}%</div></div>`).join('')}</div>`);
+  const rs=[...S.rsn].sort((a,b)=>b[1]-a[1])[0];sl.push(`<div class="kick">الجودة</div><h1>نسبة الإعادة ${pc(S.rp,S.m)}%</h1><div class="big"><div><b style="color:#2EE59D">${pc(S.rp,S.m)}%</b><span>من إجمالي الإنتاج</span></div>${rs?`<div><b style="color:#FFB35C;font-size:clamp(26px,3.4vw,48px)">${esc(rs[0])}</b><span>أكتر سبب</span></div>`:''}</div>`);
+  sl.push(`<div class="kick">${esc(label)}</div><h1>شكرًا لفريق VIVID FLEXO</h1><div class="big"><div><b style="color:#FF8A1F">${nf(S.wdays)}</b><span>يوم شغل</span></div><div><b style="color:#FF4FA8">${nf(S.perm.size)}</b><span>إذن صرف</span></div></div>`);
+  return sl}
+try{const _sl=VSTORY.slides.bind(VSTORY);VSTORY.slides=function(){if(this.rng){const s=rangeSlides(this.rng.from,this.rng.to,this.rng.label);if(s)return s}return _sl()};
+  const _cl=VSTORY.close.bind(VSTORY);VSTORY.close=function(){this.rng=null;return _cl()}}catch(e){}
+/* ---------- اختيار الفترة ---------- */
+function picker(){const y=today().slice(0,4),py=String(+y-1),t=today();const last=today().slice(5,7)==='01'?py:y;
+  let el=$('#vyP');if(el)el.remove();el=document.createElement('div');el.id='vyP';el.className='vsCMov';
+  el.innerHTML=`<div class="bx" role="dialog" aria-label="قصة وتقرير الفترة" style="width:min(520px,100%)"><div class="hd0"><b>قصة وتقرير الفترة</b><button type="button" class="vBtnG" data-x>إغلاق</button></div>
+   <div class="bd"><div style="display:flex;flex-wrap:wrap;gap:8px">
+    <button type="button" class="vBtnG" data-q="m">الشهر ده</button>
+    <button type="button" class="vBtnG" data-q="y">من أول ${last}</button>
+    <button type="button" class="vBtnG" data-q="f">فبراير ← ديسمبر ${last}</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label class="f" style="flex:1">من<input type="date" id="vyF"></label><label class="f" style="flex:1">لحد<input type="date" id="vyT"></label></div>
+    <div class="note" id="vyN"></div></div>
+   <div class="ft"><button type="button" class="vBtn" data-go="s">▶ القصة</button><button type="button" class="vBtn" data-go="r">🖨 التقرير الشامل (PDF)</button></div></div>`;
+  document.body.appendChild(el);const F=$('#vyF'),T=$('#vyT'),N=$('#vyN');
+  const set=(a,b)=>{F.value=a;T.value=b;const S=plRange(a,b);N.textContent=S.length?`الفترة فيها ${nf(new Set(S.map(o=>o.d)).size)} يوم شغل و${r2(S.reduce((s,o)=>s+o.m,0))} م²`:'مفيش اكلاشيهات منفذة في الفترة دي'};
+  set(last+'-02-01',last+'-12-31');F.onchange=T.onchange=()=>set(F.value,T.value);
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(q==='m')set(t.slice(0,8)+'01',t);else if(q==='y')set(last+'-01-01',last===y?t:last+'-12-31');else set(last+'-02-01',last+'-12-31')});
+  el.onclick=e=>{if(e.target===el||e.target.closest('[data-x]'))el.remove()};
+  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const a=F.value,z=T.value;if(!a||!z||a>z){toast('اختار الفترة صح');return}
+    const lab=(a.slice(0,7)===z.slice(0,7))?('قصة '+mLab(a.slice(0,7))):('من '+mLab(a.slice(0,7))+' لـ '+mLab(z.slice(0,7)));
+    if(b.dataset.go==='s'){if(!plRange(a,z).length){toast('مفيش بيانات في الفترة دي');return}el.remove();VSTORY.rng={from:a,to:z,label:lab};VSTORY.open()}
+    else{const h=reportHTML(a,z,'التقرير الشامل — '+lab.replace(/^قصة /,''));if(!h){toast('مفيش بيانات في الفترة دي');return}el.remove();printDocs(h)}})}
+window.VYEAR={picker,stats,reportHTML,rangeSlides};
+})();
+/* ===== التقرير الشامل جوه شاشة التقارير ===== */
+(function(){
+function box(){const c=$('#repCenter');if(!c||$('#vyBox'))return;const last=today().slice(5,7)==='01'?String(+today().slice(0,4)-1):today().slice(0,4);
+  const d=document.createElement('div');d.id='vyBox';d.className='vW';d.style.cssText='margin:6px 0 14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end';
+  d.innerHTML=`<div style="flex:1 1 260px"><b style="font-size:16px">التقرير الشامل (سنوي أو أي فترة)</b><div class="hint">تقرير مفصل من الاكلاشيهات المنفذة: شهر بشهر، العملاء، السمك، السيريل، المندوبين، الإعادات، العملاء الجدد واللي وقفوا.</div></div>
+   <label class="f">من<input type="date" id="vyRF" value="${last}-02-01"></label><label class="f">لحد<input type="date" id="vyRT" value="${last}-12-31"></label>
+   <button type="button" class="vBtnG" data-p="y">السنة كلها</button>
+   <button type="button" class="vBtn" id="vyRGo">🖨 طباعة / PDF</button><button type="button" class="vBtnG" id="vyRS">▶ القصة</button>`;
+  c.insertBefore(d,$('#repGrid'));
+  d.querySelector('[data-p="y"]').onclick=()=>{$('#vyRF').value=last+'-01-01';$('#vyRT').value=last+'-12-31'};
+  const rng=()=>{const a=$('#vyRF').value,z=$('#vyRT').value;if(!a||!z||a>z){toast('اختار الفترة صح');return null}return [a,z]};
+  const lab=(a,z)=>{const M=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'],l=k=>M[+k.slice(5,7)-1]+' '+k.slice(0,4);return a.slice(0,7)===z.slice(0,7)?l(a):('من '+l(a)+' لـ '+l(z))};
+  $('#vyRGo').onclick=()=>{const r=rng();if(!r)return;const h=VYEAR.reportHTML(r[0],r[1],'التقرير الشامل — '+lab(r[0],r[1]));if(!h){toast('مفيش اكلاشيهات منفذة في الفترة دي');return}printDocs(h)};
+  $('#vyRS').onclick=()=>{const r=rng();if(!r)return;if(!plRange(r[0],r[1]).length){toast('مفيش بيانات في الفترة دي');return}VSTORY.rng={from:r[0],to:r[1],label:lab(r[0],r[1])};VSTORY.open()}}
+try{const _rr=renderReports;renderReports=function(){const r=_rr.apply(this,arguments);try{box()}catch(e){}return r}}catch(e){}
+})();
+
+/* ===== تصدير القصة فيديو (MP4) ===== */
+(function(){
+const W=1920,H=1080,FPS=30,SD=5.2;
+const MN=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+const G=[['#FFC400','#FF7A00'],['#FF7A00','#F2301B'],['#F2301B','#E5197F'],['#E5197F','#8E2DE2'],['#8E2DE2','#1E90FF'],['#1E90FF','#22C3E6']];
+const FONT="'Cairo',Tahoma,'Segoe UI',Arial,sans-serif";
+const r1=x=>Math.round((+x||0)*10)/10,fmt=x=>(+x||0).toLocaleString('en',{maximumFractionDigits:1}),pc=(a,b)=>b?Math.round(a/b*1000)/10:0;
+const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
+const VIS=()=>{try{return localStorage.getItem('vs_visit')==='1'}catch(e){return false}};
+function pickMime(){const L=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];for(const m of L){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''}
+function txt(c,s,x,y,o={}){c.save();c.direction='rtl';c.textAlign=o.al||'right';c.textBaseline=o.bl||'alphabetic';c.font=`${o.w||800} ${o.s||48}px ${FONT}`;c.fillStyle=o.c||'#fff';c.globalAlpha*=o.a==null?1:o.a;if(o.ltr)c.direction='ltr';c.fillText(s,x,y);c.restore()}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function grad(c,x0,y0,x1,y1,a,b){const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function bg(c,T){c.fillStyle='#070B18';c.fillRect(0,0,W,H);
+  const blob=(x,y,r,col)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(7,11,24,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+  blob(W*0.85+Math.sin(T*0.25)*120,H*0.12+Math.cos(T*0.2)*80,700,'rgba(255,122,0,.42)');
+  blob(W*0.12+Math.cos(T*0.18)*140,H*0.92+Math.sin(T*0.22)*70,780,'rgba(142,45,226,.42)');
+  blob(W*0.5+Math.sin(T*0.15)*200,H*0.5,520,'rgba(34,195,230,.12)')}
+function build(S,label,logo){const sc=[],ms=S.mons,mx=Math.max(1e-9,...ms.map(k=>S.mon.get(k).m));
+  const kick=(c,t,s)=>txt(c,s,W-140,200,{s:40,c:'#FFB35C',a:ease(t*2.5)});
+  const title=(c,t,s,y=300,sz=92)=>{c.save();c.globalAlpha=ease((t-0.15)*2.5);c.translate(0,(1-ease((t-0.15)*2.5))*40);txt(c,s,W-140,y,{s:sz,w:900});c.restore()};
+  const card=(c,t,i,n,val,lab,col)=>{const gw=(W-280-60*(n-1))/n,x=W-140-(i+1)*gw-i*60,y=470,k=ease((t-0.15-i*0.1)*3);c.save();c.globalAlpha=k;c.translate(0,(1-k)*60);
+    rr(c,x,y,gw,300,36);c.fillStyle='#121A33';c.fill();c.strokeStyle='#24304F';c.lineWidth=2;c.stroke();
+    const v=typeof val==='number'?fmt(val*ease((t-0.2-i*0.1)*3)):val;txt(c,v,x+gw-50,y+170,{s:typeof val==='number'?110:70,w:900,c:col,ltr:typeof val==='number',al:typeof val==='number'?'right':'right'});txt(c,lab,x+gw-50,y+245,{s:36,w:600,c:'#B8C3D6'});c.restore()};
+  /* 1 افتتاح */
+  sc.push((c,t)=>{const k=ease(t*1.6);c.save();c.globalAlpha=k;if(logo){const lw=760,lh=lw*logo.height/logo.width;c.translate(W/2,H/2-90);c.scale(0.6+0.4*k,0.6+0.4*k);c.drawImage(logo,-lw/2,-lh/2,lw,lh)}c.restore();
+    txt(c,label,W/2,H/2+170,{s:64,w:800,al:'center',a:ease((t-0.35)*2)});txt(c,'VIVID FLEXO',W/2,H/2+250,{s:34,w:600,al:'center',c:'#8F9BB3',a:ease((t-0.5)*2),ltr:1})});
+  /* 2 الأرقام */
+  sc.push((c,t)=>{kick(c,t,label);title(c,t,'سنة شغل في أرقام');card(c,t,0,3,S.m,'م² اكلاشيهات اتحفرت','#FF8A1F');card(c,t,1,3,S.n,'اكلاشيه','#FF4FA8');card(c,t,2,3,S.cls.length,'عميل اتعامل معانا','#B57BFF')});
+  /* 3 شهر بشهر */
+  sc.push((c,t)=>{kick(c,t,'شهر بشهر');title(c,t,'الإنتاج كل شهر (م²)',300,80);const x0=140,x1=W-140,yb=920,hh=480,n=ms.length,bw=(x1-x0)/n;
+    ms.forEach((k,i)=>{const v=S.mon.get(k).m,kk=ease((t-0.15-i*0.035)*3),bh=v/mx*hh*kk,x=x1-(i+1)*bw+10,w=bw-20,best=S.bestMon&&S.bestMon[0]===k;
+      rr(c,x,yb-bh,w,Math.max(bh,2),14);c.fillStyle=best?grad(c,0,yb-bh,0,yb,'#FFC400','#E5197F'):grad(c,0,yb-bh,0,yb,'#1E90FF','#8E2DE2');c.fill();
+      if(kk>0.6)txt(c,String(r1(v)),x+w/2,yb-bh-18,{s:30,w:800,al:'center',a:(kk-0.6)/0.4,ltr:1});txt(c,MN[+k.slice(5,7)-1],x+w/2,yb+50,{s:28,w:600,al:'center',c:'#B8C3D6'})})});
+  /* 4 الأرقام القياسية */
+  if(S.bestMon)sc.push((c,t)=>{kick(c,t,'الأرقام القياسية');title(c,t,MN[+S.bestMon[0].slice(5,7)-1]+' كان الأعلى');card(c,t,0,3,S.bestMon[1].m,'م² في '+MN[+S.bestMon[0].slice(5,7)-1],'#FFC400');card(c,t,1,3,S.bestDay?S.bestDay[1]:0,'م² أعلى يوم','#22C3E6');card(c,t,2,3,S.m/Math.max(S.wdays,1),'متوسط يوم الشغل م²','#2EE59D')});
+  /* 5 النمو */
+  if(ms.length>1){const a=S.mon.get(ms[0]).m,b=S.mon.get(ms[ms.length-1]).m,g=a?Math.round((b-a)/a*100):0;
+    sc.push((c,t)=>{kick(c,t,'النمو');title(c,t,g>=0?'كبرنا '+g+'%':'الإنتاج بالمقارنة');card(c,t,0,3,a,'م² في '+MN[+ms[0].slice(5,7)-1],'#8F9BB3');card(c,t,1,3,b,'م² في '+MN[+ms[ms.length-1].slice(5,7)-1],'#FF8A1F');card(c,t,2,3,S.newC.length,'عميل جديد','#B57BFF')})}
+  /* 6 العملاء */
+  const top=S.cls.slice(0,5);if(top.length)sc.push((c,t)=>{kick(c,t,'أكبر العملاء');title(c,t,VIS()?'أكبر 5 عملاء':'شكرًا لعملائنا');const cm=top[0][1].m;
+    top.forEach(([n,e],i)=>{const y=460+i*110,k=ease((t-0.15-i*0.08)*3),x1=W-140,nameW=460,x0=340,bwid=(x1-nameW-x0)*e.m/cm*k;
+      const nmS=VIS()?'عميل '+(i+1):n;let fs=44;c.font=`800 ${fs}px ${FONT}`;while(fs>24&&c.measureText(nmS).width>nameW-30){fs-=2;c.font=`800 ${fs}px ${FONT}`}txt(c,nmS,x1,y+46,{s:fs,w:800,a:k});rr(c,x1-nameW-bwid,y,Math.max(bwid,4),64,18);c.fillStyle=grad(c,x1-nameW,0,x1-nameW-bwid,0,G[(i+1)%6][0],G[(i+2)%6][1]);c.fill();
+      txt(c,fmt(e.m)+' م²',x0-20,y+48,{s:40,w:800,a:k,al:'right'})})});
+  /* 7 السمك */
+  const th=[...S.th].sort((a,b)=>b[1].m-a[1].m).slice(0,5);if(th.length)sc.push((c,t)=>{kick(c,t,'السمك');title(c,t,'أكتر الأسماك طلبًا');
+    th.forEach(([k,e],i)=>{const y=460+i*110,kk=ease((t-0.15-i*0.08)*3),x1=W-140,nameW=260,x0=300,bwid=(x1-nameW-x0)*e.m/th[0][1].m*kk;
+      txt(c,k,x1,y+48,{s:46,w:800,a:kk,ltr:1});rr(c,x1-nameW-bwid,y,Math.max(bwid,4),64,18);c.fillStyle=grad(c,x1-nameW,0,x1-nameW-bwid,0,G[i%6][0],G[(i+3)%6][1]);c.fill();txt(c,pc(e.m,S.m)+'%',x0-20,y+48,{s:42,w:800,a:kk})})});
+  /* 8 الجودة */
+  const rs=[...S.rsn].sort((a,b)=>b[1]-a[1])[0];sc.push((c,t)=>{kick(c,t,'الجودة');title(c,t,'نسبة الإعادة '+pc(S.rp,S.m)+'%');card(c,t,0,rs?2:1,pc(S.rp,S.m),'% من إجمالي الإنتاج','#2EE59D');if(rs)card(c,t,1,2,rs[0],'أكتر سبب للإعادة','#FFB35C')});
+  /* 9 الختام */
+  sc.push((c,t)=>{const k=ease(t*1.5);txt(c,'شكرًا لفريق VIVID FLEXO',W/2,H/2-40,{s:96,w:900,al:'center',a:k});txt(c,`${fmt(S.wdays)} يوم شغل · ${fmt(S.perm.size)} إذن صرف · ${fmt(S.m)} م²`,W/2,H/2+60,{s:44,w:700,al:'center',c:'#B8C3D6',a:ease((t-0.3)*2)});
+    if(logo){const lw=420,lh=lw*logo.height/logo.width;c.globalAlpha=ease((t-0.5)*2);c.drawImage(logo,W/2-lw/2,H/2+140,lw,lh);c.globalAlpha=1}});
+  return sc}
+function frame(c,sc,T,logo,label){bg(c,T);const i=Math.min(sc.length-1,Math.floor(T/SD)),t=(T-i*SD)/SD;
+  const fade=t<0.06?t/0.06:t>0.94?(1-t)/0.06:1;c.save();c.globalAlpha=Math.max(0,Math.min(1,fade));sc[i](c,t);c.restore();
+  /* الشريط */
+  const n=sc.length,w=44,gap=12,tot=n*w+(n-1)*gap;for(let j=0;j<n;j++){const x=140+j*(w+gap);rr(c,x,70,w,8,4);c.fillStyle='#2B3756';c.fill();if(j<=i){rr(c,x,70,j<i?w:w*t,8,4);c.fillStyle=grad(c,x,0,x+w,0,'#FF7A00','#E5197F');c.fill()}}
+  if(logo&&i>0&&i<n-1){const lw=200,lh=lw*logo.height/logo.width;c.drawImage(logo,W-140-lw,52,lw,lh)}}
+async function make(from,to,label){if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream){alert('المتصفح ده مش بيدعم تسجيل الفيديو — استخدم Google Chrome أو Edge على الكمبيوتر.');return}
+  const S=VYEAR.stats(from,to);if(!S.P.length){toast('مفيش بيانات في الفترة دي');return}
+  const mime=pickMime();if(!mime){alert('المتصفح مش بيدعم تسجيل الفيديو');return}
+  try{await document.fonts.load("900 40px Cairo")}catch(e){}
+  const logo=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=LOGO_DK});
+  const sc=build(S,label,logo),dur=sc.length*SD;
+  let ov=$('#vvOv');if(ov)ov.remove();ov=document.createElement('div');ov.id='vvOv';ov.className='vsCMov';
+  ov.innerHTML=`<div class="bx" style="width:min(760px,100%)"><div class="hd0"><b>تصدير القصة فيديو</b><button type="button" class="vBtnG" data-x>إلغاء</button></div><div class="bd"><canvas id="vvC" width="${W}" height="${H}" style="width:100%;border-radius:14px;background:#070B18"></canvas><div class="note" id="vvN">بيتسجل… سيب الصفحة دي مفتوحة ومتقلبش على تاب تاني لحد ما يخلص (حوالي ${Math.round(dur)} ثانية).</div><div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden"><i id="vvP" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#FF7A00,#E5197F,#8E2DE2)"></i></div></div><div class="ft"><span class="note">${mime.includes('mp4')?'MP4 · 1920×1080':'WebM (المتصفح ده مش بيطلع MP4)'}</span><span id="vvA"></span></div></div>`;
+  document.body.appendChild(ov);const cv=$('#vvC'),c=cv.getContext('2d');
+  const st=cv.captureStream(FPS),rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:8e6}),chunks=[];let stop=false;
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  ov.querySelector('[data-x]').onclick=()=>{stop=true;try{rec.stop()}catch(e){}ov.remove()};
+  const done=new Promise(r=>rec.onstop=r);frame(c,sc,0,logo,label);rec.start(500);
+  const t0=performance.now();await new Promise(res=>{const tick=()=>{if(stop)return res();const T=(performance.now()-t0)/1000;frame(c,sc,Math.min(T,dur-0.001),logo,label);$('#vvP').style.width=Math.min(100,T/dur*100)+'%';if(T>=dur)return res();requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+  if(stop)return;await new Promise(r=>setTimeout(r,300));rec.stop();await done;
+  const ext=mime.includes('mp4')?'mp4':'webm',blob=new Blob(chunks,{type:mime.split(';')[0]}),url=URL.createObjectURL(blob);
+  const name=('VIVID '+label).replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim()+'.'+ext;
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  $('#vvN').textContent='خلص ✔ الفيديو اتنزل باسم «'+name+'» ('+(blob.size/1048576).toFixed(1)+' MB).';
+  const A=$('#vvA');A.innerHTML='';const b1=document.createElement('button');b1.type='button';b1.className='vBtn';b1.textContent='نزّله تاني';b1.onclick=()=>{const x=document.createElement('a');x.href=url;x.download=name;x.click()};A.appendChild(b1);
+  if(navigator.canShare){try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]})){const b2=document.createElement('button');b2.type='button';b2.className='vBtnG';b2.textContent='مشاركة (واتساب…)';b2.style.marginInlineStart='8px';b2.onclick=()=>navigator.share({files:[f],title:label}).catch(()=>{});A.appendChild(b2)}}catch(e){}}
+  ov.querySelector('[data-x]').textContent='إغلاق';ov.querySelector('[data-x]').onclick=()=>ov.remove();
+  try{ACT&&ACT.log&&ACT.log('video','فيديو القصة: '+label)}catch(e){}}
+window.VVID={make};
+/* أزرار */
+function rangeNow(){if(VSTORY.rng)return VSTORY.rng;const t=today();const M=MN[+t.slice(5,7)-1]+' '+t.slice(0,4);return {from:t.slice(0,8)+'01',to:t,label:'قصة '+M}}
+try{const _d=VSTORY.draw.bind(VSTORY);VSTORY.draw=function(){const r=_d();try{const x=$('#vsSX');if(x&&!$('#vsSVid')){const b=document.createElement('button');b.type='button';b.className='vBtnG';b.id='vsSVid';b.style.cssText='color:#fff;border-color:#33405F';b.textContent='🎬 فيديو MP4';b.onclick=()=>{const g=rangeNow();VSTORY.close();VVID.make(g.from,g.to,g.label)};x.parentNode.insertBefore(b,x)}}catch(e){}return r}}catch(e){}
+function repBtn(){const s=$('#vyRS');if(!s||$('#vyRV'))return;const b=document.createElement('button');b.type='button';b.className='vBtnG';b.id='vyRV';b.textContent='🎬 فيديو MP4';s.parentNode.insertBefore(b,s.nextSibling);
+  b.onclick=()=>{const a=$('#vyRF').value,z=$('#vyRT').value;if(!a||!z||a>z){toast('اختار الفترة صح');return}const M=k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4);VVID.make(a,z,a.slice(0,7)===z.slice(0,7)?'قصة '+M(a):'من '+M(a)+' لـ '+M(z))}}
+try{const _rr=renderReports;renderReports=function(){const r=_rr.apply(this,arguments);try{repBtn()}catch(e){}return r}}catch(e){}
+function pickBtn(){const f=$('#vyP [data-go="r"]');if(!f||$('#vyPV'))return;const b=document.createElement('button');b.type='button';b.className='vBtnG';b.id='vyPV';b.textContent='🎬 فيديو MP4';f.parentNode.appendChild(b);
+  b.onclick=()=>{const a=$('#vyF').value,z=$('#vyT').value;if(!a||!z||a>z){toast('اختار الفترة صح');return}const M=k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4);$('#vyP').remove();VVID.make(a,z,a.slice(0,7)===z.slice(0,7)?'قصة '+M(a):'من '+M(a)+' لـ '+M(z))}}
+try{const _p=VYEAR.picker;VYEAR.picker=function(){const r=_p.apply(this,arguments);try{pickBtn()}catch(e){}return r}}catch(e){}
 })();
 
 bootSync();
